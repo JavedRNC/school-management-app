@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Animated, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Button, HelperText, Text } from 'react-native-paper';
 import { TextInput } from '@/components/Field';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,11 +23,19 @@ const DEMO: { label: string; code: string; id: string; pw: string; icon: IconNam
   { label: 'Admin', code: 'ADMIN', id: 'admin', pw: 'admin123', icon: 'shield-crown', desc: 'All schools' },
 ];
 
+export type SchoolHit = { number: number | null; code: string; name: string };
+const hitLabel = (s: SchoolHit) => (s.number != null ? `${s.number}- ${s.name}` : s.name);
+
 export default function Login() {
   const t = useAppTheme();
   const insets = useSafeAreaInsets();
   const { user, login } = useAuth();
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState('');       // the school code that will be submitted
+  const [query, setQuery] = useState('');      // what the user types into the school search box
+  const [school, setSchool] = useState<SchoolHit | null>(null);   // the chosen school (shows as "number- name")
+  const [results, setResults] = useState<SchoolHit[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [typed, setTyped] = useState(false);   // only search after the user actually types (not on prefill)
   const [email, setEmail] = useState('');   // login ID
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -36,14 +44,61 @@ export default function Login() {
   const taps = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [pickedDemo, setPickedDemo] = useState<string | null>(null);
   const shake = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     loadStored().then(({ url }) => setServer(url));
-    AsyncStorage.getItem(KEY_SCHOOL_CODE).then((c) => { if (c) setCode((cur) => cur || c); }).catch(() => {});
+    AsyncStorage.getItem(KEY_SCHOOL_CODE).then((c) => {
+      if (c) { setCode((cur) => cur || c); setQuery((cur) => cur || c); }   // returning user: prefill, no auto-dropdown
+    }).catch(() => {});
     return () => { if (serverOnTrial()) revertServer(); };   // left without an Admin sign-in
   }, []);
+
+  // Debounced school search: starts at 3 characters, fires only after the user pauses typing.
+  useEffect(() => {
+    if (!typed || school) return;
+    const term = query.trim();
+    if (term.length < 3) { setResults([]); setSearching(false); return; }
+    setSearching(true);
+    const h = setTimeout(async () => {
+      try {
+        const r = await api<SchoolHit[]>('/public/schools/search', { params: { q: term } });
+        setResults(r);
+      } catch {
+        setResults([]);
+      } finally {
+        setSearching(false);
+      }
+    }, 400);
+    return () => clearTimeout(h);
+  }, [query, typed, school]);
+
+  const onSearchChange = (v: string) => {
+    setTyped(true);
+    setQuery(v);
+    setSchool(null);
+    setCode(v.trim().toUpperCase());   // lets someone type their exact school code (or ADMIN) and sign in directly
+    setError(null);
+  };
+
+  const pickSchool = (s: SchoolHit) => {
+    haptic.tap();
+    Keyboard.dismiss();
+    setSchool(s);
+    setCode(s.code);
+    setQuery('');
+    setResults([]);
+    setTyped(false);
+  };
+
+  const clearSchool = () => {
+    setSchool(null);
+    setCode('');
+    setQuery('');
+    setResults([]);
+    setTyped(false);
+  };
 
   if (user) return <Redirect href={homeFor(user) as '/'} />;
 
@@ -111,9 +166,42 @@ export default function Login() {
 
         <FadeIn index={1}>
           <Animated.View style={{ transform: [{ translateX: shake }], marginTop: space.xl + 4, gap: space.md }}>
-            <TextInput mode="outlined" label="School code" value={code} onChangeText={(v) => { setCode(v.toUpperCase()); setPicked(null); }} autoCapitalize="characters"
-              autoCorrect={false} outlineStyle={{ borderRadius: 14, borderWidth: 1.5 }} contentStyle={{ letterSpacing: 1 }} />
-            <TextInput mode="outlined" label="Login ID" value={email} onChangeText={(v) => { setEmail(v); setPicked(null); }} autoCapitalize="none"
+            {school ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={`School: ${hitLabel(school)}. Tap to change.`} onPress={clearSchool}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 16, borderRadius: 14,
+                  borderWidth: 1.5, borderColor: t.colors.primary, backgroundColor: t.colors.primaryContainer }}>
+                <Icon name="school" size={20} color={t.colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text variant="labelSmall" style={{ color: t.colors.onSurfaceVariant }}>School</Text>
+                  <Text variant="titleMedium" style={{ color: t.colors.onSurface }} numberOfLines={1}>{hitLabel(school)}</Text>
+                </View>
+                <Icon name="close-circle" size={20} color={t.colors.onSurfaceVariant} />
+              </Pressable>
+            ) : (
+              <View>
+                <TextInput mode="outlined" label="School" value={query} onChangeText={onSearchChange} autoCapitalize="none" autoCorrect={false}
+                  outlineStyle={{ borderRadius: 14, borderWidth: 1.5 }} placeholder="School name, number or code"
+                  left={<TextInput.Icon icon="magnify" />}
+                  right={searching ? <TextInput.Icon icon={() => <ActivityIndicator size={18} color={t.colors.primary} />} /> : undefined} />
+                {typed && query.trim().length >= 3 && !searching && results.length === 0 ? (
+                  <HelperText type="info" style={{ paddingHorizontal: 4 }}>No school found. Check the name, or type your exact school code.</HelperText>
+                ) : null}
+                {results.length > 0 ? (
+                  <View style={{ marginTop: 6, borderRadius: 14, borderWidth: 1.5, borderColor: t.colors.outlineVariant, backgroundColor: t.colors.elevation.level1, overflow: 'hidden' }}>
+                    {results.map((s, i) => (
+                      <Pressable key={s.code} accessibilityRole="button" accessibilityLabel={hitLabel(s)} onPress={() => pickSchool(s)}
+                        android_ripple={{ color: t.colors.primaryContainer }}
+                        style={{ minHeight: 52, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center',
+                          borderTopWidth: i === 0 ? 0 : 1, borderTopColor: t.colors.outlineVariant }}>
+                        <Text variant="titleSmall" style={{ color: t.colors.onSurface }} numberOfLines={1}>{hitLabel(s)}</Text>
+                        <Text variant="bodySmall" style={{ color: t.colors.onSurfaceVariant }}>Code {s.code}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            )}
+            <TextInput mode="outlined" label="Login ID" value={email} onChangeText={(v) => { setEmail(v); setPickedDemo(null); }} autoCapitalize="none"
               autoCorrect={false} outlineStyle={{ borderRadius: 14, borderWidth: 1.5 }} placeholder="Employee code, admission no. or mobile" />
             <TextInput mode="outlined" label="Password" value={password} onChangeText={setPassword} secureTextEntry={!showPw}
               outlineStyle={{ borderRadius: 14, borderWidth: 1.5 }}
@@ -136,10 +224,17 @@ export default function Login() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {DEMO.map((d) => {
               const key = `${d.code}/${d.id}`;
-              const on = picked === key;
+              const on = pickedDemo === key;
               return (
                 <Pressable key={key} accessibilityRole="button" accessibilityLabel={`Demo: ${d.label}, ${d.desc}`}
-                  onPress={() => { haptic.tap(); setPicked(key); setCode(d.code); setEmail(d.id); setPassword(d.pw); submit(d.id, d.pw, d.code); }}
+                  onPress={() => {
+                    haptic.tap();
+                    setPickedDemo(key);
+                    setSchool({ number: null, code: d.code, name: d.label });
+                    setCode(d.code); setQuery(''); setResults([]); setTyped(false);
+                    setEmail(d.id); setPassword(d.pw);
+                    submit(d.id, d.pw, d.code);
+                  }}
                   android_ripple={{ color: t.colors.primaryContainer }}
                   style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.pill, overflow: 'hidden',
                     borderWidth: 1.5, borderColor: on ? t.colors.primary : t.colors.outlineVariant,

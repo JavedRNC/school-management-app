@@ -18,7 +18,7 @@ from app import ratelimit  # noqa: E402
 from app.main import app  # noqa: E402
 
 # Open to anyone (no sign-in).
-PUBLIC = {"POST /auth/login", "GET /app/version", "GET /public/schools", "POST /public/onboarding", "POST /public/onboarding/status", "GET /"}
+PUBLIC = {"POST /auth/login", "GET /app/version", "GET /public/schools", "GET /public/schools/search", "POST /public/onboarding", "POST /public/onboarding/status", "GET /"}
 
 # What each role may read (GET endpoints without an id in the path). Changing this list is a product decision.
 COMMON = {"/assignments", "/auth/me", "/banners/active", "/classes", "/exams", "/holidays", "/leaves", "/leaves/balance", "/polls", "/posts",

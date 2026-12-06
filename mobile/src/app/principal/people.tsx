@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { NativeScrollEvent, NativeSyntheticEvent, RefreshControl, ScrollView, View } from 'react-native';
 import { Button, Searchbar, Text } from 'react-native-paper';
@@ -31,7 +31,9 @@ export default function People() {
   const extraRoles = useModule('extra_roles');
   const canManageStaff = me?.role === 'principal' && extraRoles;
 
-  const [tab, setTab] = useState<Tab>('student');
+  const params = useLocalSearchParams<{ role?: string }>();
+  const initialTab: Tab = (['student', 'teacher', 'parent', 'staff', 'removed'].includes(String(params.role)) ? (params.role as Tab) : 'student');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [classId, setClassId] = useState(0);
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);

@@ -110,7 +110,7 @@ def seed_demo(db) -> None:
     t0 = today()
 
     # ------------------------------------------------ school 1 (Mon–Sat, Premium, sponsored)
-    s = School(code="DEMO01", name="Green Valley Public School", address="Station Road, Ranchi, Jharkhand",
+    s = School(code="DEMO01", number=101, name="Green Valley Public School", address="Station Road, Ranchi, Jharkhand",
                phone="0651-2200000", board="CBSE", working_days=[0, 1, 2, 3, 4, 5], plan_id=plans["Premium"].id,
                is_free=True, admin_notes="Demo school (sponsored).")
     db.add(s)
@@ -220,7 +220,7 @@ def seed_demo(db) -> None:
     ])
 
     # ------------------------------------------------ school 2 (Sun–Thu week, Basic plan, paid)
-    s2 = School(code="DEMO02", name="Sunrise Academy", address="Hyderabad", board="State", working_days=[6, 0, 1, 2, 3],
+    s2 = School(code="DEMO02", number=102, name="Sunrise Academy", address="Hyderabad", board="State", working_days=[6, 0, 1, 2, 3],
                 plan_id=plans["Basic"].id, valid_until=t0 + timedelta(days=20))
     db.add(s2)
     db.flush()

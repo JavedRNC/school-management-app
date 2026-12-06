@@ -7,12 +7,12 @@ Future versions must migrate data in place (add steps below); never drop real da
 import logging
 import os
 
-from sqlalchemy import MetaData, inspect, select
+from sqlalchemy import MetaData, inspect, select, text
 
 from .db import Base, SessionLocal, engine
 from .models import Meta
 
-SCHEMA_VERSION = 11  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access (all additive)
+SCHEMA_VERSION = 12  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access, v12 school login number (all additive)
 log = logging.getLogger("migrate")
 
 
@@ -47,6 +47,38 @@ def _add_module_to_top_plan(db, module: str) -> None:
     log.warning("Module %s added to plan(s): %s", module, ", ".join(p.name for p in top) or "none (there are no plans)")
 
 
+def _ensure_school_number() -> None:
+    """v12: schools.number — an admin-assignable unique login number. The column is added only if missing (this is the
+    project's first in-place column add), a unique index is ensured, and existing rows are backfilled with a unique
+    >=3-digit number. Idempotent: safe to run on a fresh database (where create_all already made the column) and on reruns."""
+    insp = inspect(engine)
+    if "schools" not in insp.get_table_names():
+        return
+    cols = {c["name"] for c in insp.get_columns("schools")}
+    with engine.begin() as conn:
+        if "number" not in cols:
+            conn.execute(text("ALTER TABLE schools ADD COLUMN number INTEGER"))
+        # NULLs are distinct in a unique index on both SQLite and Postgres, so creating it before backfill is safe.
+        conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_schools_number ON schools (number)"))
+    with SessionLocal() as db:
+        from .models import School
+        rows = list(db.scalars(select(School).order_by(School.id)))
+        taken = {s.number for s in rows if s.number is not None}
+        filled = 0
+        for s in rows:
+            if s.number is not None:
+                continue
+            cand = 100 + s.id
+            while cand in taken:
+                cand += 1
+            s.number = cand
+            taken.add(cand)
+            filled += 1
+        if filled:
+            db.commit()
+            log.warning("Backfilled login numbers for %d school(s)", filled)
+
+
 def migrate() -> None:
     v = _current_version()
     if v == 1:
@@ -65,6 +97,8 @@ def migrate() -> None:
         v = 0
     Base.metadata.create_all(engine)
     if v < SCHEMA_VERSION:
+        if v == 0 or v >= 2:
+            _ensure_school_number()   # v12: add + backfill schools.number (skips cleanly if already present)
         with SessionLocal() as db:
             if 0 < v < 10:
                 _add_module_to_top_plan(db, "payroll")

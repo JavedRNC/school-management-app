@@ -139,11 +139,11 @@ function Body({ d, examId, setExamId }: { d: Dashboard; examId: number | null; s
     <View style={{ marginTop: space.lg }}>
       <FadeIn index={1}>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <StatTile icon="account-school-outline" label="Students" value={o.students} onPress={() => router.push('/principal/people')} />
-          <StatTile icon="human-male-board" label="Teachers" value={o.teachers} tone="warning" onPress={() => router.push('/principal/people')} />
+          <StatTile icon="account-school-outline" label="Students" value={o.students} onPress={() => router.push('/principal/people?role=student')} />
+          <StatTile icon="human-male-board" label="Teachers" value={o.teachers} tone="warning" onPress={() => router.push('/principal/people?role=teacher')} />
         </View>
         <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
-          <StatTile icon="human-male-female-child" label="Parents" value={o.parents ?? 0} tone="primary" onPress={() => router.push('/principal/people')} />
+          <StatTile icon="human-male-female-child" label="Parents" value={o.parents ?? 0} tone="primary" onPress={() => router.push('/principal/people?role=parent')} />
           <StatTile icon="google-classroom" label="Classes" value={o.classes} tone="success" onPress={() => router.push('/principal/classes')} />
         </View>
       </FadeIn>

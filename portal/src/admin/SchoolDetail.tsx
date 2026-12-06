@@ -28,7 +28,7 @@ export function SchoolDetail() {
   return (
     <>
       <p className="small"><Link to="/admin/schools">← All schools</Link></p>
-      <PageHead title={s.name} sub={`School code ${s.code}${s.plan ? ` · ${s.plan} plan` : ''}`}><Badge status={s.status} /></PageHead>
+      <PageHead title={s.name} sub={`School code ${s.code}${s.number != null ? ` · no. ${s.number}` : ''}${s.plan ? ` · ${s.plan} plan` : ''}`}><Badge status={s.status} /></PageHead>
       <div className="grid g4 keep2" style={{ marginBottom: 16 }}>
         <div className="card stat"><span className="label">Students</span><span className="value">{fmtInt(s.students)}</span></div>
         <div className="card stat"><span className="label">Teachers</span><span className="value">{fmtInt(s.teachers)}</span></div>
@@ -50,17 +50,19 @@ function Info({ s, support, onSaved }: { s: Detail; support: boolean; onSaved: (
   const x = useLoad(() => api<Extra>(`/admin/schools/${s.id}/details`), [s.id]);
   const { act, busy } = useAct();
   const confirm = useConfirm();
-  const [f, setF] = useState({ name: s.name, address: s.address, phone: s.phone, board: s.board, admin_notes: s.admin_notes ?? '' });
+  const init = () => ({ name: s.name, number: s.number != null ? String(s.number) : '', address: s.address, phone: s.phone, board: s.board, admin_notes: s.admin_notes ?? '' });
+  const [f, setF] = useState(init);
   const [e, setE] = useState<Extra | null>(null);
   const [listing, setListing] = useState<{ city: string } | null>(null);
   useEffect(() => { if (x.data) setE(x.data); }, [x.data]);
   // only when another school is opened: a reload after suspending must not wipe what is being typed
-  useEffect(() => { setF({ name: s.name, address: s.address, phone: s.phone, board: s.board, admin_notes: s.admin_notes ?? '' }); }, [s.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setF(init()); }, [s.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const pinBad = !!e && e.pin !== '' && !/^[1-9]\d{5}$/.test(e.pin);
+  const numBad = f.number !== '' && !/^\d{3,9}$/.test(f.number);
   async function save(ev: React.FormEvent) {
     ev.preventDefault();
-    if (f.name.trim().length < 2 || pinBad || !e) return;       // nothing is sent until every part is valid and loaded
-    const a = await act('save', () => api(`/admin/schools/${s.id}`, { method: 'PUT', body: { ...f, name: f.name.trim() } }));
+    if (f.name.trim().length < 2 || pinBad || numBad || !e) return;       // nothing is sent until every part is valid and loaded
+    const a = await act('save', () => api(`/admin/schools/${s.id}`, { method: 'PUT', body: { ...f, name: f.name.trim(), number: f.number === '' ? undefined : Number(f.number) } }));
     const b = e ? await act('save', () => api<Extra>(`/admin/schools/${s.id}/details`, { method: 'PUT', body: e }), 'School details saved') : true;
     if (a && b) onSaved();
   }
@@ -78,6 +80,7 @@ function Info({ s, support, onSaved }: { s: Detail; support: boolean; onSaved: (
           <div className="wide"><Text label="School name" value={f.name} onChange={(v) => setF({ ...f, name: v })} maxLength={160} error={f.name.trim().length < 2 ? 'Enter the school name' : null} /></div>
           <div className="wide"><Text label="Address" value={f.address} onChange={(v) => setF({ ...f, address: v })} maxLength={300} /></div>
           <Text label="Phone" value={f.phone} onChange={(v) => setF({ ...f, phone: v })} maxLength={20} /><Text label="Board" value={f.board} onChange={(v) => setF({ ...f, board: v })} maxLength={40} />
+          <Text label="Login number" value={f.number} onChange={(v) => setF({ ...f, number: v.replace(/\D/g, '').slice(0, 9) })} inputMode="numeric" error={numBad ? '3 to 9 digits' : null} hint="Parents and staff can type this to find the school when signing in." />
           {e ? <>
             <Text label="Registration no." value={e.reg_no} onChange={(v) => setE({ ...e, reg_no: v })} maxLength={60} /><Text label="Category" value={e.category} onChange={(v) => setE({ ...e, category: v })} maxLength={40} />
             <Text label="City / town" value={e.city} onChange={(v) => setE({ ...e, city: v })} maxLength={80} /><Text label="District" value={e.district} onChange={(v) => setE({ ...e, district: v })} maxLength={60} />
@@ -86,7 +89,7 @@ function Info({ s, support, onSaved }: { s: Detail; support: boolean; onSaved: (
           </> : x.error ? <div className="wide"><ErrorBox message={x.error} onRetry={x.reload} /></div> : null}
           <div className="wide"><TextArea label="Private notes (only admins see these)" value={f.admin_notes} onChange={(v) => setF({ ...f, admin_notes: v })} maxLength={2000} /></div>
         </div>
-        <div><Button kind="primary" type="submit" busy={busy === 'save'} disabled={!e || pinBad}>Save details</Button></div>
+        <div><Button kind="primary" type="submit" busy={busy === 'save'} disabled={!e || pinBad || numBad}>Save details</Button></div>
       </form>
       <div className="stack">
         <section className="card stack"><h2>Privacy</h2>

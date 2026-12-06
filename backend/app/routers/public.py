@@ -3,11 +3,12 @@ Nothing personal: names of schools, city, board, and aggregate counts only."""
 import hashlib
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from .. import ratelimit
 from ..auth import admin_only, audit, require
 from ..db import get_db
 from ..models import Role, School, SchoolShowcase, User, utcnow
@@ -51,6 +52,21 @@ def public_schools(response: Response, db: Session = Depends(get_db)):
         _cache["data"], _cache["at"] = public_data(db), now
     response.headers["Cache-Control"] = "public, max-age=300"
     return _cache["data"]
+
+
+@router.get("/public/schools/search")
+def search_schools(q: str, request: Request, db: Session = Depends(get_db)):
+    """Find a school for the login screen by name (substring), code, or number. Needs at least 3 characters; returns a few
+    matches, never the whole list. Suspended schools are left out."""
+    ratelimit.check(request, "school-search", 90, 60, "Too many searches — please wait a moment.")
+    term = (q or "").strip()
+    if len(term) < 3:
+        return []
+    conds = [School.name.ilike(f"%{term}%"), School.code.ilike(f"{term}%")]
+    if term.isdigit() and len(term) <= 9:          # 9 digits stays within a 32-bit INTEGER column
+        conds.append(School.number == int(term))
+    rows = db.scalars(select(School).where(School.suspended.is_(False), or_(*conds)).order_by(School.name).limit(8)).all()
+    return [{"number": s.number, "code": s.code, "name": s.name} for s in rows]
 
 
 class ShowcaseIn(BaseModel):

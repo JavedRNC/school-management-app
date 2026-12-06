@@ -40,8 +40,8 @@ def test_typed_sign_in_and_a_wrong_password(phone):
     open_app(phone)
     boxes = phone.get_by_role("textbox")
     boxes.nth(0).fill("demo01")
-    # TC-A-002.1 — School code is upper-cased as you type
-    expect(boxes.nth(0)).to_have_value("DEMO01")            # school code is upper-cased as you type
+    # TC-A-002.1 — the School box takes a typed code directly (case kept; resolved to the real code on sign-in)
+    expect(boxes.nth(0)).to_have_value("demo01")
     boxes.nth(1).fill("T001")
     boxes.nth(2).fill("wrong-password")
     phone.get_by_role("button", name="Sign in", exact=True).click()
@@ -50,6 +50,35 @@ def test_typed_sign_in_and_a_wrong_password(phone):
     assert "/teacher" not in phone.url
     # TC-A-002.3 — The right password opens the teacher home
     boxes.nth(2).fill("demo123")
+    phone.get_by_role("button", name="Sign in", exact=True).click()
+    phone.wait_for_url(re.compile(r"/teacher"))
+    dismiss_popups(phone)
+    expect(phone.get_by_text("Your class")).to_be_visible()
+
+
+@pytest.mark.tc("TC-A-034", "Find a school by name or number on sign-in")
+@pytest.mark.sanity
+@pytest.mark.regression
+def test_find_a_school_by_search(phone):
+    open_app(phone)
+    boxes = phone.get_by_role("textbox")
+    # TC-A-034.1 — fewer than 3 characters does not search
+    boxes.nth(0).fill("gr")
+    phone.wait_for_timeout(700)
+    expect(phone.get_by_role("button", name=re.compile(r"^101- Green Valley"))).to_have_count(0)
+    # TC-A-034.2 — a number (3+ digits) lists its school
+    boxes.nth(0).fill("102")
+    expect(phone.get_by_role("button", name=re.compile(r"^102- Sunrise Academy$"))).to_be_visible()
+    # TC-A-034.3 — a name lists its school after a pause
+    boxes.nth(0).fill("green")
+    option = phone.get_by_role("button", name=re.compile(r"^101- Green Valley Public School$"))
+    expect(option).to_be_visible()
+    # TC-A-034.4 — picking it shows "number- name", and sign-in then works for that school
+    option.click()
+    expect(phone.get_by_text("101- Green Valley Public School")).to_be_visible()
+    boxes = phone.get_by_role("textbox")           # the chosen-school row replaces the search box
+    boxes.nth(0).fill("T001")
+    boxes.nth(1).fill("demo123")
     phone.get_by_role("button", name="Sign in", exact=True).click()
     phone.wait_for_url(re.compile(r"/teacher"))
     dismiss_popups(phone)

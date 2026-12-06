@@ -120,7 +120,7 @@ export type Role = 'admin' | 'principal' | 'vice_principal' | 'coordinator' | 't
 export interface User { id: number; school_id: number | null; login_id: string; name: string; role: Role; must_change_password: boolean; phone?: string; class_id?: number | null; active?: boolean }
 export interface Paged<T> { items: T[]; total: number; page: number; size: number }
 export interface SchoolRow {
-  id: number; code: string; name: string; status: string; plan: string | null; students: number; teachers: number; parents: number;
+  id: number; code: string; number: number | null; name: string; status: string; plan: string | null; students: number; teachers: number; parents: number;
   monthly_amount: number; is_free: boolean; valid_until: string | null; trial_until: string | null; suspended: boolean;
   reg_no?: string; city?: string; district?: string; state?: string; category?: string; pin?: string; email?: string; contact_name?: string; created_at?: string;
 }

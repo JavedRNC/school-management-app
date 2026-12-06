@@ -367,6 +367,32 @@ def test_admin_privacy_and_audit(client):
     assert client.get("/classes", headers=P(client)).status_code == 200
 
 
+@pytest.mark.tc("TC-B-166", "School login number assignment")
+@pytest.mark.regression
+def test_school_number(client):
+    a = admin(client)
+    # auto-assigned when omitted: unique and at least 3 digits
+    r1 = client.post("/admin/schools", json={"code": "NUM01", "name": "Num One",
+                                             "principal_name": "P", "principal_password": "start123"}, headers=a)
+    assert r1.status_code == 200, r1.text
+    n1 = r1.json()["number"]
+    assert isinstance(n1, int) and n1 >= 101
+    # explicit number is kept
+    r2 = client.post("/admin/schools", json={"code": "NUM02", "name": "Num Two", "number": 7777,
+                                             "principal_name": "P", "principal_password": "start123"}, headers=a)
+    assert r2.status_code == 200 and r2.json()["number"] == 7777
+    sid2 = r2.json()["id"]
+    # duplicate number rejected on create
+    assert client.post("/admin/schools", json={"code": "NUM03", "name": "x", "number": 7777,
+                                               "principal_name": "P", "principal_password": "start123"}, headers=a).status_code == 409
+    # number can be changed, but not to one already taken (101 belongs to DEMO01)
+    assert client.put(f"/admin/schools/{sid2}", json={"number": 8888}, headers=a).json()["number"] == 8888
+    assert client.put(f"/admin/schools/{sid2}", json={"number": 101}, headers=a).status_code == 409
+    # below the 3-digit floor is rejected by validation
+    assert client.post("/admin/schools", json={"code": "NUM04", "name": "x", "number": 5,
+                                               "principal_name": "P", "principal_password": "start123"}, headers=a).status_code == 422
+
+
 @pytest.mark.tc("TC-B-013", "Admin schools plans subscription")
 @pytest.mark.smoke
 @pytest.mark.regression

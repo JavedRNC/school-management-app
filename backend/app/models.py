@@ -51,6 +51,7 @@ class School(Base):
     __tablename__ = "schools"
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    number: Mapped[int | None] = mapped_column(Integer, unique=True, index=True, nullable=True)  # admin-assignable login number (F45)
     name: Mapped[str] = mapped_column(String(160))
     address: Mapped[str] = mapped_column(Text, default="")
     phone: Mapped[str] = mapped_column(String(30), default="")

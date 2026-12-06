@@ -52,6 +52,31 @@ def test_public_listing_and_privacy(c):
     assert any(s["city"] == "Ranchi, Jharkhand" for s in c.get("/public/schools").json()["schools"])
 
 
+@pytest.mark.tc("TC-B-165", "School login search")
+@pytest.mark.smoke
+@pytest.mark.regression
+def test_school_search(c):
+    def s(q):
+        r = c.get("/public/schools/search", params={"q": q})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    assert s("gr") == []                                               # under 3 characters → no search
+    byname = s("green")                                                # name substring
+    gv = next(x for x in byname if x["name"] == "Green Valley Public School")
+    assert gv["number"] == 101 and gv["code"] == "DEMO01"
+    assert all(set(x) == {"number", "code", "name"} for x in byname)   # nothing else leaks (no id, address…)
+    assert {x["number"] for x in s("demo")} == {101, 102}              # code prefix matches both demo schools
+    assert [x["number"] for x in s("101")] == [101]                    # exact number
+    assert s("10") == []                                               # a number also needs 3 characters
+    assert s("zzzzz") == []                                            # no match
+    # injection-safety: a SQL payload is treated as a literal search term and never runs
+    assert s("' OR '1'='1") == []
+    assert s("x'; DROP TABLE schools; --") == []
+    assert len(s("green")) == 1                                        # the table is intact after the DROP attempt
+    assert s("9" * 30) == []                                           # an over-long number can't overflow the query
+
+
 @pytest.mark.tc("TC-B-061", "Initials")
 @pytest.mark.regression
 def test_initials():

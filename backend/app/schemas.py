@@ -279,6 +279,7 @@ class SchoolSettingsIn(BaseModel):
 # ---------------------------------------------------------------- admin
 class SchoolCreate(BaseModel):
     code: str = Field(min_length=3, max_length=20, pattern="^[A-Za-z0-9-]+$")
+    number: int | None = Field(default=None, ge=100, le=999999999)   # optional; auto-assigned when omitted
     name: str = Field(min_length=1)
     address: str = ""
     phone: str = ""
@@ -292,6 +293,7 @@ class SchoolCreate(BaseModel):
 
 class SchoolAdminUpdate(BaseModel):
     name: str | None = None
+    number: int | None = Field(default=None, ge=100, le=999999999)
     address: str | None = None
     phone: str | None = None
     board: str | None = None
