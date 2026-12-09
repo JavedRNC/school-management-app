@@ -596,3 +596,15 @@ Three issues Javed hit while using the app:
 
 ### Checks with F49 (9 Dec)
 Backend suite green with the route gate (186/186); mobile type-check clean; full app e2e green (36/36, incl. new TC-A-037). No QA/TEST promotion this round — committed to `dev` only.
+
+### F50 · Academic session & year-end promotion 📝 `L` — requested 10 Dec
+Raised by Javed while prepping production: today Prangan has **no concept of an academic session (year) for students**, and no promotion/rollover anywhere (confirmed across backend, portal, app — only fee receipt numbers and leave allowances are year-aware). A student is tied directly to a class (`users.class_id`); attendance, marks and exams are stored against a class + date with no session boundary. So when a school year ends, nothing happens automatically:
+- Students stay in their current class — moving them up is fully manual (edit each student, or re-import the Excel template). No bulk "promote Class 5 → Class 6".
+- Last year's attendance and marks keep accumulating on the same student. (The dashboard attendance % is a rolling recent window, so the headline number isn't polluted, but full history and old exams/marks mix with the new year's.)
+- Final-class leavers (e.g. Class 10) aren't handled — the principal archives them by hand (soft delete keeps history).
+- Fees already reset receipt numbering per year (`receipt_counters`, "2026-27").
+
+**Not a launch blocker** (launching mid-session), but **needed before the next year-end rollover** (~Mar–Apr for most Indian schools); a real school will expect it. Proposed shape:
+- Introduce an **academic session** (e.g. 2026-27) and tag attendance/marks/exams to it, so each year is cleanly separated and prior years stay viewable as history.
+- A **"Promote students"** tool: bulk-move a class's students to the next class, mark the final class as passed-out/archived, and start the new session with a clean attendance/marks slate.
+- Decide migration for existing data (treat all current records as the current session). Likely a schema change + new endpoints + a principal screen; portal parity.
