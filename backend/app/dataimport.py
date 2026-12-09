@@ -663,10 +663,10 @@ class Importer:
         if "geo_radius_m" in d and d["geo_radius_m"][1] not in (None, ""):
             v, ok = self.guard(S, d["geo_radius_m"][0], "value", as_int, d["geo_radius_m"][1])
             if ok and v is not None:
-                if 30 <= v <= 5000:
+                if 5 <= v <= 1000:
                     prefs.geo_radius_m = v
                 else:
-                    self.err(S, d["geo_radius_m"][0], "value", "radius must be 30–5000 metres")
+                    self.err(S, d["geo_radius_m"][0], "value", "radius must be 5–1000 metres")
         self.cnt(S, "update")
 
     def principal_sheet(self):

@@ -52,6 +52,36 @@ def test_marks_entry_summary_and_save(phone):
         assert status < 300, data
 
 
+@pytest.mark.tc("TC-A-037", "Unsaved marks survive leaving the screen (on-device draft)")
+@pytest.mark.regression
+def test_unsaved_marks_survive_leaving_the_screen(phone):
+    tok = token_for("T001")
+    _, assignments = call("GET", "/assignments", tok)
+    _, exams = call("GET", "/exams", tok)
+    a, exam = assignments[0], exams[0]
+    q = {"exam_id": exam["id"], "class_id": a["class_id"], "subject_id": a["subject_id"]}
+    _, before = call("GET", "/marks", tok, query=q)
+    sign_in_demo(phone, "Teacher", "Attendance & marks")
+    go(phone, "/teacher/marks")
+    new_score = 41 if before[0]["score"] != 41 else 42
+    # TC-A-037.1 — Type a mark but DON'T save, then leave and come back (full reload wipes React state)
+    phone.get_by_role("textbox").first.fill(str(new_score))
+    phone.wait_for_timeout(800)                                  # let the debounced on-device draft write
+    go(phone, "/teacher/attendance")                            # walk away to another screen
+    go(phone, "/teacher/marks")                                 # and return
+    # TC-A-037.2 — The unsaved mark is restored from the device, with a notice and the save bar still pending
+    expect(phone.get_by_text("Restored your unsaved marks from this device.")).to_be_visible()
+    expect(phone.get_by_role("textbox").first).to_have_value(str(new_score))
+    expect(phone.get_by_role("button", name="Save marks")).to_be_visible()
+    # TC-A-037.3 — Discard drops the draft and reverts to what the server has
+    phone.get_by_role("button", name="Discard").click()
+    expect(phone.get_by_text("Restored your unsaved marks from this device.")).to_have_count(0)
+    expect(phone.get_by_role("textbox").first).to_have_value("" if before[0]["score"] is None else str(int(before[0]["score"])))
+    # nothing was ever saved, so the server is untouched
+    _, after = call("GET", "/marks", tok, query=q)
+    assert after[0]["score"] == before[0]["score"]
+
+
 @pytest.mark.tc("TC-A-014", "Marks above the maximum are refused")
 @pytest.mark.regression
 def test_marks_above_the_maximum_are_refused(phone):

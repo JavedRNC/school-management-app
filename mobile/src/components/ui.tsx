@@ -305,9 +305,11 @@ export function Row({ title, subtitle, left, right, onPress, divider = true }: {
 export function Fab({ style, ...rest }: ComponentProps<typeof AnimatedFAB>) {
   const t = useAppTheme();
   const insets = useSafeAreaInsets();
-  // Lift the FAB above the phone's bottom navigation bar/gesture area, so it never sits on top of it.
+  const stacked = useContext(StackedContext);
+  // On pushed/full-screen pages, lift the FAB above the phone's bottom gesture area. Inside the tabs the tab bar already
+  // clears that inset, so adding it again would leave the FAB floating too high above the bar.
   const flat = StyleSheet.flatten(style) || {};
-  const lifted = typeof flat.bottom === 'number' ? { bottom: flat.bottom + insets.bottom } : null;
+  const lifted = typeof flat.bottom === 'number' ? { bottom: flat.bottom + (stacked ? insets.bottom : 0) } : null;
   return <AnimatedFAB color={t.colors.onPrimary} rippleColor="rgba(255,255,255,0.2)" {...rest}
     style={[{ backgroundColor: t.colors.primary }, t.dark ? null : glow(t.colors.primary), style, lifted]} />;
 }

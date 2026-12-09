@@ -586,3 +586,13 @@ On the teacher Posts screen (tabs All / Mine / Homework / Notices) the button al
 
 ### Checks with F47/F48 (9 Dec)
 Backend suite green with the route gate (186/186); mobile type-check clean; full app e2e green (35/35). Performance test against a 500-person school with 200 people using it at once: within the server's admission capacity all 199 sessions succeed with 0 errors (login p50 ≈2.2 s on a 2-core box, reads p50 ≈1.1 s, attendance save p50 ≈190 ms), and the attendance saves fanned out **357 notifications to all 119 linked parents** with the server log clean and data intact; an all-at-once 200 burst is shed gracefully with retryable 503s and never crashes.
+
+### F49 · Three fixes: no exam-name blink, unsaved marks kept, settable check-in distance ✅ — 9 Dec
+Three issues Javed hit while using the app:
+- **Exam-name field no longer blinks.** On the principal's Classes screen, each keystroke while naming a new class/subject/exam re-mounted the panel behind the sheet and replayed its entrance animation (a visible flash). The panel was a component defined *inside* its parent, so it was re-created on every render; it's now hoisted to module scope and stays put while you type.
+- **Half-entered marks survive leaving the screen.** A teacher who filled in some marks and switched tabs before saving lost them (the screen unmounts). Unsaved marks are now cached on the **phone itself** (AsyncStorage), keyed per teacher + exam + class + subject; returning to the screen restores them with a *"Restored your unsaved marks from this device"* notice and a **Discard** button. The draft is written ~½ s after each change, cleared on a successful save or Discard, and ignored if older than 7 days. App e2e TC-A-037.
+- **Principal can set the check-in distance from 5 m to 1 km.** The staff check-in radius was effectively fixed around 150 m and the floor was 50 m. The principal now types any distance between **5 m (tight) and 1000 m (1 km)** in Me → School location, with quick-pick chips (5 m … 1 km) alongside; out-of-range values are refused in the field and by the API (`radius_m` now `ge=5, le=1000`; bulk-import bound aligned to 5–1000 m). Backend test TC-B-125 extended.
+- Also folded in: the **"Save marks" / "Update attendance" / "Add new"** bars now sit flush above the bottom tab bar inside the tabs (the safe-area inset was being counted twice there), matching the earlier app-wide fix for pushed screens.
+
+### Checks with F49 (9 Dec)
+Backend suite green with the route gate (186/186); mobile type-check clean; full app e2e green (36/36, incl. new TC-A-037). No QA/TEST promotion this round — committed to `dev` only.

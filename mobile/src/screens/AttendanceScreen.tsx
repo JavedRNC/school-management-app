@@ -1,12 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Animated, Pressable, useWindowDimensions, View } from 'react-native';
 import { Button, Switch, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LiveRing } from '@/components/charts';
-import { EmptyState, ErrorState, Hero, Icon, IconName, LoadingCards, Panel, Screen, ToneChip } from '@/components/ui';
+import { EmptyState, ErrorState, Hero, Icon, IconName, LoadingCards, Panel, Screen, StackedContext, ToneChip } from '@/components/ui';
 import { SelectField } from '@/components/SelectField';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -100,6 +100,8 @@ function AttendanceSheet({ classId, day, header, classTeacherId }: {
   const isClassTeacher = !!user && classTeacherId === user.id;
   const [view, setView] = useViewPref(t.shape.defaultView);
   const insets = useSafeAreaInsets();
+  const stacked = useContext(StackedContext);   // pushed register page vs inside the tabs
+  const barPad = stacked ? Math.max(space.md, insets.bottom) : space.md;   // tabs already clear the bottom inset
   const { width: screenW } = useWindowDimensions();
   const tileW = Math.floor((Math.min(screenW, 640) - space.lg * 2 - GRID_GAP * 2) / 3);
   const toggle = (id: number) => setMarks((m) => ({ ...m, [id]: !(m[id] ?? true) }));
@@ -208,7 +210,7 @@ function AttendanceSheet({ classId, day, header, classTeacherId }: {
         )}
       </Screen>
       {rows.length && canEdit ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(space.md, insets.bottom),
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: barPad,
           backgroundColor: t.colors.background, borderTopWidth: 1, borderTopColor: t.custom.cardBorder }}>
           <Button mode="contained" onPress={save} loading={busy} disabled={busy} icon={already ? 'content-save-edit-outline' : 'content-save-check-outline'}
             style={{ borderRadius: 16 }} contentStyle={{ height: 54 }} labelStyle={{ fontSize: 17, lineHeight: 24, fontWeight: '700' }}>

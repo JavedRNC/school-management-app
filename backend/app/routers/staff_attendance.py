@@ -41,7 +41,7 @@ class GeoIn(BaseModel):
 class SchoolGeoIn(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
-    radius_m: int = Field(default=150, ge=50, le=1000)
+    radius_m: int = Field(default=150, ge=5, le=1000)   # principal-settable, 5 m (tight) up to 1 km
     late_after: str = Field(default="09:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 
 

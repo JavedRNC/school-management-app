@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 277 |
+| Automated test cases | 278 |
 | — API | 168 |
 | — Portal | 74 |
-| — Android app | 35 |
-| Automated sub-cases inside them | 367 |
+| — Android app | 36 |
+| Automated sub-cases inside them | 370 |
 | Smoke | 36 |
 | Sanity | 121 |
-| Regression | 277 |
+| Regression | 278 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **651** |
+| **Total cases in this list** | **655** |
 
 ## API (backend, pytest)
 
@@ -688,6 +688,10 @@ suites on every push to `dev`.
 | **TC-A-036** | **Parent gets a push/in-app alert when the child is marked** | Sanity, Regression | Automated | `mobile/e2e/test_60_student_parent.py::test_parent_notified_on_attendance` |
 | TC-A-036.1 | ↳ the home bell shows an unread badge | Sanity, Regression | Automated (in TC-A-036) | ″ |
 | TC-A-036.2 | ↳ the inbox opens and shows the attendance alert naming the child | Sanity, Regression | Automated (in TC-A-036) | ″ |
+| **TC-A-037** | **Unsaved marks survive leaving the screen (on-device draft)** | Regression | Automated | `mobile/e2e/test_40_marks.py::test_unsaved_marks_survive_leaving_the_screen` |
+| TC-A-037.1 | ↳ Type a mark but DON'T save, then leave and come back (full reload wipes React state) | Regression | Automated (in TC-A-037) | ″ |
+| TC-A-037.2 | ↳ The unsaved mark is restored from the device, with a notice and the save bar still pending | Regression | Automated (in TC-A-037) | ″ |
+| TC-A-037.3 | ↳ Discard drops the draft and reverts to what the server has | Regression | Automated (in TC-A-037) | ″ |
 
 ## Not automated yet
 

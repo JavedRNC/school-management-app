@@ -1,12 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Keyboard, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TextInput } from '@/components/Field';
 
 import { subjectIcon } from '@/components/TimetableView';
-import { EmptyState, ErrorState, Hero, LoadingCards, Panel, Screen, ToneChip, UserAvatar } from '@/components/ui';
+import { EmptyState, ErrorState, Hero, Icon, LoadingCards, Panel, Screen, StackedContext, ToneChip, UserAvatar } from '@/components/ui';
 import { SelectField } from '@/components/SelectField';
 import { api } from '@/lib/api';
 import { useAuth, usePerm } from '@/lib/auth';
@@ -56,6 +57,8 @@ function MarkSheet({ a, exam, pickers }: { a: Assignment; exam: Exam; pickers: R
   const t = useAppTheme();
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  const stacked = useContext(StackedContext);
+  const barPad = stacked ? Math.max(space.md, insets.bottom) : space.md;   // tabs already clear the bottom inset
   // The save bar steps aside while typing so it never sits on top of the row being filled in.
   const [typing, setTyping] = useState(false);
   useEffect(() => {
@@ -67,11 +70,42 @@ function MarkSheet({ a, exam, pickers }: { a: Assignment; exam: Exam; pickers: R
     () => api<MarkRow[]>('/marks', { params: { exam_id: exam.id, class_id: a.class_id, subject_id: a.subject_id } }), [a.id, exam.id]);
   const [vals, setVals] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
+  const [restored, setRestored] = useState(false);
   const refs = useRef<Record<number, { focus: () => void } | null>>({});
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Unsaved marks are kept on THIS device, keyed per teacher + exam + class + subject, so switching tabs or pickers
+  // (which unmounts this screen) doesn't lose half-entered marks.
+  const draftKey = `marks-draft:v1:${user?.id ?? 0}:${exam.id}:${a.class_id}:${a.subject_id}`;
+  const serverVals = () => Object.fromEntries((data ?? []).map((r) => [r.student_id, r.score == null ? '' : String(r.score)]));
 
   useEffect(() => {
-    if (data) setVals(Object.fromEntries(data.map((r) => [r.student_id, r.score == null ? '' : String(r.score)])));
-  }, [data]);
+    if (!data) return;
+    const base = Object.fromEntries(data.map((r) => [r.student_id, r.score == null ? '' : String(r.score)]));
+    let cancelled = false;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(draftKey);
+        if (raw && !cancelled) {
+          const d = JSON.parse(raw) as { at?: number; vals?: Record<string, string> };
+          const fresh = typeof d.at === 'number' && Date.now() - d.at < 7 * 864e5;   // ignore drafts older than a week
+          if (fresh && d.vals) {
+            const ids = new Set(data.map((r) => r.student_id));
+            const merged: Record<number, string> = { ...base };
+            let changed = false;
+            for (const [k, v] of Object.entries(d.vals)) {
+              const id = Number(k);
+              if (ids.has(id) && String(v) !== base[id]) { merged[id] = String(v); changed = true; }
+            }
+            if (changed) { setVals(merged); setRestored(true); return; }
+          }
+          AsyncStorage.removeItem(draftKey).catch(() => {});   // stale or empty draft
+        }
+      } catch { /* a corrupt draft is just ignored */ }
+      if (!cancelled) { setVals(base); setRestored(false); }
+    })();
+    return () => { cancelled = true; };
+  }, [data, draftKey]);
 
   const stats = useMemo(() => {
     const nums = Object.values(vals).filter((v) => v.trim() !== '' && !Number.isNaN(Number(v))).map(Number);
@@ -81,6 +115,24 @@ function MarkSheet({ a, exam, pickers }: { a: Assignment; exam: Exam; pickers: R
   }, [vals, exam.max_marks]);
 
   const dirty = !!data?.some((r) => (r.score == null ? '' : String(r.score)) !== (vals[r.student_id] ?? ''));
+
+  // Keep the on-device draft in step with what's typed: save a little after each change, drop it once nothing is unsaved.
+  useEffect(() => {
+    if (!data) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      if (dirty) AsyncStorage.setItem(draftKey, JSON.stringify({ at: Date.now(), vals })).catch(() => {});
+      else AsyncStorage.removeItem(draftKey).catch(() => {});
+    }, 500);
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
+  }, [vals, dirty, data, draftKey]);
+
+  async function discardDraft() {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    await AsyncStorage.removeItem(draftKey).catch(() => {});
+    setVals(serverVals());
+    setRestored(false);
+  }
 
   async function save() {
     if (!data) return;
@@ -99,6 +151,9 @@ function MarkSheet({ a, exam, pickers }: { a: Assignment; exam: Exam; pickers: R
     setBusy(true);
     try {
       await api('/marks', { body: { exam_id: exam.id, class_id: a.class_id, subject_id: a.subject_id, records } });
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      await AsyncStorage.removeItem(draftKey).catch(() => {});
+      setRestored(false);
       toast(`${records.length} marks saved`);
       reload();
     } catch (e) {
@@ -133,6 +188,14 @@ function MarkSheet({ a, exam, pickers }: { a: Assignment; exam: Exam; pickers: R
     <>
       <Screen header={header} footerSpace={110}>
         {error ? <ErrorState message={error} onRetry={reload} /> : null}
+        {restored ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.md, paddingVertical: space.sm, paddingLeft: space.md, paddingRight: space.sm,
+            backgroundColor: t.colors.secondaryContainer, borderRadius: radius.lg }}>
+            <Icon name="content-save-edit-outline" size={20} color={t.colors.onSecondaryContainer} />
+            <Text variant="bodyMedium" style={{ flex: 1, color: t.colors.onSecondaryContainer }}>Restored your unsaved marks from this device.</Text>
+            <Button mode="text" compact onPress={discardDraft} textColor={t.colors.onSecondaryContainer}>Discard</Button>
+          </View>
+        ) : null}
         {!data ? <LoadingCards count={5} /> : !data.length ? <EmptyState title="No students in this class" /> : (
           <Panel title={`Out of ${exam.max_marks}`} subtitle={canEdit ? 'Grade updates as you type' : 'View only'} icon="pencil-box-multiple-outline">
             {data.map((r, i) => {
@@ -163,7 +226,7 @@ function MarkSheet({ a, exam, pickers }: { a: Assignment; exam: Exam; pickers: R
         )}
       </Screen>
       {data?.length && dirty && canEdit && !typing ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(space.md, insets.bottom),
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: barPad,
           backgroundColor: t.colors.background, borderTopWidth: 1, borderTopColor: t.custom.cardBorder }}>
           <Button mode="contained" icon="content-save-outline" onPress={save} loading={busy} disabled={busy}
             style={{ borderRadius: 16 }} contentStyle={{ height: 54 }} labelStyle={{ fontSize: 17, lineHeight: 24, fontWeight: '700' }}>

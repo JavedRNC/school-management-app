@@ -38,6 +38,7 @@ Repo: JavedRNC/school-management-app — PUBLIC, branch main, Claude has push ac
 - Expo Go only: no custom native modules.
 - Termux: React Native DevTools "arm64" error on start is harmless. Expo rewrites tsconfig locally → update loop uses `git fetch && git reset --hard origin/main`.
 - UI preview: `npm i --no-save --legacy-peer-deps react-native-web@~0.21.4`, point apiUrl to local API temporarily, `expo export --platform web`, serve + playwright (/usr/bin/google-chrome); then `npm install` and restore app.json.
+- Marks entry keeps unsaved marks in AsyncStorage (`marks-draft:v1:<uid>:<exam>:<class>:<subject>`, debounced ~½s, 7-day expiry, cleared on save/discard) so a tab switch doesn't lose them (F49). Staff check-in radius is principal-settable 5–1000 m (`SchoolGeoIn.radius_m` ge=5 le=1000) in GeoSettings → Me. Any component rendered inside a Sheet/screen must be defined at module scope, not inside its parent, or it re-mounts and re-animates on each keystroke (the exam-name "blink", F49).
 
 ## Feature workflow
 - features.md = backlog. Javed adds requests; Claude records + suggests. IMPLEMENT ONLY when Javed says "implement". Recommended order: multi-school (F1) first since it adds school_id everywhere.

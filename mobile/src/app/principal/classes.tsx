@@ -220,6 +220,34 @@ function ClassTimetable({ classId, data, canEdit }: { classId: number; data: Bas
   );
 }
 
+type BlockItem = { key: string; label: string; onPress?: () => void };
+
+/** One "Classes / Subjects / Exams" panel. Kept at module scope so it isn't re-created on every render — otherwise
+ * each keystroke in a Sheet above it would remount the panel and replay its entrance animation (the "blink"). */
+function Block({ title, icon, items, index, hint, editable, onAdd }: {
+  title: string; icon: IconName; items: BlockItem[]; index: number; hint?: string; editable: boolean; onAdd: () => void;
+}) {
+  const t = useAppTheme();
+  return (
+    <FadeIn index={index}>
+      <Panel title={title} subtitle={editable ? hint ?? `${items.length} total` : `${items.length} total`} icon={icon}
+        right={editable ? <Button mode="contained-tonal" compact icon="plus" onPress={onAdd}>Add</Button> : undefined}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {items.length ? items.map((x) => (
+            <TouchableRipple key={x.key} disabled={!x.onPress} onPress={x.onPress} borderless style={{ borderRadius: radius.pill }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: x.onPress ? t.colors.primaryContainer : t.colors.surfaceVariant,
+                borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 }}>
+                <Text variant="labelLarge" style={{ color: x.onPress ? t.colors.onPrimaryContainer : t.colors.onSurfaceVariant }}>{x.label}</Text>
+                {x.onPress ? <Icon name="pencil-outline" size={14} color={t.colors.onPrimaryContainer} /> : null}
+              </View>
+            </TouchableRipple>
+          )) : <Text variant="bodyMedium" style={{ color: t.colors.onSurfaceVariant }}>None yet</Text>}
+        </View>
+      </Panel>
+    </FadeIn>
+  );
+}
+
 function Setup({ data, onChange, canEdit }: { data: Base; onChange: () => void; canEdit: boolean }) {
   const t = useAppTheme();
   const canExamEdit = useCan('exams', 'edit');
@@ -295,31 +323,13 @@ function Setup({ data, onChange, canEdit }: { data: Base; onChange: () => void; 
     }
   }
 
-  type Item = { key: string; label: string; onPress?: () => void };
-  const Block = ({ kind, title, icon, items, index, hint, editable }: { kind: 'class' | 'subject' | 'exam'; title: string; icon: IconName; items: Item[]; index: number; hint?: string; editable: boolean }) => (
-    <FadeIn index={index}>
-      <Panel title={title} subtitle={editable ? hint ?? `${items.length} total` : `${items.length} total`} icon={icon}
-        right={editable ? <Button mode="contained-tonal" compact icon="plus" onPress={() => { haptic.tap(); setName(''); setSheet(kind); }}>Add</Button> : undefined}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {items.length ? items.map((x) => (
-            <TouchableRipple key={x.key} disabled={!x.onPress} onPress={x.onPress} borderless style={{ borderRadius: radius.pill }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: x.onPress ? t.colors.primaryContainer : t.colors.surfaceVariant,
-                borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 }}>
-                <Text variant="labelLarge" style={{ color: x.onPress ? t.colors.onPrimaryContainer : t.colors.onSurfaceVariant }}>{x.label}</Text>
-                {x.onPress ? <Icon name="pencil-outline" size={14} color={t.colors.onPrimaryContainer} /> : null}
-              </View>
-            </TouchableRipple>
-          )) : <Text variant="bodyMedium" style={{ color: t.colors.onSurfaceVariant }}>None yet</Text>}
-        </View>
-      </Panel>
-    </FadeIn>
-  );
-
   return (
     <>
-      <Block kind="class" title="Classes" icon="google-classroom" index={0} editable={canEdit} hint={`${data.classes.length} total · tap one to rename or archive`}
+      <Block title="Classes" icon="google-classroom" index={0} editable={canEdit} hint={`${data.classes.length} total · tap one to rename or archive`}
+        onAdd={() => { haptic.tap(); setName(''); setSheet('class'); }}
         items={data.classes.map((c) => ({ key: String(c.id), label: c.name, onPress: canEdit ? () => openClass(c) : undefined }))} />
-      <Block kind="subject" title="Subjects" icon="book-education-outline" index={1} editable={canEdit} hint={`${data.subjects.length} total · tap to edit`}
+      <Block title="Subjects" icon="book-education-outline" index={1} editable={canEdit} hint={`${data.subjects.length} total · tap to edit`}
+        onAdd={() => { haptic.tap(); setName(''); setSheet('subject'); }}
         items={data.subjects.map((x) => ({ key: String(x.id), label: x.name, onPress: canEdit ? () => { haptic.tap(); setSubj(x); } : undefined }))} />
       <FadeIn index={3}>
         <Panel icon="bell-ring-outline" title="Period timings"
@@ -328,7 +338,8 @@ function Setup({ data, onChange, canEdit }: { data: Base; onChange: () => void; 
           onPress={() => { haptic.tap(); router.push('/more/periods'); }}
           right={<Icon name="chevron-right" size={22} color={t.colors.onSurfaceVariant} />} />
       </FadeIn>
-      <Block kind="exam" title="Exams" icon="file-document-edit-outline" index={2} editable={canExamEdit} hint={`${data.exams.length} total · tap to edit`}
+      <Block title="Exams" icon="file-document-edit-outline" index={2} editable={canExamEdit} hint={`${data.exams.length} total · tap to edit`}
+        onAdd={() => { haptic.tap(); setName(''); setSheet('exam'); }}
         items={data.exams.map((e) => ({ key: String(e.id), label: `${e.name} · ${new Date(e.date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`,
           onPress: canExamEdit ? () => { haptic.tap(); setExam(e); } : undefined }))} />
       <Text variant="labelSmall" style={{ color: t.colors.outline, textAlign: 'center', marginTop: space.xs }}>

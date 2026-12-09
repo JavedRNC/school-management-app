@@ -398,7 +398,10 @@ def test_staff_attendance_location_saves_and_refuses_bad_values(c):
     p = login(c, "principal")
     r = c.put("/staff-attendance/settings", json={"lat": 23.3441, "lng": 85.3096, "radius_m": 200, "late_after": "08:45"}, headers=p)
     assert r.status_code == 200 and r.json()["radius_m"] == 200 and r.json()["late_after"] == "08:45" and r.json()["configured"] is True
-    for bad in ({"lat": 123, "lng": 85}, {"lat": 23, "lng": 85, "radius_m": 10}, {"lat": 23, "lng": 85, "late_after": "25:99"}):
+    # a tight 5 m radius is allowed; 4 m (below floor) and 1500 m (above 1 km) are not
+    ok = c.put("/staff-attendance/settings", json={"lat": 23.3441, "lng": 85.3096, "radius_m": 5, "late_after": "08:45"}, headers=p)
+    assert ok.status_code == 200 and ok.json()["radius_m"] == 5
+    for bad in ({"lat": 123, "lng": 85}, {"lat": 23, "lng": 85, "radius_m": 4}, {"lat": 23, "lng": 85, "radius_m": 1500}, {"lat": 23, "lng": 85, "late_after": "25:99"}):
         assert c.put("/staff-attendance/settings", json=bad, headers=p).status_code == 422, bad
     assert c.put("/staff-attendance/settings", json={"lat": 1, "lng": 1}, headers=login(c, "T001")).status_code == 403
     assert "staff_attendance.location_set" in actions(c, p, "attendance")
