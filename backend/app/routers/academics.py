@@ -1,4 +1,5 @@
 """Attendance, marks, posts, student/parent views."""
+import os
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,6 +11,7 @@ from ..db import get_db
 from ..deps import (active_ids, children, class_students, ensure_class_access, ensure_subject_access, get_school,
                     name_maps, owned, resolve_student, visible_class_ids)
 from ..models import Attendance, Exam, Mark, Post, Role, Subject, User, utcnow
+from ..notifier import parents_of, push_and_store
 from ..perms import RANK, level_of
 from ..schemas import (AttendanceIn, AttendanceRow, AttendanceSheet, MarkRow, MarksIn, PostIn, PostOut,
                        StudentAttendance, UserOut)
@@ -70,24 +72,60 @@ def mark_attendance(body: AttendanceIn, user: User = Depends(staff), db: Session
         select(Attendance).where(Attendance.class_id == body.class_id, Attendance.date == body.date))}
     diffs: list[str] = []
     word = {True: "present", False: "absent"}
+    to_notify: list[tuple[int, bool]] = []     # (student_id, present) — parents alerted on save
     for r in body.records:
         if r.student_id not in valid:
             raise HTTPException(400, f"Student {r.student_id} is not in this class")
         if r.student_id in existing:
             a = existing[r.student_id]
-            if a.present != r.present:
+            changed = a.present != r.present
+            if changed:
                 diffs.append(f"{studs[r.student_id].name}: {word[a.present]} → {word[r.present]}")
             a.present, a.marked_by, a.marked_at = r.present, user.id, utcnow()
+            is_new = False
         else:
             db.add(Attendance(school_id=user.school_id, student_id=r.student_id, class_id=body.class_id, date=body.date,
                               present=r.present, marked_by=user.id))
+            is_new = changed = True
+        if _ATT_NOTIFY == "all":
+            nf = True
+        elif _ATT_NOTIFY == "absent":
+            nf = r.present is False
+        else:                                   # "changed" (default): only a new mark or a flipped present/absent
+            nf = is_new or changed
+        if nf:
+            to_notify.append((r.student_id, r.present))
     if diffs or body.date != today() or not ok:
         _, classes, _ = name_maps(db, user.school_id)
         note = "" if ok else f" (not a school day: {reason})"
         audit(db, user, "attendance.edited", f"{classes.get(body.class_id, body.class_id)} on {body.date}{note}"
               + (f": {len(diffs)} changed — " + "; ".join(diffs) if diffs else ""))
     db.commit()
+    _notify_parents(db, user.school_id, body.date, to_notify, {sid: s.name for sid, s in studs.items()})
     return {"ok": True, "saved": len(body.records)}
+
+
+_ATT_NOTIFY = os.getenv("ATTENDANCE_NOTIFY", "changed")   # which parents to alert on save: changed | all | absent
+
+
+def _notify_parents(db: Session, school_id: int, day: date, marks: list[tuple[int, bool]], sname: dict[int, str]) -> None:
+    """After attendance is saved, tell each child's parents (in-app + push) whether the child was present or absent."""
+    if not marks:
+        return
+    pmap = parents_of(db, [sid for sid, _ in marks])
+    daystr = day.strftime("%-d %b %Y")
+    sent = False
+    for sid, present in marks:
+        parents = pmap.get(sid)
+        if not parents:
+            continue
+        nm = sname.get(sid, "Your child")
+        push_and_store(db, school_id, parents, "Attendance",
+                       f"{nm} was marked {'present' if present else 'absent'} on {daystr}.", kind="attendance",
+                       data={"type": "attendance", "student_id": sid, "date": str(day), "present": present})
+        sent = True
+    if sent:
+        db.commit()
 
 
 def _student_attendance(db: Session, student: User) -> StudentAttendance:

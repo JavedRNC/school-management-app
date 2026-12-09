@@ -363,3 +363,18 @@ class AuditOut(ORM):
     actor_role: str
     action: str
     detail: str
+
+
+# ---------------------------------------------------------------- notifications (F47)
+class NotificationOut(BaseModel):
+    id: int
+    kind: str
+    title: str
+    body: str
+    data: dict
+    created_at: datetime
+    read: bool
+
+
+class NotificationReadIn(BaseModel):
+    ids: list[int] | None = None   # omit to mark everything read

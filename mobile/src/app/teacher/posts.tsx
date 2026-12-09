@@ -33,7 +33,7 @@ export default function TeacherPosts() {
         {error ? <ErrorState message={error} onRetry={reload} /> : null}
         {!data ? <LoadingCards /> : <PostList posts={posts} canDelete={(p) => p.author_id === user?.id} onDeleted={reload} onEdit={(p) => { setEditing(p); setComposing(true); }} />}
       </Screen>
-      <Fab icon="book-plus-outline" label="New homework" extended onPress={() => { haptic.tap(); setEditing(null); setComposing(true); }}
+      <Fab icon="plus" label="Add new" extended onPress={() => { haptic.tap(); setEditing(null); setComposing(true); }}
         style={{ position: 'absolute', right: space.lg, bottom: space.lg }} />
       {data ? (
         <PostComposer visible={composing} editing={editing} onDismiss={() => setComposing(false)} classes={data.classes} subjects={data.subjects}

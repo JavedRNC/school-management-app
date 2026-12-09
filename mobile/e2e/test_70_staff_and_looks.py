@@ -27,8 +27,8 @@ def test_teacher_posts_homework(phone):
     try:
         sign_in_demo(phone, "Teacher", "Attendance & marks")
         go(phone, "/teacher/posts")
-        # TC-A-022.1 — New homework opens the form; a title is required
-        phone.get_by_role("button", name="New homework").click()
+        # TC-A-022.1 — the generic "Add new" button opens the composer; a title is required
+        phone.get_by_role("button", name="Add new").click()
         expect(phone.get_by_text("Create post")).to_be_visible()
         phone.get_by_text("Homework", exact=True).last.click()
         phone.get_by_role("button", name="Post homework").click()

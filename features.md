@@ -574,3 +574,15 @@ On the principal home, tapping **Students**, **Teachers** or **Parents** opened 
 
 ### QA hardening pass with F45/F46 (7 Dec)
 Alongside the two features: full code review of the changes; whole backend suite green with the route gate (184/184); mobile type-check + full app e2e (34/34); portal build + e2e (99/99). Pentest of the new search endpoint and sign-in — SQL injection inert, no field leakage, three-tier login rate limits hold even against IP rotation (account locks after 25 wrong tries from anywhere), JWT forging rejected; no new holes. Stress/performance test with 526 real users on one small instance: within the server's admission limit 500/500 sign-ins + 1000/1000 reads succeed (login p50 ≈1.2 s on a 2-core box, reads p50 ≈0.2 s); an all-at-once burst is shed gracefully with retryable 503s and never crashes, data stays intact. Import and export validated end-to-end: backup workbook complete, merge import dry-run → confirm adds people and returns their logins, re-import is idempotent, bad/corrupt files rejected with a clear 400.
+
+### F47 · Parents are notified when their child's attendance is marked ✅ — 9 Dec
+When a teacher **saves** attendance, each affected child's parents get an alert — "**Aarav Kumar was marked present/absent on 9 Dec 2026**" — as a **push notification and an in-app entry** they can scroll back to. The alert fires only on save (never on each tap), and by default only for students whose mark is **new or changed**, so re-saving the same sheet doesn't spam parents (switchable to every student, or absent-only, via `ATTENDANCE_NOTIFY=changed|all|absent`).
+- Backend: new `notifications` table (schema v13), `notifier.push_and_store` (stores a row per recipient + fires a background FCM push), wired into `POST /attendance`. New inbox endpoints `GET /notifications` (items + unread count) and `POST /notifications/read`.
+- App: a **bell with an unread badge** on the parent home opens a **Notifications** inbox (attendance alerts & updates); opening it clears the badge.
+- Tests: API TC-B-167 (alert on save, changed-only no-repeat, flip re-alerts), TC-B-168 (inbox list/unread/mark-read, isolation between parents); app e2e TC-A-036 (teacher marks → parent sees badge + inbox alert); access-matrix updated.
+
+### F48 · Posts button reads "Add new" on every tab ✅ — 9 Dec
+On the teacher Posts screen (tabs All / Mine / Homework / Notices) the button always said "New homework". It's now a generic **"Add new"** (the composer still lets you pick homework or notice). App e2e TC-A-022 updated.
+
+### Checks with F47/F48 (9 Dec)
+Backend suite green with the route gate (186/186); mobile type-check clean; full app e2e green (35/35). Performance test against a 500-person school with 200 people using it at once: within the server's admission capacity all 199 sessions succeed with 0 errors (login p50 ≈2.2 s on a 2-core box, reads p50 ≈1.1 s, attendance save p50 ≈190 ms), and the attendance saves fanned out **357 notifications to all 119 linked parents** with the server log clean and data intact; an all-at-once 200 burst is shed gracefully with retryable 503s and never crashes.

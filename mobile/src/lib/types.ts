@@ -625,3 +625,14 @@ export interface NewAccountCredentials { name: string; role: string; login_id: s
 /** F40 · who may edit student data (GET /student-access, principal). */
 export interface StudentAccessGrant { teacher_id: number; name: string; login_id: string; classes: 'all' | number[]; students: 'edit' | 'add'; parents: AccessLevel }
 export interface StudentAccess { class_teachers: { students: AccessLevel; parents: AccessLevel }; grants: StudentAccessGrant[] }
+
+export type AppNotification = {
+  id: number;
+  kind: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  created_at: string;
+  read: boolean;
+};
+export type NotificationFeed = { unread: number; items: AppNotification[] };

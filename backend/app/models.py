@@ -147,6 +147,20 @@ class ParentLink(Base):
     relation: Mapped[str] = mapped_column(String(20), default="Parent")
 
 
+class Notification(Base):
+    """An in-app alert for one user, also sent as a push. Kept so the person can scroll back to it later (F47)."""
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    school_id: Mapped[int] = mapped_column(ForeignKey("schools.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)   # recipient
+    kind: Mapped[str] = mapped_column(String(40), default="general")           # e.g. "attendance"
+    title: Mapped[str] = mapped_column(String(160))
+    body: Mapped[str] = mapped_column(String(400))
+    data: Mapped[dict] = mapped_column(JSON, default=dict)                     # deep-link payload for the app
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 # ---------------------------------------------------------------- school setup
 class SchoolClass(Archivable, Base):
     __tablename__ = "classes"

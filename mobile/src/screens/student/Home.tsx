@@ -9,6 +9,7 @@ import { ChildSwitcher } from '@/components/ChildSwitcher';
 import { FeeDueCard } from '@/components/fees/FeeDueCard';
 import { LeaveSummaryCard } from '@/components/leaves/LeaveSummaryCard';
 import { PendingPollsCard } from '@/components/PollsCard';
+import { NotificationBell } from '@/components/NotificationBell';
 import { PostList } from '@/components/PostList';
 import { subjectIcon } from '@/components/TimetableView';
 import { ErrorState, FadeIn, Hero, Icon, LoadingCards, Panel, PressScale, Screen, SectionTitle, ToneChip, UserAvatar } from '@/components/ui';
@@ -58,7 +59,12 @@ export default function HomeScreen() {
           title={isParent ? (child?.name ?? 'Your children') : `${first(user?.name)} 👋`}
           subtitle={isParent ? (child ? [cls ? `Class ${cls}` : null, child.roll_no ? `Roll no. ${child.roll_no}` : null].filter(Boolean).join(' · ') : ' ')
             : `Roll no. ${user?.roll_no ?? '-'}`}
-          right={who ? <UserAvatar name={who.name} light size={48} /> : null}>
+          right={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              {isParent ? <NotificationBell light /> : null}
+              {who ? <UserAvatar name={who.name} light size={48} /> : null}
+            </View>
+          }>
           {isParent ? <View style={{ marginBottom: space.md }}><ChildSwitcher /></View> : null}
           {data ? (
             <FadeIn>

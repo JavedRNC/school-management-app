@@ -21,7 +21,7 @@ from app.main import app  # noqa: E402
 PUBLIC = {"POST /auth/login", "GET /app/version", "GET /public/schools", "GET /public/schools/search", "POST /public/onboarding", "POST /public/onboarding/status", "GET /"}
 
 # What each role may read (GET endpoints without an id in the path). Changing this list is a product decision.
-COMMON = {"/assignments", "/auth/me", "/banners/active", "/classes", "/exams", "/holidays", "/leaves", "/leaves/balance", "/polls", "/posts",
+COMMON = {"/assignments", "/auth/me", "/banners/active", "/classes", "/exams", "/holidays", "/leaves", "/leaves/balance", "/notifications", "/polls", "/posts",
           "/school/bell", "/school/leave-quotas", "/school/me", "/staff-attendance/settings", "/subjects", "/timetable"}
 READS = {
     "student": COMMON | {"/fees/me", "/me/attendance", "/me/marks", "/transport/me"},
@@ -36,7 +36,7 @@ READS = {
 # Write endpoints each role gets past the sign-in and permission check on (the endpoint itself then decides, e.g. "only
 # your own leave"). An endpoint appearing here for a role that shouldn't have it fails the test below.
 ANYONE_SIGNED_IN = {"POST /auth/consent", "POST /auth/password", "POST /leaves", "POST /leaves/{lid}/cancel", "POST /leaves/{lid}/decide",
-                    "POST /polls/{pid}/respond", "POST /push/register", "POST /push/unregister"}
+                    "POST /notifications/read", "POST /polls/{pid}/respond", "POST /push/register", "POST /push/unregister"}
 STAFF_WRITES = {"POST /attendance", "POST /marks", "POST /posts", "PUT /posts/{pid}", "DELETE /posts/{pid}",
                 "POST /staff-attendance/check-in", "POST /staff-attendance/check-out"}
 WRITES = {
@@ -48,8 +48,8 @@ WRITES = {
                                                       "PUT /exams/{exam_id}", "DELETE /exams/{exam_id}", "POST /polls", "POST /polls/{pid}/close",
                                                       "DELETE /polls/{pid}"},
 }
-# The only change a student or parent can make with an empty request (the privacy notice they accept at first sign-in).
-STUDENT_WRITES_OK = {"POST /auth/consent"}
+# Changes a student or parent can make with an empty request: the privacy notice, and marking their notifications read.
+STUDENT_WRITES_OK = {"POST /auth/consent", "POST /notifications/read"}
 # Paid modules that the Basic plan (DEMO02) does not have, and an endpoint of each.
 NOT_ON_BASIC = {"fees": "/fees/summary", "payroll": "/payroll/runs", "transport": "/transport/overview", "communication": "/polls",
                 "staff_attendance": "/staff-attendance/day", "leaves": "/leaves"}

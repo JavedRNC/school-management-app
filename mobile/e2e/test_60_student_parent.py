@@ -114,3 +114,27 @@ def test_a_student_cannot_open_staff_screens(phone):
         go(phone, path)
         expect(phone.get_by_role("tab", name="Results")).to_be_visible()
         assert "/teacher" not in phone.url and "/principal" not in phone.url and "student-access" not in phone.url, path
+
+
+@pytest.mark.tc("TC-A-036", "Parent gets a push/in-app alert when the child is marked")
+@pytest.mark.sanity
+@pytest.mark.regression
+def test_parent_notified_on_attendance(phone):
+    ptok = token_for("9876500001")
+    call("POST", "/auth/consent", ptok)
+    _, kids = call("GET", "/me/children", ptok)
+    kid = kids[0]
+    # mark the child absent today — principal override works on any day, and the flip guarantees a fresh alert
+    atok = token_for("principal")
+    st, _ = call("POST", "/attendance", atok, body={"class_id": kid["class_id"], "date": TODAY.isoformat(),
+                                                    "records": [{"student_id": kid["id"], "present": False}], "override": True})
+    assert st == 200
+    sign_in_demo(phone, "Parent", "Two children")
+    # TC-A-036.1 — the home bell shows an unread badge
+    bell = phone.get_by_role("button", name=re.compile("Notifications", re.I))
+    expect(bell.first).to_be_visible()
+    bell.first.click()
+    # TC-A-036.2 — the inbox opens and shows the attendance alert naming the child
+    expect(phone.get_by_text("Notifications").first).to_be_visible()
+    expect(phone.get_by_text(re.compile(f"{re.escape(kid['name'].split()[0])}.*absent", re.I)).first).to_be_visible()
+    assert not phone.errors, phone.errors  # type: ignore[attr-defined]
