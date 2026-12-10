@@ -399,11 +399,11 @@ def test_school_number(client):
 def test_admin_schools_plans_subscription(client):
     a = admin(client)
     plans = {p["name"]: p for p in client.get("/admin/plans", headers=a).json()}
-    assert set(plans) == {"Basic", "Standard", "Premium"}
-    r = client.put(f"/admin/plans/{plans['Standard']['id']}", json={"name": "Standard", "modules": plans["Standard"]["modules"],
-                                                                      "price_per_student": 20, "min_monthly": 1000}, headers=a)
+    assert set(plans) == {"Basic", "Pro", "Premium"}
+    r = client.put(f"/admin/plans/{plans['Pro']['id']}", json={"name": "Pro", "modules": plans["Pro"]["modules"],
+                                                                "price_per_student": 20, "min_monthly": 1000}, headers=a)
     assert r.json()["price_per_student"] == 20
-    new = client.post("/admin/schools", json={"code": "NEW01", "name": "New School", "plan_id": plans["Standard"]["id"],
+    new = client.post("/admin/schools", json={"code": "NEW01", "name": "New School", "plan_id": plans["Pro"]["id"],
                                              "principal_name": "Mr. New", "principal_password": "start123"}, headers=a)
     assert new.status_code == 200, new.text
     nid = new.json()["id"]

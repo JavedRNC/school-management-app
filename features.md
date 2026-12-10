@@ -608,3 +608,14 @@ Raised by Javed while prepping production: today Prangan has **no concept of an 
 - Introduce an **academic session** (e.g. 2026-27) and tag attendance/marks/exams to it, so each year is cleanly separated and prior years stay viewable as history.
 - A **"Promote students"** tool: bulk-move a class's students to the next class, mark the final class as passed-out/archived, and start the new session with a clean attendance/marks slate.
 - Decide migration for existing data (treat all current records as the current session). Likely a schema change + new endpoints + a principal screen; portal parity.
+
+### F51 · Default plans match the website: Basic / Pro / Premium ✅ — 10 Dec
+The plan engine (F26) already lets the super-admin create plans, assign one per school, switch anytime, and override modules/price/discount per school — and features are genuinely gated by the plan's modules (`require_module`). The seeded defaults just didn't match the new website, so they've been updated (`DEFAULT_PLANS`):
+- **Basic** — `core` · ₹15/student/mo. Delivers attendance + **parent alerts** (these are core, never module-gated, so Basic gets them), marks, timetable, homework, notices, calendar. Principals, teachers, students & parents.
+- **Pro** — core + extra_roles, communication, leaves, fees, payments, transport, staff_attendance, payroll, admissions · ₹25/student/mo. Adds the office suite **and Vice Principal & Coordinator roles**.
+- **Premium** — every module (adds id_cards, gallery) · ₹40/student/mo. Plus the non-module value: multi-branch, branding, data export, SLA.
+- Website copy corrected to match: Basic lists four roles (not "all 5"); VP & Coordinator now shown under Pro.
+- Note: `DEFAULT_PLANS` seeds a **fresh** database. Existing DEV/TEST/PROD keep their current plans (prices were ₹0 placeholders) — update them in **Admin → Plans**, or re-seed fresh. No auto-migration of existing plan rows (avoids surprising a live school's billing). Test `test_api.py` updated for the Basic/Pro/Premium names.
+
+### Checks with F51 (10 Dec)
+Backend suite green with the route gate (186/186).

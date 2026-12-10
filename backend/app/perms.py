@@ -62,8 +62,10 @@ MODULES = {
 }
 
 DEFAULT_PLANS = [
-    # name, modules, ₹/student/month, minimum ₹/month  (placeholders — Admin edits these)
-    ("Basic", ["core"], 0, 0),
-    ("Standard", ["core", "communication", "leaves", "fees", "extra_roles"], 0, 0),
-    ("Premium", list(MODULES), 0, 0),
+    # name, modules, ₹/student/month, minimum ₹/month — these match the three plans on the Prangan website.
+    # Parent attendance alerts are part of core (never module-gated), so Basic delivers them without "communication".
+    # Vice Principal & Coordinator (extra_roles) start at Pro; Premium unlocks every module.
+    ("Basic", ["core"], 15, 0),
+    ("Pro", ["core", "extra_roles", "communication", "leaves", "fees", "payments", "transport", "staff_attendance", "payroll", "admissions"], 25, 0),
+    ("Premium", list(MODULES), 40, 0),
 ]
