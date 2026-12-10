@@ -619,3 +619,14 @@ The plan engine (F26) already lets the super-admin create plans, assign one per 
 
 ### Checks with F51 (10 Dec)
 Backend suite green with the route gate (187/187, incl. new TC-B-169).
+
+### F52 · Off-site daily backups to Cloudflare R2 ✅ `M` — requested 10 Dec
+Automated off-site backups to Cloudflare R2 (S3-compatible, free tier, zero egress), chosen over AWS S3 (R2's free tier is permanent; AWS's expires). Two things run from one daily trigger:
+- **Per-school Excel** — reuses `export_workbook(db, school, "backup")`; uploaded to `<school_code>/Prangan-Backup-<code>-<ts>.xlsx`, **newest 10 kept** per school (`BACKUP_KEEP`).
+- **Whole-database snapshot** — a portable logical dump (a `.zip` of one NDJSON per table + a manifest; works on Postgres and SQLite, no external tools, handles dates/decimals/blobs); uploaded to `_database/Prangan-DB-<ts>.zip`, **newest ~30 kept** (`DB_BACKUP_KEEP`, ≈ one month of daily runs).
+- Trigger: `POST /ops/backup/run?what=all|schools|db`, protected by a secret (`BACKUP_TRIGGER_KEY`, as `?key=` or `X-Backup-Key` header) — fired daily (~3 AM IST) by cron-job.org / the keep-warm Worker, not a user login. No-op (503) until R2 env vars are set, so local/dev/test run without it. `boto3` imported lazily; added to requirements.
+- **Config (server env, never committed):** `R2_ENDPOINT` (or `R2_ACCOUNT_ID`), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `BACKUP_TRIGGER_KEY`. Bucket must be **private** — dumps contain password hashes & student PII.
+- Tests: TC-B-170 (auth/503), TC-B-171 (per-school foldering + DB snapshot), TC-B-172 (keep-10 rotation), TC-B-173 (DB keep-N rotation), using an in-memory fake R2.
+
+### Checks with F52 (10 Dec)
+Backend suite green with the route gate (191/191, incl. new TC-B-170…173).
