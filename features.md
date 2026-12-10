@@ -615,7 +615,7 @@ The plan engine (F26) already lets the super-admin create plans, assign one per 
 - **Pro** — core + extra_roles, communication, leaves, fees, payments, transport, staff_attendance, payroll, admissions · ₹25/student/mo. Adds the office suite **and Vice Principal & Coordinator roles**.
 - **Premium** — every module (adds id_cards, gallery) · ₹40/student/mo. Plus the non-module value: multi-branch, branding, data export, SLA.
 - Website copy corrected to match: Basic lists four roles (not "all 5"); VP & Coordinator now shown under Pro.
-- Note: `DEFAULT_PLANS` seeds a **fresh** database. Existing DEV/TEST/PROD keep their current plans (prices were ₹0 placeholders) — update them in **Admin → Plans**, or re-seed fresh. No auto-migration of existing plan rows (avoids surprising a live school's billing). Test `test_api.py` updated for the Basic/Pro/Premium names.
+- `DEFAULT_PLANS` seeds a **fresh** database. For existing DEV/TEST/PROD, a **guarded one-time migration (schema v14)** now aligns the plans on the next deploy: it renames Standard→Pro (same row, so schools stay assigned) and sets Basic ₹15 / Pro ₹25 / Premium ₹40 — but **only for plans still at their original ₹0 placeholder definition**. Any plan the Admin has edited (different modules or a non-zero price) is left exactly as set, so a live school's billing never changes unexpectedly. Idempotent. Tests `test_api.py` (plan names) and `test_payroll.py` (new TC-B-169 for the migration) updated.
 
 ### Checks with F51 (10 Dec)
-Backend suite green with the route gate (186/186).
+Backend suite green with the route gate (187/187, incl. new TC-B-169).

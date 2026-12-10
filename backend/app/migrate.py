@@ -12,7 +12,7 @@ from sqlalchemy import MetaData, inspect, select, text
 from .db import Base, SessionLocal, engine
 from .models import Meta
 
-SCHEMA_VERSION = 13  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access, v12 school login number, v13 in-app notifications (all additive)
+SCHEMA_VERSION = 14  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access, v12 school login number, v13 in-app notifications, v14 align default plans to the website (all additive)
 log = logging.getLogger("migrate")
 
 
@@ -45,6 +45,38 @@ def _add_module_to_top_plan(db, module: str) -> None:
     for p in top:
         p.modules = list(p.modules or []) + [module]
     log.warning("Module %s added to plan(s): %s", module, ", ".join(p.name for p in top) or "none (there are no plans)")
+
+
+def _align_default_plans(db) -> None:
+    """v14: bring the three seeded default plans into line with the Prangan website — rename Standard→Pro and set
+    prices (Basic ₹15, Pro ₹25, Premium ₹40). Only plans still at their ORIGINAL placeholder definition are touched:
+    any plan the Admin has edited (different modules, or a non-zero price/minimum) is left exactly as set, so a live
+    school's billing never changes unexpectedly. Idempotent — a plan already at a non-zero price fails the check."""
+    from .models import Plan
+    from .perms import MODULES
+
+    def untouched(p, mods) -> bool:
+        return set(p.modules or []) == set(mods) and not (p.price_per_student or 0) and not (p.min_monthly or 0)
+
+    by_name = {p.name: p for p in db.scalars(select(Plan))}
+    old_standard = ["core", "communication", "leaves", "fees", "extra_roles"]
+    new_pro = ["core", "extra_roles", "communication", "leaves", "fees", "payments", "transport", "staff_attendance", "payroll", "admissions"]
+    changed = []
+
+    std = by_name.get("Standard")                      # keep the same row/id so schools stay assigned
+    if std and "Pro" not in by_name and untouched(std, old_standard):
+        std.name, std.modules, std.price_per_student = "Pro", list(new_pro), 25
+        changed.append("Standard→Pro ₹25")
+    basic = by_name.get("Basic")
+    if basic and untouched(basic, ["core"]):
+        basic.price_per_student = 15
+        changed.append("Basic ₹15")
+    prem = by_name.get("Premium")
+    if prem and untouched(prem, list(MODULES)):
+        prem.price_per_student = 40
+        changed.append("Premium ₹40")
+    if changed:
+        log.warning("Default plans aligned with website: %s", ", ".join(changed))
 
 
 def _ensure_school_number() -> None:
@@ -102,6 +134,8 @@ def migrate() -> None:
         with SessionLocal() as db:
             if 0 < v < 10:
                 _add_module_to_top_plan(db, "payroll")
+            if 0 < v < 14:
+                _align_default_plans(db)   # rename Standard→Pro and set prices on untouched default plans
             row = db.get(Meta, "schema_version")
             if row:
                 row.value = str(SCHEMA_VERSION)

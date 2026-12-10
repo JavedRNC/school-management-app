@@ -506,6 +506,33 @@ def test_upgrade_falls_back_to_the_biggest_plan(tmp_path):
     assert out.stdout.strip() == "{'Premium': 1, 'Basic': 0}", out.stderr
 
 
+@pytest.mark.tc("TC-B-169", "Default plans align to the website, keeping edited plans")
+@pytest.mark.regression
+def test_default_plans_align_on_upgrade(tmp_path):
+    """v14: an existing DB's UNTOUCHED default plans become Basic ₹15 / Pro ₹25 / Premium ₹40 (Standard renamed to Pro on
+    the same row, so schools stay assigned). A plan the Admin edited (price or modules) is left exactly as set, and a
+    rerun changes nothing (idempotent)."""
+    import subprocess
+    import sys
+
+    db = tmp_path / "plans.db"
+    code = (
+        "from app.migrate import migrate; migrate();"
+        "from app.db import SessionLocal; from app.models import Plan, Meta; from app.perms import MODULES;"
+        "db=SessionLocal(); db.query(Plan).delete();"
+        "db.add(Plan(name='Basic', modules=['core']));"
+        "db.add(Plan(name='Standard', modules=['core','communication','leaves','fees','extra_roles']));"
+        "db.add(Plan(name='Premium', modules=list(MODULES)));"
+        "db.add(Plan(name='Campus', modules=['core','fees'], price_per_student=99));"   # admin-made: must stay
+        "db.get(Meta,'schema_version').value='13'; db.commit(); db.close();"
+        "migrate(); migrate(); db=SessionLocal();"                                       # second run proves idempotency
+        "p={x.name:(x.price_per_student, 'payroll' in x.modules) for x in db.query(Plan)};"
+        "print(sorted(p), p.get('Pro'), p.get('Basic'), p.get('Premium'), p.get('Campus'), 'Standard' in p)")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         env={**os.environ, "DATABASE_URL": f"sqlite:///{db}", "SEED_DEMO": "0"}, cwd=os.path.dirname(os.path.dirname(__file__)))
+    assert out.stdout.strip() == "['Basic', 'Campus', 'Premium', 'Pro'] (25.0, True) (15.0, False) (40.0, True) (99.0, False) False", out.stderr
+
+
 
 # ---------------------------------------------------------------- payroll in the Excel backup
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

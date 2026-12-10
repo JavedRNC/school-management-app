@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 278 |
-| — API | 168 |
+| Automated test cases | 279 |
+| — API | 169 |
 | — Portal | 74 |
 | — Android app | 36 |
 | Automated sub-cases inside them | 370 |
 | Smoke | 36 |
 | Sanity | 121 |
-| Regression | 278 |
+| Regression | 279 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **655** |
+| **Total cases in this list** | **656** |
 
 ## API (backend, pytest)
 
@@ -238,6 +238,7 @@ suites on every push to `dev`.
 | **TC-B-166** | **School login number assignment** | Regression | Automated | `backend/tests/test_api.py::test_school_number` |
 | **TC-B-167** | **Attendance notifies the parent on save** | Smoke, Regression | Automated | `backend/tests/test_notifications.py::test_attendance_parent_notification` |
 | **TC-B-168** | **Notifications inbox: list, unread, mark read** | Regression | Automated | `backend/tests/test_notifications.py::test_notifications_inbox` |
+| **TC-B-169** | **Default plans align to the website, keeping edited plans** | Regression | Automated | `backend/tests/test_payroll.py::test_default_plans_align_on_upgrade` |
 
 ## Portal (web, Admin + Principal — Playwright)
 
