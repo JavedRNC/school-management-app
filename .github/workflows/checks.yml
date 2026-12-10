@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   api:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # pinned: ubuntu-latest (26.04) breaks `playwright install --with-deps` (missing font pkgs)
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
         run: python -m pytest -q
 
   portal:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # pinned: ubuntu-latest (26.04) breaks `playwright install --with-deps` (missing font pkgs)
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +60,7 @@ jobs:
         run: python -m pytest e2e -q || python -m pytest e2e -q --last-failed
 
   app:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # pinned: ubuntu-latest (26.04) breaks `playwright install --with-deps` (missing font pkgs)
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
