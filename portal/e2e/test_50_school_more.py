@@ -117,8 +117,8 @@ def test_staff_attendance_location_and_marking_by_hand(principal_page, school, s
     page.get_by_role("alert").filter(has_text="Enter a valid latitude").wait_for()
     assert page.get_by_role("button", name="Save location").is_disabled()
     page.get_by_label("Latitude").fill("23.3441")
-    page.get_by_label("Allowed distance (metres)").fill("10")
-    page.get_by_role("alert").filter(has_text="Distance must be 50 to 1000 metres").wait_for()
+    page.get_by_label("Allowed distance (metres)").fill("3")
+    page.get_by_role("alert").filter(has_text="Distance must be 5 to 1000 metres").wait_for()
     page.get_by_label("Allowed distance (metres)").fill("200")
     # TC-P-035.2 — School location, distance and late time are saved
     page.get_by_label("Late after").fill("08:30")

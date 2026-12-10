@@ -90,7 +90,7 @@ function Setup({ canWrite }: { canWrite: boolean }) {
       () => { setFinding(false); toast('Location was not allowed. Type the numbers instead.', true); }, { enableHighAccuracy: true, timeout: 15000 });
   };
   const la = Number(lat), lo = Number(lng), ra = Number(radius);
-  const bad = lat === '' || lng === '' || Number.isNaN(la) || Number.isNaN(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180 ? 'Enter a valid latitude (−90 to 90) and longitude (−180 to 180)' : !(ra >= 50 && ra <= 1000) ? 'Distance must be 50 to 1000 metres' : !/^\d\d:\d\d$/.test(late) ? 'Set the late time' : null;
+  const bad = lat === '' || lng === '' || Number.isNaN(la) || Number.isNaN(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180 ? 'Enter a valid latitude (−90 to 90) and longitude (−180 to 180)' : !(ra >= 5 && ra <= 1000) ? 'Distance must be 5 to 1000 metres' : !/^\d\d:\d\d$/.test(late) ? 'Set the late time' : null;
   const save = async (e: React.FormEvent) => { e.preventDefault(); if (bad) return; const r = await act('save', () => api<Geo>('/staff-attendance/settings', { method: 'PUT', body: { lat: la, lng: lo, radius_m: ra, late_after: late } }), 'School location saved'); if (r) g.setData(r); };
   return (
     <form className="card stack" style={{ maxWidth: 620 }} onSubmit={save} noValidate>

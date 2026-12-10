@@ -55,12 +55,13 @@ def _configure(monkeypatch):
 @pytest.mark.regression
 def test_backup_trigger_auth(client, monkeypatch):
     monkeypatch.delenv("BACKUP_TRIGGER_KEY", raising=False)
-    assert client.post("/ops/backup/run", params={"key": "x"}).status_code == 403   # no server key → always forbidden
+    assert client.post("/ops/backup/run", headers={"X-Backup-Key": "x"}).status_code == 403   # no server key → always forbidden
     monkeypatch.setenv("BACKUP_TRIGGER_KEY", "s3cr3t")
     for k in ("R2_ENDPOINT", "R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"):
         monkeypatch.delenv(k, raising=False)
-    assert client.post("/ops/backup/run", params={"key": "wrong"}).status_code == 403
-    assert client.post("/ops/backup/run", params={"key": "s3cr3t"}).status_code == 503   # right key, R2 not configured
+    assert client.post("/ops/backup/run", headers={"X-Backup-Key": "wrong"}).status_code == 403
+    assert client.post("/ops/backup/run", headers={"X-Backup-Key": "s3cr3t"}).status_code == 503   # right key, R2 not configured
+    assert client.post("/ops/backup/run", params={"key": "s3cr3t"}).status_code == 403   # query string no longer accepted
 
 
 @pytest.mark.tc("TC-B-171", "Daily backup uploads one file per school (foldered by code) and a whole-DB snapshot")

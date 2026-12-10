@@ -1,66 +1,170 @@
-# Security review and test report — 12 Nov 2026
+# Prangan security review — code audit (10 Dec 2026)
 
-## How it was reviewed
+Authorized source-code security review of the owner's own application, scoped to the **web portal** (`portal/`,
+React + Vite + TS) and the **FastAPI backend it talks to** (`backend/app/`). Nothing was run against a live server;
+all findings are from the source. This is a fresh, independent pass that re-verifies the earlier hardening recorded
+in the previous version of this file (0 Critical / 3 High / 7 Moderate, all fixed in code). Those earlier fixes were
+confirmed still in place (see "Re-verified sound" below); they are **not** re-reported here.
 
-An independent reviewer (a separate AI model session that did not write the code) audited the whole repository — API, portal, app,
-deployment files — and confirmed findings by running the API locally. Fixes were re-checked by the same reviewer over six rounds until
-it reported no open Critical, High or Moderate issue in the code. Nothing was tested against the live Render, Neon, GitHub or Firebase
-services, on PostgreSQL, or on a real Android phone.
+## Summary
 
-## Result
+| ID | Title | Severity | Location |
+|---|---|---|---|
+| SEC-001 | Backup-trigger secret accepted in URL query string + non-constant-time comparison | Low | `backend/app/routers/backups.py:16,20` |
+| SEC-002 | Banner `image_url` allows any external HTTPS host rendered to every user (viewer-IP tracking) | Low | `backend/app/routers/comms.py:46`, `comms.py:27` | 
+| SEC-003 | Rate limiting / XFF trust assumes one instance behind a specific proxy | Info / Needs verification | `backend/app/ratelimit.py:26-47` |
 
-| Severity | Found | Status |
+**Counts:** Critical 0 · High 0 · Medium 0 · Low 2 · Info 1.
+
+No broken multi-tenant isolation, IDOR, injection, auth bypass, mass-assignment, or secret exposure was found in the
+reviewed scope. The access-control model is applied consistently and is the main reason the severity ceiling is Low.
+
+## Remediation status (applied 10 Dec 2026)
+
+| ID | Status | Note |
 |---|---|---|
-| Critical | 0 | — |
-| High | 3 | 2 fixed in code; 1 fixed in code and waiting for the owner to add the signing secrets |
-| Moderate | 7 (+2 raised during re-review) | all fixed |
-| Low | 11 (+3) | 9 fixed, 5 accepted or partly fixed (below) |
+| SEC-001 | ✅ Fixed | `/ops/backup/run` now accepts the key **only** in the `X-Backup-Key` header (query `?key=` removed) and compares it with `hmac.compare_digest` (constant-time). The live Cloudflare Worker already sends the header, so no scheduler change is needed. Test added: a query-string key is now rejected (403). |
+| SEC-002 | ⏳ Flagged for decision | Fix (host allow-list / first-party R2 hosting for banner images) changes manager-facing behaviour and needs the mobile app's image rendering verified first, so it was **not** auto-applied. Recommended for the next round. |
+| SEC-003 | ℹ️ Deployment note | No code change. In-process rate-limit counters + `X-Forwarded-For` trust are correct only behind the current single Render edge; move to Redis and re-verify XFF before scaling horizontally. |
 
-### High
-- **H1 App signed with a public debug key.** The build can now sign with a private key from two repository secrets and the PROD build
-  refuses to run without them. *Open until the secrets are added and a signed build is published.*
-- **H2 Well-known default admin password.** Removed: a random one-time password is logged once, or `ADMIN_PASSWORD` is used; an unchanged
-  default is replaced at start-up.
-- **H3 A small Excel upload could exhaust the server's memory.** Fixed in layers: size caps on every part, sheets resolved by the
-  workbook's relationships, a streaming XML pre-scan, a trial parse in a memory-limited child process, totals sized for the 512 MB server,
-  and no import for the public demo school on PROD. Reviewer's worst accepted file: 240 MB peak.
+**Also fixed in this round (consistency bug, not a security finding):** the web portal's staff check-in distance validation still required **50–1000 m**, while F49 lowered the app/backend floor to **5 m** (`backend/.../staff_attendance.py`, `dataimport.py`). The portal (`portal/src/school/Staff.tsx`) and its e2e test now use **5–1000 m** to match.
 
-### Moderate (all fixed)
-Sessions surviving a password change · account lockout usable as denial of service · admin able to create side-door logins without the
-school's support access, and phone numbers visible as login IDs or in the audit view · rate limits bypassable with forged address headers ·
-database wiped by default when a version row was missing · unlimited request bodies before sign-in · Replace import failing when a
-removed user had a registered phone.
+---
 
-### Accepted or partly fixed (Low)
-- Platform admin can reset the existing principal's password. This is the recovery path for a locked-out principal; it is audited and
-  visible to the school.
-- Rate-limit counters are in the API's memory: they reset on restart and assume one API instance.
-- The public registration form tells an applicant that a school is already known (needed to stop duplicate requests).
-- A coordinator limited to some classes is restricted on the people list but still sees all classes on the dashboard and timetable.
-- Staff GPS check-in trusts the phone's reported location (inherent to the feature).
-- A push token can be claimed by another signed-in user who already knows its value.
-- Not changed: app session token kept in ordinary app storage; GitHub Actions pinned by tag, not commit; backup signature canonical form.
+## SEC-001 — Backup-trigger secret in URL query string + non-constant-time comparison
 
-### Verified sound by the reviewer
-All 168 API operations need sign-in except six intentionally public ones · every `/admin/*` route refuses all non-admin roles · about 75
-cross-school probes and the parent/student/teacher/vice-principal probes found no access to other people's data · forced password change
-cannot be bypassed · no raw SQL; search wildcards escaped · exports neutralise spreadsheet formulas · portal has no script-injection sink
-and a strict content security policy · the principal's one-time password appears only once and is never stored readable.
+- **Severity:** Low
+- **Location:** `backend/app/routers/backups.py:16` (accepts `key` as a query parameter) and `backups.py:20`
+  (`(x_backup_key or key) != secret`).
+- **Description.** `/ops/backup/run` is unauthenticated-by-login and guarded only by `BACKUP_TRIGGER_KEY`. The key may
+  be supplied either as an `X-Backup-Key` header (good) or as a `?key=` query-string parameter (`backups.py:16`).
+  Secrets in URLs commonly end up in reverse-proxy / platform access logs, browser history, and `Referer` headers — the
+  router's own sibling (`onboarding.py:210`) deliberately uses POST bodies "so neither value ends up in server or proxy
+  logs," but the backup key has no such protection. Separately, the comparison at `backups.py:20` uses Python `!=`,
+  which short-circuits and is not constant-time, so it leaks a byte-wise timing signal about the secret.
+- **Exploit scenario.** An operator (or a logging/observability integration) with read access to Render/Cloudflare
+  access logs recovers `BACKUP_TRIGGER_KEY` from a logged request URL and can then fire backup runs at will (repeated
+  runs consume CPU/memory and R2 storage/egress — a minor denial-of-service / cost vector; it does not expose school
+  data, since output goes only to the owner's private R2 bucket). The timing side-channel is realistic only for an
+  on-path attacker and is largely theoretical here, but is trivial to remove.
+- **Fix.**
 
-## Test results (final commit on `dev`/`test`)
+```python
+# backend/app/routers/backups.py
+import hmac
+import os
 
-| Suite | Result |
-|---|---|
-| API tests (`backend/tests`, pytest, SQLite) | 63 passed |
-| Browser tests (`portal/e2e`, Playwright, desktop + phone sizes) | 10 passed |
-| Portal type-check and production build | passed |
-| App type-check and Android bundle | passed |
-| GitHub "Checks" workflow | green |
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+# ...
 
-Browser tests cover: public registration and status check, validation errors, wrong password, forced password change, admin dashboard
-numbers against the API, request review → approval → school creation → one-time password, the new principal's first sign-in, principal
-dashboard, people, template download and re-import, role enforcement by the server, logout and expired sessions, phone layout without
-sideways scrolling, labelled form fields, and a stored script payload staying inert.
+@router.post("/backup/run")
+def backup_run(what: str = Query("all", pattern="^(all|schools|db|database)$"),
+               x_backup_key: str | None = Header(None), db: Session = Depends(get_db)):
+    secret = os.getenv("BACKUP_TRIGGER_KEY")
+    provided = x_backup_key or ""
+    if not secret or not hmac.compare_digest(provided, secret):
+        raise HTTPException(403, "Forbidden")
+    ...
+```
 
-Not covered by automated tests: the Android screens (no phone or emulator available), push delivery through Firebase, PostgreSQL-specific
-behaviour, and the live deployments.
+Drop the `key` query parameter entirely (header only). If a query parameter must stay for the scheduler, keep it but
+still compare with `hmac.compare_digest`, and document that the header is strongly preferred. Update the scheduler
+(cron-job.org / Worker) to send the header.
+
+---
+
+## SEC-002 — Banner `image_url` accepts any external HTTPS host rendered to every school user
+
+- **Severity:** Low (privacy / tracking)
+- **Location:** `backend/app/routers/comms.py:46` (only validates `startswith("https://")`), model field
+  `comms.py:27` (`image_url: str`), rendered to recipients via `/banners/active` (`comms.py:70-80`).
+- **Description.** A banner's `image_url` is validated only to start with `https://`; there is no host allow-list. The
+  URL is stored and handed to clients that display it as a remote image to every targeted user. A remote `<img>` leaks
+  each viewer's IP address, User-Agent and approximate view-time to whatever host the URL points at. In the **portal**
+  this is blunted by the strict CSP (`img-src 'self' data: blob:` in `portal/index.html`), which blocks third-party
+  image loads — so the portal is largely safe. The **mobile app** has no such CSP and will fetch the remote image.
+  The author is a school manager (`require_area("notices", "edit")`), so this is an insider/abuse-of-trust vector, not
+  an anonymous one — hence Low. **Needs verification** of how the mobile app renders `image_url`.
+- **Exploit scenario.** A coordinator/VP sets a banner image to `https://attacker.example/pixel.png`; when parents and
+  students open the app, the attacker's server logs their IPs and devices — a covert audience-tracking / deanonymization
+  primitive aimed at that school's families. No server-side fetch occurs, so this is not SSRF.
+- **Fix.** Prefer first-party hosting (upload to R2 and store only the bucket URL). If external URLs must be allowed,
+  restrict to an allow-list of trusted hosts:
+
+```python
+from urllib.parse import urlparse
+ALLOWED_IMAGE_HOSTS = {"<your-r2-public-host>", "i.imgur.com"}  # tune to policy
+
+def _clean_banner(body: BannerIn, allow_images: bool) -> dict:
+    ...
+    if body.image_url:
+        u = urlparse(body.image_url)
+        if u.scheme != "https" or u.hostname not in ALLOWED_IMAGE_HOSTS:
+            raise HTTPException(400, "Image link must be hosted on an approved site")
+    ...
+```
+
+Independently, ensure the mobile client does not leak referrers when loading banner images.
+
+---
+
+## SEC-003 — Rate limiting and forwarded-IP trust (informational / needs verification)
+
+- **Severity:** Informational / Needs verification
+- **Location:** `backend/app/ratelimit.py:26-47` (`client_ip`), used by login (`routers/auth.py:32-54`) and the public
+  onboarding form.
+- **Description.** The limiter is in-process (`_hits` dict, `ratelimit.py:13`), so counters reset on restart and are
+  per-instance; if the API is ever scaled beyond one web instance, per-IP/per-account login throttles become weaker.
+  This is already documented and accepted in the prior review. The forwarded-IP logic (`ratelimit.py:41-42`) trusts the
+  **last** `X-Forwarded-For` entry on the assumption that Render appends the real client IP on the right. That assumption
+  is correct for Render's current edge behavior but is deployment-specific: if the app is ever placed behind a proxy
+  that appends differently (or no proxy), the per-IP login/onboarding limits could be bypassed by a forged
+  `X-Forwarded-For`. **Needs verification** against the actual production proxy chain, and re-verification if hosting
+  changes.
+- **Fix / action.** No code change required today. Keep a deployment note that `client_ip` assumes "Render edge appends
+  the client IP as the rightmost XFF entry," and move to a shared store (Redis) for counters before scaling to multiple
+  instances. The `TRUST_CF_HEADER` / `TRUST_PROXY_HEADERS` switches already make the trust model explicit.
+
+---
+
+## Re-verified sound (no action needed)
+
+These were checked in this pass and hold up:
+
+- **Multi-tenant isolation / IDOR.** Every object lookup by id in the scoped routers goes through `deps.owned()`
+  (`deps.py:16`) or an explicit `obj.school_id != user.school_id` check — confirmed across fees, payroll, leaves,
+  transport, staff attendance, academics (exams/marks/posts), comms (banners/polls), student-access, settings/archive,
+  and school/users. Poll responses are gated to the caller's own eligible `(user_id, student_id)` pairs
+  (`comms.py:272`); parents resolve only to their linked children (`deps.resolve_student`, `deps.children`).
+- **AuthN / JWT.** HS256 with a fixed algorithm list on decode (`auth.py:144`), secret required ≥32 chars and the public
+  default rejected / replaced by a generated secret (`auth.py:16-51`), per-use key derivation (`auth.py:28`), password
+  stamp invalidates all sessions on password change (`auth.py:89-103,150`), bcrypt with a 72-byte guard
+  (`auth.py:61-80`), layered login lockout with a generic message and dummy-hash timing equalization (`auth.py:51`,
+  `routers/auth.py:25-68`). No default admin password (`seed.py:47-77`, prior H2).
+- **Mass assignment / escalation.** `UserCreate` / `UserUpdate` (`schemas.py:53-85`) expose no `role`, `school_id`,
+  `active`-to-admin, or `is_admin` field; role creation is gated by `_validate_role` (`school.py:182`), which blocks
+  creating/altering admin and principal and gates VP/coordinator behind the principal + `extra_roles` module. Per-row
+  `role` is stripped in bulk import (`school.py:276`). Platform-admin "support access" is principal-only and the
+  requested `hours` is clamped server-side to 1..72 (`settings.py:62-66`), so the consent window cannot be opened
+  indefinitely; plan/subscription changes are admin-only, with no school-side mutation of
+  `plan_id`/`max_students`/`is_free`.
+- **Injection.** No raw SQL / `text()` / string-formatted queries; all queries use SQLAlchemy parameters. LIKE
+  wildcards escaped in the portal school search (`portal.py:32-45`). The only `subprocess` use (`dataimport.py:135-143`)
+  runs a fixed module with the upload passed on stdin (no shell, no user-controlled argv), as a memory-limited import
+  probe.
+- **SSRF / outbound.** Outbound URLs (`appversion.py:21-27`, `push.py`) are built only from environment variables, not
+  user input. The R2 backup endpoint is derived from env config; object keys are school codes, no path traversal.
+- **CORS / headers / cookies.** CORS origins are an explicit per-environment allow-list with `allow_credentials=False`
+  (`main.py:56-59,152-154`); no tokens in cookies (bearer header only). Security headers set globally
+  (`main.py:166-175`): nosniff, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, HSTS, and `Cache-Control:
+  no-store` on non-public paths. Request body size caps and a concurrency gate run ahead of auth (`main.py:69-154`).
+  OpenAPI/docs disabled in prod (`main.py:49-51`).
+- **Frontend.** Session token in `sessionStorage` (not `localStorage`), `credentials: 'omit'`, `referrerPolicy:
+  'no-referrer'` (`portal/src/api.ts`); strict CSP with `script-src 'self'` and `object-src 'none'`
+  (`portal/index.html`); no `dangerouslySetInnerHTML`/`innerHTML`; no secrets in the bundle (`VITE_*` are only the API
+  URL and env name). Error messages avoid echoing request bodies (`main.py:159-163`).
+
+## Not covered
+
+Live deployments, R2/Render/Firebase configuration, PostgreSQL-specific behavior, and the native mobile app internals
+(only its interaction with these endpoints was reasoned about — see SEC-003).
