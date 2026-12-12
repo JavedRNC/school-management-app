@@ -50,7 +50,8 @@ this file + `git log` on `dev`. Keep the checklist below up to date as each item
 
 ## ENHANCEMENTS
 
-- [ ] **E1 — School Code as the sole identifier.** Retire the school `number` as an identifier (hide column, no migration/reversible).
+- [x] **E1 — School Code as the sole identifier.** DONE (71bed27). number retired across backend/mobile/portal + tests.
+- [ ] _(E1 original line kept below)_ Retire the school `number` as an identifier (hide column, no migration/reversible).
   Files: `backend/app/routers/public.py` (search ~line 67/69), `backend/app/routers/admin.py` (`_next_school_number`,
   new_school number, edit uniqueness, dict ~line 48), `backend/app/schemas.py` (SchoolCreate/SchoolAdminUpdate number),
   `mobile/src/app/login.tsx` (hitLabel), `portal` `admin/SchoolDetail.tsx` (login number field ~line 83),

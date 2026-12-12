@@ -95,6 +95,10 @@ class ClassIn(BaseModel):
     class_teacher_id: int | None = None
 
 
+class ClassBulkIn(BaseModel):
+    names: list[str] = Field(min_length=1, max_length=200)   # blanks/dupes are dropped server-side
+
+
 class ClassOut(ORM):
     id: int
     name: str

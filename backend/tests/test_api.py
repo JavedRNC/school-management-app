@@ -503,3 +503,23 @@ def test_admin_reset_password_env(client):
         del os.environ["ADMIN_RESET_PASSWORD"]
     r = client.post("/auth/login", json={"school_code": "ADMIN", "login_id": "admin", "password": "Recover#2026"})
     assert r.status_code == 200 and r.json()["user"]["must_change_password"]
+
+
+@pytest.mark.tc("TC-B-174", "Bulk-add classes with the 150-class cap")
+@pytest.mark.regression
+def test_bulk_add_classes(client):
+    h = P(client)
+    # Several at once; blanks and duplicates (including case-insensitive) are dropped.
+    r = client.post("/classes/bulk", json={"names": ["Bulk-X", " Bulk-Y ", "", "bulk-x", "Bulk-Z"]}, headers=h)
+    assert r.status_code == 200, r.text
+    assert len(r.json()["created"]) == 3                      # X, Y, Z (bulk-x deduped against Bulk-X)
+    names = {c["name"] for c in client.get("/classes", headers=h).json()}
+    assert {"Bulk-X", "Bulk-Y", "Bulk-Z"} <= names
+    # An existing class is skipped (not an error), and the rest are created.
+    r2 = client.post("/classes/bulk", json={"names": ["Bulk-X", "Bulk-New"]}, headers=h)
+    assert r2.status_code == 200 and len(r2.json()["created"]) == 1 and "Bulk-X" in r2.json()["skipped"]
+    # All-blank is rejected.
+    assert client.post("/classes/bulk", json={"names": ["", "  "]}, headers=h).status_code == 400
+    # The 150-class cap is enforced (no rows created when it would be exceeded).
+    assert client.post("/classes/bulk", json={"names": [f"Cap-{i}" for i in range(151)]}, headers=h).status_code == 400
+    assert not any(c["name"].startswith("Cap-") for c in client.get("/classes", headers=h).json())

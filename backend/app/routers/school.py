@@ -14,7 +14,7 @@ from ..deps import (active_ids, class_students, get_school, login_free, manager_
 from ..models import (Assignment, Exam, Mark, ParentLink, Post, PushToken, Role, SchoolClass, Subject, TimetableEntry, User,
                       utcnow)
 from ..perms import clean_permissions
-from ..schemas import (AssignmentIn, AssignmentOut, ClassIn, ClassOut, ExamIn, ExamOut, NameIn, SubjectOut,
+from ..schemas import (AssignmentIn, AssignmentOut, ClassBulkIn, ClassIn, ClassOut, ExamIn, ExamOut, NameIn, SubjectOut,
                        TimetableIn, TimetableOut, Usage, UserCreate, UserOut, UserUpdate)
 from ..subscription import school_modules, student_count
 from ..views import user_out, users_out
@@ -66,14 +66,54 @@ def _check_teacher(db: Session, user: User, teacher_id: int | None) -> None:
         raise HTTPException(400, "Pick an active teacher of this school")
 
 
+MAX_CLASSES = 150   # a single school can have at most this many active classes
+
+
+def _active_class_count(db: Session, school_id: int | None) -> int:
+    return db.scalar(select(func.count()).select_from(SchoolClass).where(
+        SchoolClass.school_id == school_id, SchoolClass.is_active.is_(True))) or 0
+
+
 @router.post("/classes", response_model=ClassOut)
 def create_class(body: ClassIn, user: User = Depends(require_area("classes", "edit")), db: Session = Depends(get_db)):
     _check_teacher(db, user, body.class_teacher_id)
+    if _active_class_count(db, user.school_id) >= MAX_CLASSES:
+        raise HTTPException(400, f"A school can have at most {MAX_CLASSES} classes.")
     c = SchoolClass(school_id=user.school_id, name=body.name.strip(), class_teacher_id=body.class_teacher_id)
     db.add(c)
     audit(db, user, "class.created", f"{c.name} · class teacher {_uname(db, c.class_teacher_id)}")
     _commit(db, "A class with this name already exists (check the Archive too)")
     return ClassOut(id=c.id, name=c.name, class_teacher_id=c.class_teacher_id)
+
+
+@router.post("/classes/bulk")
+def create_classes_bulk(body: ClassBulkIn, user: User = Depends(require_area("classes", "edit")), db: Session = Depends(get_db)):
+    """Create several classes in one go. Blank names are skipped; duplicates — within the list and against
+    existing classes (active or archived, which share the one name per school) — are skipped; and the school's
+    150-class cap is enforced. Returns the classes created and the names that were skipped."""
+    seen: set[str] = set()
+    names: list[str] = []
+    for raw in body.names:
+        n = (raw or "").strip()[:40].strip()
+        if n and n.lower() not in seen:
+            seen.add(n.lower())
+            names.append(n)
+    if not names:
+        raise HTTPException(400, "Enter at least one class name")
+    existing = {r.lower() for r in db.scalars(select(SchoolClass.name).where(SchoolClass.school_id == user.school_id))}
+    to_create = [n for n in names if n.lower() not in existing]
+    skipped = [n for n in names if n.lower() in existing]
+    if _active_class_count(db, user.school_id) + len(to_create) > MAX_CLASSES:
+        raise HTTPException(400, f"A school can have at most {MAX_CLASSES} classes. "
+                                 f"You have {_active_class_count(db, user.school_id)} and tried to add {len(to_create)} more.")
+    created = [SchoolClass(school_id=user.school_id, name=n) for n in to_create]
+    for c in created:
+        db.add(c)
+    if created:
+        audit(db, user, "class.created", f"bulk ({len(created)}): {', '.join(c.name for c in created)}")
+    _commit(db, "A class with one of these names already exists (check the Archive too)")
+    return {"created": [{"id": c.id, "name": c.name, "class_teacher_id": c.class_teacher_id, "student_count": 0} for c in created],
+            "skipped": skipped}
 
 
 @router.put("/classes/{class_id}", response_model=ClassOut)

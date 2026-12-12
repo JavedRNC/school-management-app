@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { Button, Dialog, SegmentedButtons, Text, TouchableRipple } from 'react-native-paper';
 import { TextInput } from '@/components/Field';
 
@@ -260,6 +260,7 @@ function Setup({ data, onChange, canEdit }: { data: Base; onChange: () => void; 
   const [editing, setEditing] = useState<SchoolClass | null>(null);
   const [rename, setRename] = useState('');
   const [confirmDel, setConfirmDel] = useState(false);
+  const [bulkClass, setBulkClass] = useState(false);
   const [subj, setSubj] = useState<Subject | null>(null);
   const [exam, setExam] = useState<Exam | null>(null);
   const { bell } = useBell();
@@ -326,7 +327,7 @@ function Setup({ data, onChange, canEdit }: { data: Base; onChange: () => void; 
   return (
     <>
       <Block title="Classes" icon="google-classroom" index={0} editable={canEdit} hint={`${data.classes.length} total · tap one to rename or archive`}
-        onAdd={() => { haptic.tap(); setName(''); setSheet('class'); }}
+        onAdd={() => { haptic.tap(); setBulkClass(true); }}
         items={data.classes.map((c) => ({ key: String(c.id), label: c.name, onPress: canEdit ? () => openClass(c) : undefined }))} />
       <Block title="Subjects" icon="book-education-outline" index={1} editable={canEdit} hint={`${data.subjects.length} total · tap to edit`}
         onAdd={() => { haptic.tap(); setName(''); setSheet('subject'); }}
@@ -391,7 +392,85 @@ function Setup({ data, onChange, canEdit }: { data: Base; onChange: () => void; 
       </TopLayer>
       <SubjectEditor subject={subj} onClose={() => setSubj(null)} onChange={onChange} />
       <ExamEditor exam={exam} onClose={() => setExam(null)} onChange={onChange} />
+      <BulkClassSheet visible={bulkClass} onDismiss={() => setBulkClass(false)} onDone={onChange} existingCount={data.classes.length} />
     </>
+  );
+}
+
+const MAX_CLASSES = 150;
+const CLASS_EG = ['10-A', '9-B', 'Nursery', '8-C', 'LKG'];
+
+/** Add several classes at once: one row per class, "Add more" appends a row, each row can be removed.
+ *  Blanks and duplicates are dropped; the 150-class cap is enforced (and also on the server). */
+function BulkClassSheet({ visible, onDismiss, onDone, existingCount }: {
+  visible: boolean; onDismiss: () => void; onDone: () => void; existingCount: number;
+}) {
+  const t = useAppTheme();
+  const toast = useToast();
+  const nextKey = useRef(0);
+  const [rows, setRows] = useState<{ key: number; value: string }[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!visible) return;
+    nextKey.current = 3;
+    setRows([{ key: 0, value: '' }, { key: 1, value: '' }, { key: 2, value: '' }]);
+  }, [visible]);
+
+  const addRow = () => setRows((r) => [...r, { key: nextKey.current++, value: '' }]);
+  const setRow = (key: number, value: string) => setRows((r) => r.map((x) => (x.key === key ? { ...x, value } : x)));
+  const removeRow = (key: number) => setRows((r) => (r.length > 1 ? r.filter((x) => x.key !== key) : r));
+
+  const names = rows.map((r) => r.value.trim()).filter(Boolean);
+  const willAdd = new Set(names.map((n) => n.toLowerCase())).size;   // unique, case-insensitive
+  const overCap = existingCount + willAdd > MAX_CLASSES;
+
+  async function save() {
+    if (!willAdd) return haptic.error();
+    if (overCap) { haptic.error(); return toast(`A school can have at most ${MAX_CLASSES} classes (you have ${existingCount}).`, { error: true }); }
+    setBusy(true);
+    try {
+      const r = await api<{ created: { id: number }[]; skipped: string[] }>('/classes/bulk', { body: { names } });
+      const made = r.created.length;
+      const skip = r.skipped.length;
+      if (made) toast(`${made} class${made === 1 ? '' : 'es'} added${skip ? ` · ${skip} already existed` : ''}`);
+      else toast('Those classes already exist', { error: true });
+      onDismiss();
+      onDone();
+    } catch (e) {
+      toast((e as Error).message, { error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet visible={visible} onDismiss={onDismiss} title="Add classes">
+      <Text variant="bodySmall" style={{ color: t.colors.onSurfaceVariant, marginBottom: space.md }}>
+        One class per row. Tap “Add more” for another row — blanks and duplicates are ignored.
+      </Text>
+      {rows.map((r, i) => (
+        <View key={r.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm }}>
+          <View style={{ flex: 1 }}>
+            <TextInput mode="outlined" label={`Class ${i + 1} (e.g. ${CLASS_EG[i % CLASS_EG.length]})`} value={r.value}
+              onChangeText={(v) => setRow(r.key, v)} onSubmitEditing={addRow} returnKeyType="next" blurOnSubmit={false} />
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Remove class ${i + 1}`} hitSlop={8} disabled={rows.length <= 1}
+            onPress={() => { haptic.tap(); removeRow(r.key); }} style={{ padding: 6, opacity: rows.length <= 1 ? 0.3 : 1 }}>
+            <Icon name="close-circle-outline" size={24} color={t.colors.onSurfaceVariant} />
+          </Pressable>
+        </View>
+      ))}
+      <Button mode="text" icon="plus" onPress={() => { haptic.tap(); addRow(); }} style={{ alignSelf: 'flex-start', marginBottom: space.sm }}>Add more</Button>
+      {overCap ? (
+        <Text variant="bodySmall" style={{ color: t.colors.error, marginBottom: space.sm }}>
+          That's over the {MAX_CLASSES}-class limit (you have {existingCount}).
+        </Text>
+      ) : null}
+      <Button mode="contained" icon="check" onPress={save} loading={busy} disabled={!willAdd || overCap} contentStyle={{ paddingVertical: 6 }}>
+        {willAdd ? `Add ${willAdd} class${willAdd === 1 ? '' : 'es'}` : 'Add classes'}
+      </Button>
+    </Sheet>
   );
 }
 
