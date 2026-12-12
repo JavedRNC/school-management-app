@@ -8,7 +8,7 @@ import {
 import { AnimatedFAB, Avatar, Button, Text, TouchableRipple } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { haptic, prefersReducedMotion } from '@/lib/feedback';
+import { haptic, prefersReducedMotion, ToastHost, useSheetToastHost } from '@/lib/feedback';
 import { cardEdge, glow, initials, radius, shadow, space, Tone, toneColors, useAppTheme } from '@/lib/theme';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -383,6 +383,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 export function Sheet({ visible, onDismiss, title, children }: { visible: boolean; onDismiss: () => void; title?: string; children: ReactNode }) {
   const t = useAppTheme();
   const insets = useSafeAreaInsets();
+  const toastHost = useSheetToastHost(visible);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onDismiss} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
@@ -395,6 +396,8 @@ export function Sheet({ visible, onDismiss, title, children }: { visible: boolea
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
         </View>
       </KeyboardAvoidingView>
+      {/* Toasts shown while this sheet is open render here, above it (see useSheetToastHost). */}
+      <ToastHost id={toastHost} />
     </Modal>
   );
 }
@@ -402,9 +405,11 @@ export function Sheet({ visible, onDismiss, title, children }: { visible: boolea
 /** Wrap a Paper <Dialog> in this instead of <Portal>. A Portal draws under native modals, so a dialog
  *  opened from inside a <Sheet> was invisible on phones (e.g. "Archive entry" seemed to do nothing). */
 export function TopLayer({ visible, onDismiss, children }: { visible: boolean; onDismiss: () => void; children: ReactNode }) {
+  const toastHost = useSheetToastHost(visible);
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onDismiss} statusBarTranslucent>
       {children}
+      <ToastHost id={toastHost} />
     </Modal>
   );
 }

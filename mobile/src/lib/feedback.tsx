@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Haptics from 'expo-haptics';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Keyboard, Pressable, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,7 +31,26 @@ export const prefersReducedMotion = () => reduceMotion;
 // ---------------------------------------------------------------- toasts
 type ToastOpts = { action?: { label: string; onPress: () => void }; error?: boolean };
 type ToastState = { msg: string; opts?: ToastOpts; key: number };
-const ToastCtx = createContext<(msg: string, opts?: ToastOpts) => void>(() => {});
+
+/**
+ * A native <Modal> (our Sheet / TopLayer) renders in a separate window ABOVE the React root, so a toast
+ * mounted at the root draws *behind* an open sheet — the user only felt the error buzz. To fix this, any
+ * open sheet registers itself as a toast "host" and renders a <ToastHost> inside its own modal window; the
+ * most-recently-opened host wins, falling back to the root when no sheet is open. The toast therefore always
+ * draws in the topmost window, and because it lives in the same window as the sheet, touches still reach the form.
+ */
+type ToastContextValue = {
+  show: (msg: string, opts?: ToastOpts) => void;
+  state: ToastState | null;
+  done: () => void;
+  activeHost: string;
+  registerHost: (id: string) => void;
+  unregisterHost: (id: string) => void;
+};
+const noop = () => {};
+const ToastCtx = createContext<ToastContextValue>({
+  show: noop, state: null, done: noop, activeHost: 'root', registerHost: noop, unregisterHost: noop,
+});
 
 function ToastCard({ state, onDone }: { state: ToastState; onDone: () => void }) {
   const t = useAppTheme();
@@ -41,6 +60,13 @@ function ToastCard({ state, onDone }: { state: ToastState; onDone: () => void })
   const closing = useRef(false);
   const error = !!state.opts?.error;
   const action = state.opts?.action;
+  // Lift the toast above the keyboard when it's open (forms often show an error while the keyboard is up).
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const onShow = Keyboard.addListener('keyboardDidShow', (e) => setKb(e.endCoordinates?.height ?? 0));
+    const onHide = Keyboard.addListener('keyboardDidHide', () => setKb(0));
+    return () => { onShow.remove(); onHide.remove(); };
+  }, []);
 
   const close = useCallback(() => {
     if (closing.current) return;
@@ -64,7 +90,7 @@ function ToastCard({ state, onDone }: { state: ToastState; onDone: () => void })
   const bg = t.dark ? t.colors.elevation.level4 : '#15243B';
   const iconBg = error ? '#E5484D' : '#2FA866';
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: space.lg, right: space.lg, bottom: insets.bottom + 150, alignItems: 'center' }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: space.lg, right: space.lg, bottom: kb > 0 ? kb + 12 : insets.bottom + 150, alignItems: 'center' }}>
       <Animated.View accessibilityLiveRegion="polite" accessibilityRole="alert"
         style={[{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }],
           maxWidth: 480, minHeight: 48, borderRadius: radius.lg, backgroundColor: bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
@@ -89,17 +115,44 @@ function ToastCard({ state, onDone }: { state: ToastState; onDone: () => void })
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ToastState | null>(null);
+  const [stack, setStack] = useState<string[]>([]);   // sheet host ids, last entry = topmost open sheet
   const show = useCallback((msg: string, opts?: ToastOpts) => {
     (opts?.error ? haptic.error : haptic.success)();
     setState({ msg, opts, key: Date.now() });
   }, []);
   const done = useCallback(() => setState(null), []);
+  const registerHost = useCallback((id: string) => setStack((s) => (s.includes(id) ? s : [...s, id])), []);
+  const unregisterHost = useCallback((id: string) => setStack((s) => s.filter((x) => x !== id)), []);
+  const activeHost = stack.length ? stack[stack.length - 1] : 'root';
   return (
-    <ToastCtx.Provider value={show}>
+    <ToastCtx.Provider value={{ show, state, done, activeHost, registerHost, unregisterHost }}>
       {children}
-      {state ? <ToastCard key={state.key} state={state} onDone={done} /> : null}
+      <ToastHost id="root" />
     </ToastCtx.Provider>
   );
 }
 
-export const useToast = () => useContext(ToastCtx);
+/** Renders the current toast, but only in the host that is currently topmost (a sheet, or the root). */
+export function ToastHost({ id }: { id: string }) {
+  const { activeHost, state, done } = useContext(ToastCtx);
+  if (id !== activeHost || !state) return null;
+  return <ToastCard key={state.key} state={state} onDone={done} />;
+}
+
+/**
+ * Called by a Sheet/TopLayer so toasts shown while it is open render inside its window (above it).
+ * Registers only while `active`, and returns the host id to pass to <ToastHost>.
+ */
+export function useSheetToastHost(active: boolean) {
+  const { registerHost, unregisterHost } = useContext(ToastCtx);
+  const idRef = useRef('sheet-' + Math.random().toString(36).slice(2));
+  useEffect(() => {
+    if (!active) return;
+    const id = idRef.current;
+    registerHost(id);
+    return () => unregisterHost(id);
+  }, [active, registerHost, unregisterHost]);
+  return idRef.current;
+}
+
+export const useToast = () => useContext(ToastCtx).show;
