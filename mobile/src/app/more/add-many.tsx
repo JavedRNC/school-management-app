@@ -2,7 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CSV_FILE, saveToPhone, savedToast } from '@/lib/saveFile';
 import { useCallback, useMemo, useState } from 'react';
-import { Platform, ScrollView, Share, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Share, View } from 'react-native';
 import { Button, Dialog, Text } from 'react-native-paper';
 import { TextInput } from '@/components/Field';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -315,8 +315,8 @@ export default function AddMany() {
   // ------------------------------------------------------------------ editor
   const order = fields.map((f) => f.label).join(' · ');
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.background }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 170 }} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 220 }} keyboardShouldPersistTaps="handled">
         <Hero title="Add many" subtitle={`Add up to ${MAX_ROWS} ${PLURAL[role]} at once`} compact />
         <View style={{ paddingHorizontal: space.lg, marginTop: space.lg }}>
           <FilterChips options={roleOptions} value={role} onChange={changeRole} />
@@ -392,6 +392,6 @@ export default function AddMany() {
           </Dialog.Actions>
         </Dialog>
       </TopLayer>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
