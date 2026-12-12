@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { NativeScrollEvent, NativeSyntheticEvent, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { Button, Searchbar, Text } from 'react-native-paper';
 
 import { PersonRole } from '@/components/people/constants';
 import { CredentialsDialog, Credentials } from '@/components/people/CredentialsDialog';
 import { PersonSheet } from '@/components/people/PersonSheet';
 import { SelectField } from '@/components/SelectField';
-import { Fab,
+import {
   EmptyState, ErrorState, FadeIn, FilterChips, Hero, Icon, IconName, LoadingCards, Panel, Row, ToneChip, UserAvatar,
 } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -39,7 +39,6 @@ export default function People() {
   const [adding, setAdding] = useState(false);
   const [sel, setSel] = useState<User | null>(null);
   const [creds, setCreds] = useState<Credentials | null>(null);
-  const [fabExtended, setFabExtended] = useState(true);
 
   const classes = useLoad(() => api<SchoolClass[]>('/classes'));
   const all = useLoad(() => api<User[]>('/users'));
@@ -91,7 +90,6 @@ export default function People() {
     }
   }
 
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setFabExtended(e.nativeEvent.contentOffset.y <= 10);
   const tabOptions: { label: string; value: Tab; icon: IconName }[] = [
     { label: `Students${counts.student ? ` · ${counts.student}` : ''}`, value: 'student', icon: 'account-school-outline' },
     { label: `Teachers${counts.teacher ? ` · ${counts.teacher}` : ''}`, value: 'teacher', icon: 'human-male-board' },
@@ -123,7 +121,7 @@ export default function People() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
-      <ScrollView onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={{ paddingBottom: 120 }} keyboardShouldPersistTaps="handled"
+      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={all.refreshing || removed.refreshing} onRefresh={() => { all.refresh(); if (tab === 'removed') removed.refresh(); }} colors={[t.colors.primary]} />}>
         <Hero title="People" subtitle={canEdit ? 'Accounts, profiles and sign-in details' : 'View only'} compact>
           <Searchbar placeholder="Search name, login ID or phone" value={q} onChangeText={setQ} elevation={0} style={{ borderRadius: 16, backgroundColor: t.colors.elevation.level1, borderWidth: 1.5, borderColor: t.colors.outlineVariant }} />
@@ -131,10 +129,19 @@ export default function People() {
         <View style={{ paddingHorizontal: space.lg, marginTop: space.lg }}>
           <FilterChips value={tab} onChange={(v) => { setTab(v); setClassId(0); }} options={tabOptions} />
           {showFab ? (
-            <Button mode="contained-tonal" icon="account-multiple-plus-outline" compact style={{ alignSelf: 'flex-start', marginBottom: space.sm }}
-              onPress={() => { haptic.tap(); router.push(`/more/add-many?role=${TAB_ROLE[tab] === 'vice_principal' && !canManageStaff ? 'teacher' : TAB_ROLE[tab]}`); }}>
-              Add many {tab === 'staff' ? 'staff' : tab === 'parent' ? 'parents' : tab === 'teacher' ? 'teachers' : 'students'}
-            </Button>
+            <View style={{ gap: space.sm, marginBottom: space.md }}>
+              {/* Bulk add is offered only for students/teachers/parents; VP/Coordinator (staff) are added one at a time. */}
+              {tab !== 'staff' ? (
+                <Button mode="contained-tonal" icon="account-multiple-plus-outline" style={{ alignSelf: 'flex-start' }}
+                  onPress={() => { haptic.tap(); router.push(`/more/add-many?role=${TAB_ROLE[tab]}`); }}>
+                  Add multiple {tab === 'parent' ? 'parents' : tab === 'teacher' ? 'teachers' : 'students'}
+                </Button>
+              ) : null}
+              <Button mode="contained" icon="account-plus" style={{ alignSelf: 'flex-start' }}
+                onPress={() => { haptic.tap(); setAdding(true); }}>
+                Add single {tab === 'staff' ? 'staff member' : tab === 'parent' ? 'parent' : tab === 'teacher' ? 'teacher' : 'student'}
+              </Button>
+            </View>
           ) : null}
           {tab === 'student' && classes.data ? (
             <SelectField label="Class" options={[{ label: 'All classes', value: 0 }, ...classes.data.map((c) => ({ label: c.name, sub: `${c.student_count} student${c.student_count === 1 ? '' : 's'}`, value: c.id }))]}
@@ -174,16 +181,11 @@ export default function People() {
               <EmptyState icon={tab === 'removed' ? 'account-check-outline' : 'account-search-outline'}
                 title={q ? 'No matches' : tab === 'removed' ? 'No removed accounts' : 'No one here yet'}
                 text={q ? `Nothing found for “${q}”` : tab === 'removed' ? 'Removed people appear here and can be restored.'
-                  : showFab ? 'Add the first account with the button below.' : undefined} />
+                  : showFab ? 'Add the first account with the buttons above.' : undefined} />
             )
           ) : null}
         </View>
       </ScrollView>
-
-      {showFab ? (
-        <Fab icon="account-plus" label="Add person" extended={fabExtended} onPress={() => { haptic.tap(); setAdding(true); }}
-          style={{ position: 'absolute', right: space.lg, bottom: space.lg }} />
-      ) : null}
 
       {classes.data ? (
         <PersonSheet visible={adding || !!sel} person={adding ? null : sel} onDismiss={() => { setAdding(false); setSel(null); }}
