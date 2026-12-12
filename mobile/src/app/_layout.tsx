@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { UpdateGate } from '@/components/UpdateGate';
 import { AuthProvider } from '@/lib/auth';
 import { ToastProvider } from '@/lib/feedback';
+import { NotificationProvider } from '@/lib/notifications';
 import { ThemePrefProvider, useChosenTheme, useThemePref } from '@/lib/theme';
 
 /** Phones get the fonts bundled at build time (app.json → expo-font). The web preview loads them here. */
@@ -53,12 +54,14 @@ function Root() {
         <ThemeProvider value={navTheme}>
           <ToastProvider>
             <AuthProvider>
-              <StatusBar style={theme.dark ? 'light' : 'dark'} />
-              {/* Hidden (at most 0.6 s) while the saved theme is read, so a Night user doesn't see Chalk screens flash first. */}
-              <View pointerEvents={ready ? 'auto' : 'none'} style={{ flex: 1, opacity: ready ? 1 : 0, backgroundColor: theme.colors.background }}>
-                <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
-              </View>
-              <UpdateGate />
+              <NotificationProvider>
+                <StatusBar style={theme.dark ? 'light' : 'dark'} />
+                {/* Hidden (at most 0.6 s) while the saved theme is read, so a Night user doesn't see Chalk screens flash first. */}
+                <View pointerEvents={ready ? 'auto' : 'none'} style={{ flex: 1, opacity: ready ? 1 : 0, backgroundColor: theme.colors.background }}>
+                  <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+                </View>
+                <UpdateGate />
+              </NotificationProvider>
             </AuthProvider>
           </ToastProvider>
         </ThemeProvider>

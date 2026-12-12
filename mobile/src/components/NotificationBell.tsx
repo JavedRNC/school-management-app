@@ -1,26 +1,20 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { Icon } from '@/components/ui';
-import { api } from '@/lib/api';
 import { haptic } from '@/lib/feedback';
+import { useNotifications } from '@/lib/notifications';
 import { useAppTheme } from '@/lib/theme';
-import type { NotificationFeed } from '@/lib/types';
 
-/** A bell that shows the unread count and opens the notifications inbox. Refreshes whenever the screen regains focus. */
+/** A bell that shows the unread count and opens the notifications inbox. The count is shared with the
+ *  foreground notification watcher (so it stays live); we also refresh whenever the screen regains focus. */
 export function NotificationBell({ light }: { light?: boolean }) {
   const t = useAppTheme();
-  const [unread, setUnread] = useState(0);
+  const { unread, refresh } = useNotifications();
 
-  useFocusEffect(useCallback(() => {
-    let alive = true;
-    api<NotificationFeed>('/notifications', { params: { limit: 1 } })
-      .then((f) => { if (alive) setUnread(f.unread); })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, []));
+  useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
   // `light` is used in headers that sit on the plain page ground (the Hero has no colored band), so a
   // white-on-translucent-white bell was nearly invisible. Mirror UserAvatar's `light`: a solid primary-filled
