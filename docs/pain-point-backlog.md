@@ -22,11 +22,11 @@ this file + `git log` on `dev`. Keep the checklist below up to date as each item
 
 ## BUGS
 
-- [ ] **B1 — Toasts render behind modal sheets.** Error toasts (`haptic.error`) fire only a vibration because
+- [x] **B1 — Toasts render behind modal sheets.** DONE (commit 03a375b). Sheet-hosted toast + keyboard-aware. Error toasts (`haptic.error`) fire only a vibration because
   the Toast renders under the native `<Modal>` Sheet. Make the Toast appear ABOVE modals.
   Files: `mobile/src/lib/feedback.tsx` (Toast/ToastProvider), `mobile/src/components/ui.tsx` (Sheet = native Modal, line ~387), `mobile/src/app/_layout.tsx` (ToastProvider mount ~line 54).
   This unblocks B2.
-- [ ] **B2 — Add-person / add-student create silently fails (only a buzz).** Root cause: duplicate login_id → 409
+- [x] **B2 — Add-person / add-student create silently fails (only a buzz).** DONE. Fixed by B1 (toasts now visible); also clarified duplicate message in deps.py (dropped "Login ID" label). Root cause: duplicate login_id → 409
   `"Login ID … is already used in this school"`, hidden by B1. After B1, confirm the 409 + validation errors show a
   clear toast. Files: `mobile/src/components/people/PersonSheet.tsx`, `mobile/src/app/more/my-students.tsx`,
   `backend/app/routers/school.py` (create_user), `backend/app/deps.py` (login_free).

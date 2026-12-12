@@ -132,4 +132,4 @@ def login_free(db: Session, school_id: int | None, login_id: str, exclude_id: in
     if exclude_id is not None:
         q = q.where(User.id != exclude_id)
     if db.scalar(q.limit(1)) is not None:
-        raise HTTPException(409, f"Login ID “{login_id.strip()}” is already used in this school")
+        raise HTTPException(409, f"“{login_id.strip()}” is already used in this school — pick a different one")
