@@ -15,7 +15,7 @@ import { Icon, IconName } from './ui';
 export type TabDef = { name: string; title: string; icon: IconName; iconActive: IconName; visible?: boolean };
 
 /** Bar shell. Chalk / Register: flat surface with a hairline top edge. Night: a floating rounded bar. */
-function TabBar({ children, bottom }: { children: ReactNode; bottom: number }) {
+export function TabBar({ children, bottom }: { children: ReactNode; bottom: number }) {
   const t = useAppTheme();
   if (t.shape.tabs === 'floating') {
     return (
@@ -39,7 +39,7 @@ function TabBar({ children, bottom }: { children: ReactNode; bottom: number }) {
  * One tab, 64dp tall (comfortable thumb target). The active marker follows the theme:
  *  pill (Chalk) = soft tinted pill behind the icon · line (Register) = ink line on top · floating (Night) = solid marigold pill.
  */
-function TabItem({ def, label, focused, onPress }: { def?: TabDef; label: string; focused: boolean; onPress: () => void }) {
+export function TabItem({ def, label, focused, onPress }: { def?: TabDef; label: string; focused: boolean; onPress: () => void }) {
   const t = useAppTheme();
   const style = t.shape.tabs;
   const v = useRef(new Animated.Value(focused ? 1 : 0)).current;
