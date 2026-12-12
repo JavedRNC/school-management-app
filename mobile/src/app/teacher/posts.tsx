@@ -36,7 +36,7 @@ export default function TeacherPosts() {
       <Fab icon="plus" label="Add new" extended onPress={() => { haptic.tap(); setEditing(null); setComposing(true); }}
         style={{ position: 'absolute', right: space.lg, bottom: space.lg }} />
       {data ? (
-        <PostComposer visible={composing} editing={editing} onDismiss={() => setComposing(false)} classes={data.classes} subjects={data.subjects}
+        <PostComposer visible={composing} editing={editing} defaultKind={filter === 'homework' || filter === 'notice' ? filter : undefined} onDismiss={() => setComposing(false)} classes={data.classes} subjects={data.subjects}
           allowSchoolWide={false} onPosted={() => { setComposing(false); setEditing(null); reload(); }} />
       ) : null}
     </View>

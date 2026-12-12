@@ -18,9 +18,9 @@ function isoIn(days: number) {
 }
 
 /** Bottom sheet to create — or, with `editing`, update — a notice or homework. */
-export function PostComposer({ visible, onDismiss, classes, subjects, allowSchoolWide, onPosted, editing }: {
+export function PostComposer({ visible, onDismiss, classes, subjects, allowSchoolWide, onPosted, editing, defaultKind }: {
   visible: boolean; onDismiss: () => void; classes: SchoolClass[]; subjects?: Subject[]; allowSchoolWide: boolean; onPosted: () => void;
-  editing?: Post | null;
+  editing?: Post | null; defaultKind?: 'notice' | 'homework';
 }) {
   const toast = useToast();
   const [kind, setKind] = useState<'notice' | 'homework'>('notice');
@@ -38,11 +38,11 @@ export function PostComposer({ visible, onDismiss, classes, subjects, allowSchoo
       setKind(editing.kind); setClassId(editing.class_id ?? 0); setSubjectId(editing.subject_id ?? subjects?.[0]?.id ?? 0);
       setTitle(editing.title); setBody(editing.body); setDue(editing.due_date ?? isoIn(1));
     } else {
-      setTitle(''); setBody(''); setDue(isoIn(1));
+      setKind(defaultKind ?? 'notice'); setTitle(''); setBody(''); setDue(isoIn(1));
     }
     setTouched(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, editing]);
+  }, [visible, editing, defaultKind]);
 
   const classOpts = [
     ...(allowSchoolWide && kind === 'notice' ? [{ label: 'Whole school', value: 0, icon: 'domain' as const }] : []),

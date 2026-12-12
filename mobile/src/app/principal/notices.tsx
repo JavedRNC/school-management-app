@@ -34,11 +34,11 @@ export default function Notices() {
         {!data ? <LoadingCards /> : <PostList posts={posts} canDelete={(p) => canEdit || (p.author_id === user?.id && school?.can_write !== false)} onDeleted={reload} onEdit={(p) => { setEditing(p); setComposing(true); }} />}
       </Screen>
       {canEdit ? (
-        <Fab icon="plus" label="New notice" extended onPress={() => { haptic.tap(); setEditing(null); setComposing(true); }}
+        <Fab icon="plus" label="Add new" extended onPress={() => { haptic.tap(); setEditing(null); setComposing(true); }}
           style={{ position: 'absolute', right: space.lg, bottom: space.lg }} />
       ) : null}
       {data ? (
-        <PostComposer visible={composing} editing={editing} onDismiss={() => setComposing(false)} classes={data.classes} allowSchoolWide
+        <PostComposer visible={composing} editing={editing} defaultKind={filter === 'all' ? undefined : filter} onDismiss={() => setComposing(false)} classes={data.classes} allowSchoolWide
           onPosted={() => { setComposing(false); setEditing(null); reload(); }} />
       ) : null}
     </View>
