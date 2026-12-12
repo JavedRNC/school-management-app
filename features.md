@@ -630,3 +630,18 @@ Automated off-site backups to Cloudflare R2 (S3-compatible, free tier, zero egre
 
 ### Checks with F52 (10 Dec)
 Backend suite green with the route gate (191/191, incl. new TC-B-170…173).
+
+### F53 · Two in-app fixes: forms explain why they won't save, Notices button matches the tab ✅ — 12 Dec
+Two things Javed hit while using the app:
+- **Add/edit person forms no longer fail silently.** "Create account" / Save did `if (!valid) return haptic.error()` with no message, so a blocked submit looked like "nothing happened but a buzz" and the failing field (often the name at the top or the password at the bottom, scrolled off-screen) was never named. A blocked submit now shows a **toast naming the exact problem** (full name, admission no., class, email, date-of-birth format, or the temporary-password rule: ≥6 chars and not equal to the login ID) and still buzzes. Applied to the principal People form (`PersonSheet`) and all three teacher my-students forms (edit, add student, add parent).
+- **Notices add-button matches the selected tab.** The principal Notices FAB was hard-coded "New notice", so the Homework tab still showed "New notice". It's now the generic **"Add new"** (teacher Posts already used it), and `PostComposer` gained an optional `defaultKind` so composing from the Homework tab opens on Homework. Every other FAB audited — the rest are single-purpose (Add student, Add school, New plan, Record payment, …) with no filter to mismatch.
+- Mobile tsc clean. Committed to `dev` on 12 Dec.
+
+### QA green on a Sunday — date-robust tests (12 Dec)
+The two F53 fixes are mobile-only and their CI run went red not from them but from **two date-fragile tests** that only fail when CI runs on a Sunday (IST), which this run did. Both fixed so the suite is green on any day; no product code changed:
+- **Backend `TC-B-005` (working days & holidays).** The test made today a holiday and asserted the attendance reason read "Test holiday", but on the default Sunday weekly-off the reason correctly reads "Weekly off" (a weekly off takes precedence over a same-day holiday — unchanged, correct behaviour). The test now makes today a working day first, so the holiday reason is unambiguous, and restores Mon–Sat at the end.
+- **App e2e attendance (`TC-A-008…012`).** A teacher can mark only *today*, and only on a school day, so there is nothing to mark on a Sunday/holiday. The `sheet` fixture now **skips** in that case (matching how the staff check-in tests in `test_80` already handle a closed day) instead of failing CI.
+- Result: backend 191/191 green; app e2e green (attendance skipped only when the day is closed). dev → test (QA) promoted. Prod (main) untouched.
+
+### Security re-check with F53 (12 Dec)
+No new pentest cycle was warranted: **no backend/server code changed** since the 10 Dec SEC-001 pass (`git diff` backend/app empty). The F53 changes are client-side only — validation toast *messages* (field names like "full name"/"admission no.", no data values or secrets) and a button label — adding no endpoints, no auth/token paths and no data-access changes. The SEC-001 findings therefore still stand for this cycle. See docs/security-review.md.

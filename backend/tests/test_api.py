@@ -146,6 +146,10 @@ def test_working_days_and_holidays(client):
     h = P(client)
     me = client.get("/school/me", headers=h).json()
     assert me["working_days"] == [0, 1, 2, 3, 4, 5] and "core" in me["modules"]
+    # Make today a working day first (it can fall on the default Sunday off): a weekly off would otherwise
+    # take precedence over the holiday below and the reason would read "Weekly off" instead of "Test holiday".
+    # Restored to the Mon–Sat default at the end of the test.
+    client.put("/school/settings", json={"working_days": [0, 1, 2, 3, 4, 5, 6]}, headers=h)
     # make today a holiday
     t0 = today()
     hol = client.post("/holidays", json={"name": "Test holiday", "start_date": t0.isoformat()}, headers=h).json()

@@ -20,7 +20,9 @@ def sheet():
         _, s = call("GET", "/attendance", tok, query={"class_id": cls["id"], "day": day.isoformat()})
         if s["is_school_day"] and s["can_edit"]:
             return {"tok": tok, "cls": cls, "day": day, "back": back, "sheet": s}
-    pytest.fail("the demo class has no markable school day in the last week — the attendance screen can't be tested")
+    # A teacher can only mark *today*, and only on a school day, so there is nothing to mark when the run
+    # lands on a Sunday or a holiday. Skip (like the staff check-in tests in test_80) instead of failing CI.
+    pytest.skip("the demo class has no markable school day in the last week (Sunday or a holiday) — nothing to mark")
 
 
 def _open(phone, sheet):

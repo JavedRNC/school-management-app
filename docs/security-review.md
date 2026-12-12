@@ -168,3 +168,20 @@ These were checked in this pass and hold up:
 
 Live deployments, R2/Render/Firebase configuration, PostgreSQL-specific behavior, and the native mobile app internals
 (only its interaction with these endpoints was reasoned about — see SEC-003).
+
+---
+
+## Follow-up check — 12 Dec 2026 (with F53)
+
+No new pentest cycle was run this round because there was no new attack surface to examine. Since the 10 Dec
+pass above, **no backend/server code changed** — `git diff` of `backend/app/` between that review's commit and HEAD is
+empty. The only non-test changes are client-side in the mobile app:
+
+- Add/edit person forms now show a **validation toast** naming the failing field (full name, admission no., class,
+  email, date-of-birth format, or the temporary-password rule). The messages name *field types*, not any entered
+  value, password or secret — no information disclosure.
+- The principal Notices button label changed to a generic "Add new" and `PostComposer` gained a `defaultKind` prop —
+  presentation only.
+
+These add no endpoints, touch no authentication, token or session logic, and change no data-access or tenant-isolation
+path. The SEC-001/002/003 findings and all "Re-verified sound" items above therefore stand unchanged for this cycle.
