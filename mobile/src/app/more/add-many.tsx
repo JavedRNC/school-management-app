@@ -313,7 +313,6 @@ export default function AddMany() {
   }
 
   // ------------------------------------------------------------------ editor
-  const order = fields.map((f) => f.label).join(' · ');
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView contentContainerStyle={{ paddingBottom: 220 }} keyboardShouldPersistTaps="handled">
@@ -321,7 +320,7 @@ export default function AddMany() {
         <View style={{ paddingHorizontal: space.lg, marginTop: space.lg }}>
           <FilterChips options={roleOptions} value={role} onChange={changeRole} />
           <FadeIn>
-            <Panel icon="clipboard-text-outline" title="Paste from Excel or WhatsApp" subtitle={`Column order: ${order}`}
+            <Panel icon="clipboard-text-outline" title="Paste a list" subtitle="Have names in a spreadsheet or a message? Paste them here."
               onPress={() => { haptic.tap(); setPasteOpen(true); }} />
           </FadeIn>
           {role === 'student' ? (
@@ -368,9 +367,9 @@ export default function AddMany() {
         )}
       </View>
 
-      <Sheet visible={pasteOpen} onDismiss={() => setPasteOpen(false)} title="Paste rows">
+      <Sheet visible={pasteOpen} onDismiss={() => setPasteOpen(false)} title="Paste a list">
         <Text variant="bodyMedium" style={{ color: t.colors.onSurfaceVariant, marginBottom: space.sm }}>
-          One person per line. Copy cells from Excel / Google Sheets, or type with commas. Columns in this order:
+          One person per line. Paste cells from a spreadsheet, or type the values separated by commas. Columns in this order:
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: space.md }}>
           {fields.map((f, i) => <ToneChip key={f.key} text={`${i + 1}. ${f.label}${f.required ? ' *' : ''}`} tone={f.required ? 'primary' : 'neutral'} />)}
