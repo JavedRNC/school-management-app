@@ -152,6 +152,9 @@ def test_working_days_and_holidays(client):
     client.put("/school/settings", json={"working_days": [0, 1, 2, 3, 4, 5, 6]}, headers=h)
     # make today a holiday
     t0 = today()
+    # Make sure today counts as a school day first, so the holiday (not a weekly-off) is what closes it —
+    # otherwise this test fails whenever it runs on the school's weekly off day (e.g. a Sunday).
+    client.put("/school/settings", json={"working_days": sorted({0, 1, 2, 3, 4, 5} | {t0.weekday()})}, headers=h)
     hol = client.post("/holidays", json={"name": "Test holiday", "start_date": t0.isoformat()}, headers=h).json()
     assert client.get("/school/me", headers=h).json()["today_is_school_day"] is False
     sheet = client.get("/attendance", params={"class_id": 1, "day": t0.isoformat()}, headers=h).json()
@@ -371,30 +374,29 @@ def test_admin_privacy_and_audit(client):
     assert client.get("/classes", headers=P(client)).status_code == 200
 
 
-@pytest.mark.tc("TC-B-166", "School login number assignment")
+@pytest.mark.tc("TC-B-166", "School code is the identifier; login number is retired")
 @pytest.mark.regression
-def test_school_number(client):
+def test_school_identifier_is_code(client):
     a = admin(client)
-    # auto-assigned when omitted: unique and at least 3 digits
+    # Create without any number: the school is identified by its code, and no login number is exposed.
     r1 = client.post("/admin/schools", json={"code": "NUM01", "name": "Num One",
                                              "principal_name": "P", "principal_password": "start123"}, headers=a)
     assert r1.status_code == 200, r1.text
-    n1 = r1.json()["number"]
-    assert isinstance(n1, int) and n1 >= 101
-    # explicit number is kept
+    assert r1.json()["code"] == "NUM01"
+    assert "number" not in r1.json()            # the login number is no longer part of the API
+    sid1 = r1.json()["id"]
+    # A client-sent number is ignored (the field was retired), not stored or echoed back.
     r2 = client.post("/admin/schools", json={"code": "NUM02", "name": "Num Two", "number": 7777,
                                              "principal_name": "P", "principal_password": "start123"}, headers=a)
-    assert r2.status_code == 200 and r2.json()["number"] == 7777
-    sid2 = r2.json()["id"]
-    # duplicate number rejected on create
-    assert client.post("/admin/schools", json={"code": "NUM03", "name": "x", "number": 7777,
+    assert r2.status_code == 200 and "number" not in r2.json()
+    # Updating with a number is ignored (no uniqueness error, nothing stored).
+    assert client.put(f"/admin/schools/{sid1}", json={"number": 7777}, headers=a).status_code == 200
+    # The code is still the identifier: a duplicate code is rejected.
+    assert client.post("/admin/schools", json={"code": "NUM01", "name": "x",
                                                "principal_name": "P", "principal_password": "start123"}, headers=a).status_code == 409
-    # number can be changed, but not to one already taken (101 belongs to DEMO01)
-    assert client.put(f"/admin/schools/{sid2}", json={"number": 8888}, headers=a).json()["number"] == 8888
-    assert client.put(f"/admin/schools/{sid2}", json={"number": 101}, headers=a).status_code == 409
-    # below the 3-digit floor is rejected by validation
-    assert client.post("/admin/schools", json={"code": "NUM04", "name": "x", "number": 5,
-                                               "principal_name": "P", "principal_password": "start123"}, headers=a).status_code == 422
+    # School search finds a school by code (number search is gone).
+    hits = client.get("/public/schools/search", params={"q": "NUM01"}).json()
+    assert any(s["code"] == "NUM01" for s in hits) and all("number" not in s for s in hits)
 
 
 @pytest.mark.tc("TC-B-013", "Admin schools plans subscription")

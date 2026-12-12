@@ -33,7 +33,10 @@ this file + `git log` on `dev`. Keep the checklist below up to date as each item
 - [ ] **B3 — Notification bell nearly invisible on parent home.** `light` variant is white icon on rgba(255,255,255,0.18).
   Give readable contrast in both themes. Files: `mobile/src/components/NotificationBell.tsx`,
   `mobile/src/screens/student/Home.tsx` (line ~64, `<NotificationBell light />`).
-- [ ] **B4 — "Add many" form hidden behind keyboard.** `add-many.tsx` ScrollView has no keyboard avoidance; lower rows
+- [x] **B4 — "Add many" form hidden behind keyboard.** DONE (2e648f2). KeyboardAvoidingView + bottom pad.
+- [x] **B5 — No in-app feedback when a notification arrives.** DONE (cd0eef1). Foreground poll+toast, live bell badge, push path verified. Parallel-App = can't register FCM (env limitation).
+- [x] **B6 — App bar disappears on drill-down.** DONE (c9b0d13). Persistent role-aware MoreTabBar on /more. NEEDS device visual check.
+- [ ] _(B4 original line kept below for reference)_ `add-many.tsx` ScrollView has no keyboard avoidance; lower rows
   trimmed. Add KeyboardAvoidingView + auto-scroll to focused field + adequate bottom padding.
   File: `mobile/src/app/more/add-many.tsx` (ScrollView ~line 318).
 - [ ] **B5 — No in-app feedback when a notification arrives (attendance).** Parent sees only the badge tick up.

@@ -45,7 +45,7 @@ def full_access(s: School) -> bool:
 def _school_row(db: Session, s: School) -> dict:
     plan = db.get(Plan, s.plan_id) if s.plan_id else None
     est = monthly_estimate(db, s)
-    return {"id": s.id, "code": s.code, "number": s.number, "name": s.name, "status": school_status(s), "plan": plan.name if plan else None,
+    return {"id": s.id, "code": s.code, "name": s.name, "status": school_status(s), "plan": plan.name if plan else None,
             "students": est["students"], "teachers": _count_role(db, s.id, Role.teacher),
             "parents": _count_role(db, s.id, Role.parent), "monthly_amount": est["amount"], "is_free": s.is_free,
             "valid_until": s.valid_until, "trial_until": s.trial_until, "suspended": s.suspended}
@@ -88,7 +88,7 @@ def _next_school_number(db: Session) -> int:
 
 
 def new_school(db: Session, me: User, *, code: str, name: str, address: str = "", phone: str = "", board: str = "",
-               plan_id: int | None = None, number: int | None = None, principal_name: str,
+               plan_id: int | None = None, principal_name: str,
                principal_login_id: str = "principal", principal_password: str, principal_phone: str = "") -> School:
     """The one place a school + its principal login are created (admin form and onboarding approval both use it).
     Adds to the session and writes the audit entry; the caller commits."""
@@ -99,11 +99,9 @@ def new_school(db: Session, me: User, *, code: str, name: str, address: str = ""
         raise HTTPException(409, "School code already in use")
     if plan_id and not db.get(Plan, plan_id):
         raise HTTPException(400, "Plan not found")
-    if number is not None:
-        if db.scalar(select(School).where(School.number == number)):
-            raise HTTPException(409, "School number already in use")
-    else:
-        number = _next_school_number(db)
+    # The school code is the identifier shown to users. The login number is kept only as an internal column and
+    # is always auto-assigned (never set or edited by an admin) so no migration is needed to retire it.
+    number = _next_school_number(db)
     check_password_rules(principal_password, principal_login_id)
     s = School(code=code, number=number, name=name.strip(), address=address.strip(), phone=phone.strip(),
                board=board.strip(), plan_id=plan_id, trial_until=today() + timedelta(days=30))
@@ -118,7 +116,7 @@ def new_school(db: Session, me: User, *, code: str, name: str, address: str = ""
 @router.post("/schools")
 def create_school(body: SchoolCreate, me: User = Depends(admin_only), db: Session = Depends(get_db)):
     s = new_school(db, me, code=body.code, name=body.name, address=body.address, phone=body.phone, board=body.board,
-                   plan_id=body.plan_id, number=body.number, principal_name=body.principal_name,
+                   plan_id=body.plan_id, principal_name=body.principal_name,
                    principal_login_id=body.principal_login_id, principal_password=body.principal_password,
                    principal_phone=body.principal_phone)
     db.commit()
@@ -155,9 +153,6 @@ def update_school(sid: int, body: SchoolAdminUpdate, me: User = Depends(admin_on
         data["custom_modules"] = sorted(set(data["custom_modules"]) | {"core"})
     if data.get("plan_id") and not db.get(Plan, data["plan_id"]):
         raise HTTPException(400, "Plan not found")
-    if data.get("number") is not None and db.scalar(
-            select(School).where(School.number == data["number"], School.id != sid)):
-        raise HTTPException(409, "School number already in use")
     for k, v in data.items():
         setattr(s, k, v.strip() if isinstance(v, str) else v)
     audit(db, me, "school.updated", ", ".join(sorted(data)), school_id=s.id)

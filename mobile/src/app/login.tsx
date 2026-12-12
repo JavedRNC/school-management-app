@@ -23,8 +23,8 @@ const DEMO: { label: string; code: string; id: string; pw: string; icon: IconNam
   { label: 'Admin', code: 'ADMIN', id: 'admin', pw: 'admin123', icon: 'shield-crown', desc: 'All schools' },
 ];
 
-export type SchoolHit = { number: number | null; code: string; name: string };
-const hitLabel = (s: SchoolHit) => (s.number != null ? `${s.number}- ${s.name}` : s.name);
+export type SchoolHit = { code: string; name: string };
+const hitLabel = (s: SchoolHit) => s.name;
 
 export default function Login() {
   const t = useAppTheme();
@@ -180,7 +180,7 @@ export default function Login() {
             ) : (
               <View>
                 <TextInput mode="outlined" label="School" value={query} onChangeText={onSearchChange} autoCapitalize="none" autoCorrect={false}
-                  outlineStyle={{ borderRadius: 14, borderWidth: 1.5 }} placeholder="School name, number or code"
+                  outlineStyle={{ borderRadius: 14, borderWidth: 1.5 }} placeholder="School name or code"
                   left={<TextInput.Icon icon="magnify" />}
                   right={searching ? <TextInput.Icon icon={() => <ActivityIndicator size={18} color={t.colors.primary} />} /> : undefined} />
                 {typed && query.trim().length >= 3 && !searching && results.length === 0 ? (
@@ -230,7 +230,7 @@ export default function Login() {
                   onPress={() => {
                     haptic.tap();
                     setPickedDemo(key);
-                    setSchool({ number: null, code: d.code, name: d.label });
+                    setSchool({ code: d.code, name: d.label });
                     setCode(d.code); setQuery(''); setResults([]); setTyped(false);
                     setEmail(d.id); setPassword(d.pw);
                     submit(d.id, d.pw, d.code);

@@ -64,11 +64,11 @@ def test_school_search(c):
     assert s("gr") == []                                               # under 3 characters → no search
     byname = s("green")                                                # name substring
     gv = next(x for x in byname if x["name"] == "Green Valley Public School")
-    assert gv["number"] == 101 and gv["code"] == "DEMO01"
-    assert all(set(x) == {"number", "code", "name"} for x in byname)   # nothing else leaks (no id, address…)
-    assert {x["number"] for x in s("demo")} == {101, 102}              # code prefix matches both demo schools
-    assert [x["number"] for x in s("101")] == [101]                    # exact number
-    assert s("10") == []                                               # a number also needs 3 characters
+    assert gv["code"] == "DEMO01"
+    assert all(set(x) == {"code", "name"} for x in byname)             # nothing else leaks (no id, number, address…)
+    assert {x["code"] for x in s("demo")} == {"DEMO01", "DEMO02"}      # code prefix matches both demo schools
+    assert s("101") == []                                              # the internal login number is no longer searchable
+    assert s("10") == []                                               # still needs 3 characters
     assert s("zzzzz") == []                                            # no match
     # injection-safety: a SQL payload is treated as a literal search term and never runs
     assert s("' OR '1'='1") == []
