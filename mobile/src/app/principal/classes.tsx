@@ -162,18 +162,26 @@ function SubjectTeachers({ classId, data, onChange, canEdit }: { classId: number
       </FadeIn>
       <Sheet visible={!!editing} onDismiss={() => setEditing(null)}
         title={editing === 'class-teacher' ? `Class teacher for ${cls.name}` : editing ? `Who teaches ${editing.name}?` : ''}>
-        {data.teachers.map((x, i) => {
-          const current = editing === 'class-teacher' ? x.id === cls.class_teacher_id
-            : !!editing && data.assignments.some((a) => a.class_id === classId && a.subject_id === editing.id && a.teacher_id === x.id);
-          return (
-            <Row key={x.id} title={x.name} subtitle={`Login ID ${x.login_id}`} divider={i < data.teachers.length - 1} onPress={() => pick(x)}
-              left={<UserAvatar name={x.name} size={40} />} right={current ? <ToneChip text="Current" tone="success" /> : undefined} />
-          );
-        })}
-        {(editing === 'class-teacher' && cls.class_teacher_id) || currentAssignment ? (
-          <Button mode="outlined" icon="account-cancel-outline" textColor={t.colors.error} style={{ borderColor: t.colors.error, marginTop: space.md }}
-            onPress={unassign}>{editing === 'class-teacher' ? 'Remove class teacher' : 'Remove teacher from this subject'}</Button>
-        ) : null}
+        {data.teachers.length === 0 ? (
+          <EmptyState icon="account-plus-outline" title="No teachers added yet"
+            text="You need to add a teacher to your school before you can assign one here."
+            action="Add a teacher" onAction={() => { setEditing(null); router.push('/principal/people?role=teacher'); }} />
+        ) : (
+          <>
+            {data.teachers.map((x, i) => {
+              const current = editing === 'class-teacher' ? x.id === cls.class_teacher_id
+                : !!editing && data.assignments.some((a) => a.class_id === classId && a.subject_id === editing.id && a.teacher_id === x.id);
+              return (
+                <Row key={x.id} title={x.name} subtitle={`Login ID ${x.login_id}`} divider={i < data.teachers.length - 1} onPress={() => pick(x)}
+                  left={<UserAvatar name={x.name} size={40} />} right={current ? <ToneChip text="Current" tone="success" /> : undefined} />
+              );
+            })}
+            {(editing === 'class-teacher' && cls.class_teacher_id) || currentAssignment ? (
+              <Button mode="outlined" icon="account-cancel-outline" textColor={t.colors.error} style={{ borderColor: t.colors.error, marginTop: space.md }}
+                onPress={unassign}>{editing === 'class-teacher' ? 'Remove class teacher' : 'Remove teacher from this subject'}</Button>
+            ) : null}
+          </>
+        )}
       </Sheet>
     </>
   );
