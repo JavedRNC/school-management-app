@@ -45,7 +45,11 @@ function EditSheet({ student, parent, onDismiss, onSaved }: {
   const valid = name.trim() && emailOk(email) && (parent || isDate(dob));
 
   async function save() {
-    if (!who || !valid) return haptic.error();
+    if (!who || !valid) {
+      haptic.error();
+      toast(!name.trim() ? 'Enter the full name' : !emailOk(email) ? 'Enter a valid email, or leave it blank' : 'Date of birth must be in YYYY-MM-DD format', { error: true });
+      return;
+    }
     setBusy(true);
     try {
       const body: Record<string, unknown> = { name: name.trim(), phone: phone.trim(), email: email.trim(), address: address.trim() };
@@ -126,7 +130,11 @@ function AddStudentSheet({ visible, classes, onDismiss, onAdded }: {
 
   async function save() {
     setTouched(true);
-    if (!valid) return haptic.error();
+    if (!valid) {
+      haptic.error();
+      toast(!name.trim() ? 'Enter the full name' : !loginId.trim() ? 'Enter the admission number' : !classId ? 'Pick a class' : 'Date of birth must be in YYYY-MM-DD format', { error: true });
+      return;
+    }
     setBusy(true);
     try {
       const r = await api<{ credentials: NewAccountCredentials }>('/my-students', {
@@ -183,7 +191,11 @@ function AddParentSheet({ student, onDismiss, onDone }: {
 
   async function save() {
     setTouched(true);
-    if (!student || !name.trim() || !mobileOk) return haptic.error();
+    if (!student || !name.trim() || !mobileOk) {
+      haptic.error();
+      toast(!name.trim() ? "Enter the parent's name" : 'Enter a valid 10-digit mobile number', { error: true });
+      return;
+    }
     setBusy(true);
     try {
       const r = await api<{ linked_existing: boolean; credentials: NewAccountCredentials | null; parent: EditableParent }>(

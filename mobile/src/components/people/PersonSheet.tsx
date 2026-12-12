@@ -94,7 +94,21 @@ export function PersonSheet({
 
   async function save() {
     setTouched(true);
-    if (!valid) return haptic.error();
+    if (!valid) {
+      haptic.error();
+      toast(
+        !name.trim() ? 'Enter the full name'
+          : !loginId.trim() ? `Enter the ${hint.label.toLowerCase()}`
+          : !emailOk(email) ? 'Enter a valid email, or leave it blank'
+          : !isDate(dob) ? 'Date of birth must be in YYYY-MM-DD format (e.g. 2012-06-05)'
+          : (role === 'student' && !classId) ? 'Pick a class for the student'
+          : pwErr && password.length < 6 ? 'Temporary password must be at least 6 characters'
+          : pwErr ? 'Temporary password cannot be the same as the login ID'
+          : 'Please check the highlighted fields',
+        { error: true },
+      );
+      return;
+    }
     setBusy(true);
     const body: Record<string, unknown> = {
       name: name.trim(), login_id: loginId.trim(), phone: phone.trim(), email: email.trim(), address: address.trim(),
