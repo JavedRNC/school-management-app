@@ -5,6 +5,7 @@ import { Button, Dialog, SegmentedButtons, Text, TouchableRipple } from 'react-n
 import { TextInput } from '@/components/Field';
 
 import { bellSummary, useBell } from '@/components/BellTimes';
+import { DateField } from '@/components/DateField';
 import { subjectIcon, TimetableView } from '@/components/TimetableView';
 import { SelectField } from '@/components/SelectField';
 import {
@@ -359,7 +360,7 @@ function Setup({ data, onChange, canEdit }: { data: Base; onChange: () => void; 
           value={name} onChangeText={setName} style={{ marginBottom: space.md }} />
         {sheet === 'exam' ? (
           <View style={{ flexDirection: 'row', gap: space.sm, marginBottom: space.md }}>
-            <TextInput mode="outlined" label="Date (YYYY-MM-DD)" value={examDate} onChangeText={setExamDate} style={{ flex: 2 }} left={<TextInput.Icon icon="calendar" />} />
+            <DateField label="Exam date" value={examDate} onChange={setExamDate} style={{ flex: 2 }} />
             <TextInput mode="outlined" label="Max marks" value={max} onChangeText={(v) => setMax(v.replace(/\D/g, ''))} keyboardType="number-pad" style={{ flex: 1 }} />
           </View>
         ) : null}
@@ -591,7 +592,7 @@ function ExamEditor({ exam, onClose, onChange }: { exam: Exam | null; onClose: (
       <Sheet visible={!!exam} onDismiss={onClose} title={exam ? `Edit ${exam.name}` : ''}>
         <TextInput mode="outlined" label="Exam name" value={name} onChangeText={setName} style={{ marginBottom: space.md }} />
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <TextInput mode="outlined" label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} style={{ flex: 2 }} left={<TextInput.Icon icon="calendar" />} error={!dateOk} />
+          <DateField label="Exam date" value={date} onChange={setDate} error={!dateOk} style={{ flex: 2 }} />
           <TextInput mode="outlined" label="Max marks" value={max} onChangeText={(v) => setMax(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" style={{ flex: 1 }} />
         </View>
         <Text variant="bodySmall" style={{ color: t.colors.onSurfaceVariant, marginVertical: space.sm }}>{plural(marks, 'mark')} entered for this exam</Text>

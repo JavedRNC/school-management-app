@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Button, HelperText, Searchbar, Text } from 'react-native-paper';
 
+import { DateField } from '@/components/DateField';
 import { TextInput } from '@/components/Field';
 import { RoleGuard } from '@/components/RoleGuard';
 import { BLOOD, isDate, RELATIONS } from '@/components/people/constants';
@@ -95,9 +96,7 @@ function EditSheet({ student, parent, onDismiss, onSaved }: {
         left={<TextInput.Icon icon="map-marker-outline" />} style={{ marginBottom: space.md }} />
       {!parent ? (
         <>
-          <TextInput mode="outlined" label="Date of birth (YYYY-MM-DD)" accessibilityLabel="Date of birth (YYYY-MM-DD)" value={dob} onChangeText={setDob} placeholder="2012-05-14"
-            left={<TextInput.Icon icon="cake-variant-outline" />} error={!isDate(dob)} />
-          <HelperText type="error" visible={!isDate(dob)}>Use the format YYYY-MM-DD</HelperText>
+          <DateField label="Date of birth" value={dob} onChange={setDob} leftIcon="cake-variant-outline" style={{ marginBottom: space.md }} />
           <FilterChips label="Blood group" options={BLOOD.map((b) => ({ label: b, value: b }))} value={blood} onChange={(b) => setBlood(b === blood ? '' : b)} />
         </>
       ) : null}
@@ -168,9 +167,7 @@ function AddStudentSheet({ visible, classes, onDismiss, onAdded }: {
       <TextInput mode="outlined" label="Mobile number (optional)" accessibilityLabel="Mobile number" value={phone}
         onChangeText={(v) => setPhone(v.replace(/[^\d+ ]/g, ''))} keyboardType="phone-pad" left={<TextInput.Icon icon="phone-outline" />}
         style={{ marginBottom: space.md }} />
-      <TextInput mode="outlined" label="Date of birth (YYYY-MM-DD)" accessibilityLabel="Date of birth" value={dob} onChangeText={setDob}
-        placeholder="2014-05-14" left={<TextInput.Icon icon="cake-variant-outline" />} error={!isDate(dob)} />
-      <HelperText type="error" visible={!isDate(dob)}>Use the format YYYY-MM-DD</HelperText>
+      <DateField label="Date of birth" value={dob} onChange={setDob} leftIcon="cake-variant-outline" style={{ marginBottom: space.md }} />
       <Button mode="contained" icon="account-plus" onPress={save} loading={busy} disabled={busy} contentStyle={{ paddingVertical: 6 }}>Add student</Button>
     </Sheet>
   );

@@ -11,6 +11,8 @@ import { haptic, useToast } from '@/lib/feedback';
 import { space, useAppTheme } from '@/lib/theme';
 import type { Area, Level, SchoolClass, User } from '@/lib/types';
 
+import { DateField } from '@/components/DateField';
+
 import { ChildrenPicker } from './ChildrenPicker';
 import { BLOOD, DEFAULT_PERMS, genPassword, isDate, LOGIN_HINT, PersonRole, RELATIONS } from './constants';
 import type { Credentials } from './CredentialsDialog';
@@ -191,9 +193,7 @@ export function PersonSheet({
           left={<TextInput.Icon icon="map-marker-outline" />} style={{ marginBottom: space.md }} />
         {role === 'student' || role === 'teacher' ? (
           <>
-            <TextInput mode="outlined" label="Date of birth (YYYY-MM-DD)" value={dob} onChangeText={setDob} disabled={readOnly}
-              left={<TextInput.Icon icon="cake-variant-outline" />} error={!isDate(dob)} placeholder="2012-05-14" />
-            <HelperText type="error" visible={!isDate(dob)}>Use the format YYYY-MM-DD</HelperText>
+            <DateField label="Date of birth" value={dob} onChange={setDob} disabled={readOnly} leftIcon="cake-variant-outline" style={{ marginBottom: space.md }} />
             <FilterChips label="Blood group" options={BLOOD.map((b) => ({ label: b, value: b }))} value={blood}
               onChange={readOnly ? () => {} : (b) => setBlood(b === blood ? '' : b)} />
           </>
