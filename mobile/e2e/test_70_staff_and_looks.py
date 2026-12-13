@@ -95,8 +95,8 @@ def test_principal_adds_a_student(phone):
     try:
         sign_in_demo(phone, "Principal", "Insights & admin")
         go(phone, "/principal/people")
-        # TC-A-024.1 — People opens on students; Add person asks for a name and login ID
-        phone.get_by_role("button", name="Add person").click()
+        # TC-A-024.1 — People opens on students; "Add single student" asks for a name and login ID
+        phone.get_by_role("button", name="Add single student").click()
         expect(phone.get_by_text("Add person").last).to_be_visible()
         phone.get_by_role("button", name="Create account").click()
         expect(phone.get_by_text("Name is required")).to_be_visible()

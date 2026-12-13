@@ -1370,6 +1370,65 @@
           ]
         },
         {
+          "name": "Create classes (bulk)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/classes/bulk",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "classes",
+                "bulk"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{principal_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"names\": [\"10-A\", \"10-B\", \"10-C\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 2xx\", function () {",
+                  "    pm.expect(pm.response.code, pm.response.text()).to.be.within(200, 299);",
+                  "});",
+                  "pm.test(\"Returns created and skipped\", function () {",
+                  "    var j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('created');",
+                  "    pm.expect(j).to.have.property('skipped');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Create subject (unique name)",
           "request": {
             "method": "POST",

@@ -56,21 +56,21 @@ this file + `git log` on `dev`. Keep the checklist below up to date as each item
   new_school number, edit uniqueness, dict ~line 48), `backend/app/schemas.py` (SchoolCreate/SchoolAdminUpdate number),
   `mobile/src/app/login.tsx` (hitLabel), `portal` `admin/SchoolDetail.tsx` (login number field ~line 83),
   `backend/tests/test_api.py` TC-B-166.
-- [ ] **E2 — Bulk-add classes with "Add more" rows.** Dynamic rows (no "how many" prompt), Enter-to-add, per-row remove,
+- [x] **E2 — Bulk-add classes with "Add more" rows.** Dynamic rows (no "how many" prompt), Enter-to-add, per-row remove,
   dedupe + skip blanks, single request. Enforce **150-class cap server-side**.
-- [ ] **E3 — Assign-subject-teacher empty state.** When no teachers exist, show a clear message + "Add a teacher" shortcut
+- [x] **E3 — Assign-subject-teacher empty state.** When no teachers exist, show a clear message + "Add a teacher" shortcut
   instead of an empty assign popup. Make a reusable empty-state-with-shortcut pattern.
-- [ ] **E4 — Role-aware People buttons.** Replace "Add many teachers" + generic "Add person" with "Add multiple {role}"
+- [x] **E4 — Role-aware People buttons.** Replace "Add many teachers" + generic "Add person" with "Add multiple {role}"
   (top) and "Add single {role}" (below). Bulk for teacher/student/parent; **single-only for VP/Coordinator/Principal**.
   Files: `mobile/src/app/principal/people.tsx`, `mobile/src/components/people/*`.
-- [ ] **E5 — De-brand the bulk-paste card.** Replace "Paste from Excel or WhatsApp" with neutral wording:
+- [x] **E5 — De-brand the bulk-paste card.** Replace "Paste from Excel or WhatsApp" with neutral wording:
   title "Paste a list", body "Have names in a spreadsheet or a message? Paste them here." Shared across roles.
   File: `mobile/src/app/more/add-many.tsx` (paste Sheet).
-- [ ] **E6 — India date format DD-MM-YYYY + reusable DateField.** Display DD-MM-YYYY everywhere (keep ISO YYYY-MM-DD in
+- [x] **E6 — India date format DD-MM-YYYY + reusable DateField.** Display DD-MM-YYYY everywhere (keep ISO YYYY-MM-DD in
   storage/API). DateField: manual text entry AND a calendar icon that opens a navigable picker only on icon tap.
   Replace date text inputs (DOB etc.) across the app. Check Expo-compatible date picker (see AGENTS.md).
   Files: `mobile/src/components/people/constants.ts` (isDate), PersonSheet, my-students, any date inputs.
-- [ ] **E7 — Redesign the announcement/banner card to be more appealing (UI/UX).** Act as UI/UX designer; align to the
+- [x] **E7 — Redesign the announcement/banner card to be more appealing (UI/UX).** Act as UI/UX designer; align to the
   app theme (React Native Paper). Files: `mobile/src/components/PostList.tsx` + related post/announcement card components.
 
 ## AFTER IMPLEMENTATION

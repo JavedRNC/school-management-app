@@ -523,3 +523,6 @@ def test_bulk_add_classes(client):
     # The 150-class cap is enforced (no rows created when it would be exceeded).
     assert client.post("/classes/bulk", json={"names": [f"Cap-{i}" for i in range(151)]}, headers=h).status_code == 400
     assert not any(c["name"].startswith("Cap-") for c in client.get("/classes", headers=h).json())
+    # Authorization: a teacher (no classes-edit) and an anonymous caller cannot bulk-create classes.
+    assert client.post("/classes/bulk", json={"names": ["Nope"]}, headers=login(client, "DEMO01", "T001")).status_code == 403
+    assert client.post("/classes/bulk", json={"names": ["Nope"]}).status_code == 401

@@ -185,3 +185,45 @@ empty. The only non-test changes are client-side in the mobile app:
 
 These add no endpoints, touch no authentication, token or session logic, and change no data-access or tenant-isolation
 path. The SEC-001/002/003 findings and all "Re-verified sound" items above therefore stand unchanged for this cycle.
+
+---
+
+# Prangan security review — pain-point batch (13 Dec 2026)
+
+Authorized follow-up pass scoped to the code changed in the 13 Dec pain-point batch (bug fixes + enhancements).
+Nothing was run against a live server. This pass re-verifies the earlier audit still holds and reviews the new
+attack surface. **No new Critical/High/Medium/Low findings.**
+
+## New/changed surface reviewed
+
+- **`POST /classes/bulk`** (`backend/app/routers/school.py`) — new write endpoint.
+  - **AuthZ:** gated by `require_area("classes", "edit")`, identical to the single `POST /classes`. A teacher
+    (no classes-edit), student, or parent is rejected (403) and an anonymous caller is rejected (401) — covered by
+    a regression assertion in TC-B-174.
+  - **Tenant isolation:** `school_id` is taken from the authenticated user; the duplicate-name lookup is scoped to
+    `user.school_id`. No cross-tenant read or write.
+  - **Injection:** names are bound through the SQLAlchemy ORM; no string-built SQL.
+  - **Bounds / DoS:** the `names` list is capped at 200 items (Pydantic), each name is truncated to 40 chars
+    server-side, duplicates/blanks are dropped, and at most 150 classes can exist per school (cap enforced before
+    insert). Oversized request bodies are already rejected by the global body-size middleware before the handler
+    runs, so an over-long element cannot be used to exhaust memory.
+  - **Mass assignment:** only `name` is set from input; `school_id`/`class_teacher_id` come from the server.
+  - **Residual (negligible):** like the existing single-create, the cap check is not transactional, so two
+    concurrent bulk calls could in theory overshoot 150 by a few rows. No security impact; acceptable.
+
+- **School login-number retirement** (`public.py`, `admin.py`, `schemas.py`) — a *reduction* in surface: the
+  `/public/schools/search` endpoint no longer accepts a numeric query or returns the `number` field (now returns
+  only `{code, name}`), and the admin create/update schemas no longer accept `number` (extra field ignored, no
+  mass-assignment). Rate limiting on the public search is unchanged. Net effect: slightly less information exposed.
+
+- **Mobile-only changes** (foreground notification poll, DateField, MoreTabBar, toast host) — client-side only; the
+  only server endpoint touched is the already-authenticated `GET /notifications` (scoped to `current_user`). No new
+  server surface, and the toast only renders data the signed-in user is already authorized to see.
+
+## Re-verified sound
+
+The prior findings (SEC-001 fixed; SEC-002 flagged; SEC-003 deployment note) are unchanged by this batch, and the
+consistent access-control model (per-area role checks, tenant scoping by `school_id`, bearer-only auth) remains the
+reason the severity ceiling stays Low.
+
+**Counts this cycle:** Critical 0 · High 0 · Medium 0 · Low 0 · Info 0. Cycle closed — no issues to fix.
