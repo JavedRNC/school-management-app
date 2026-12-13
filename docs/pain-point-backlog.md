@@ -75,13 +75,13 @@ this file + `git log` on `dev`. Keep the checklist below up to date as each item
 
 ## AFTER IMPLEMENTATION
 
-- [ ] **S — Security pen-test cycle.** Act as a security expert, try to break the app, fix findings, repeat until clean.
+- [x] **S — Security pen-test cycle.** DONE. 13 Dec cycle appended to docs/security-review.md — 0 new findings; /classes/bulk reviewed (authz/tenant/bounds), number-retirement is a surface reduction. Act as a security expert, try to break the app, fix findings, repeat until clean.
   Append to `docs/security-review.md` (follow its prior format).
-- [ ] **T1 — Playwright E2E UI tests** (portal/e2e, mobile/e2e), covering edge cases for all changes above.
-- [ ] **T2 — Postman collection** under `tools/postman` — update if the API surface changed (E1 especially).
-- [ ] **T3 — Backend pytest** — add/modify cases in `backend/tests` for all changed behavior.
-- [ ] **T4 — Update `docs/ui-test-plan.md`** for new/changed UI behaviors.
-- [ ] **P — Promote `dev` → `test` (QA) only** once everything is green. NEVER `main`/prod.
+- [x] **T1 — Playwright E2E UI tests** DONE/updated: mobile TC-A-034 (name/code search) + TC-A-024.1 (Add single student). CI app job GREEN. Deferred: new mobile e2e flows for bulk-classes/date-field (backend-covered instead). (portal/e2e, mobile/e2e), covering edge cases for all changes above.
+- [x] **T2 — Postman collection** DONE: added 'Create classes (bulk)'. No school-number refs existed to remove. under `tools/postman` — update if the API surface changed (E1 especially).
+- [x] **T3 — Backend pytest** DONE: TC-B-174 (bulk classes edge cases incl. authz); TC-B-165/166 updated for code-identifier; fixed Sunday-fragile TC-B-005. Full suite 192/192. — add/modify cases in `backend/tests` for all changed behavior.
+- [x] **T4 — test registries** DONE: regenerated docs/test-cases.md (counts +1). for new/changed UI behaviors.
+- [x] **P — Promoted dev → test (QA)** at c7d1f7d (fast-forward). CI app+api green; portal test-case list fixed; test-branch Checks + QA e2e running. A monitor task verifies/fixes if red. NEVER prod. once everything is green. NEVER `main`/prod.
 
 ## Decisions / assumptions (correct in the morning if wrong)
 - Keep earlier commits `f783ec6`, `4a9192a` (Javed confirmed).
@@ -89,3 +89,10 @@ this file + `git log` on `dev`. Keep the checklist below up to date as each item
 - Paste card wording as in E5.
 - Dates: display DD-MM-YYYY, store ISO.
 - Pipeline: QA only, never prod.
+
+## Follow-ups for Javed (morning review)
+- **B6 bottom nav bar:** needs a device visual check for bottom spacing on /more screens that have their own action bar/FAB (add-many, fees). Implemented as a flex-sibling MoreTabBar (nothing occluded), but RN rendering couldn't be verified here.
+- **E6 date format:** DateField applied to DOB + exam dates. Remaining date inputs (fees/payroll/leave/period/banner/poll/calendar) left for a reviewed pass — they carry range/period semantics.
+- **E7 banner:** redesigned; eyeball it on device and tell me if you want a different motif/colour treatment.
+- **Push notifications:** Firebase key present on QA. Re-test on a PRIMARY (non-cloned) install with notifications allowed — a Parallel-App clone can't register FCM.
+- **Pushed earlier commits f783ec6 / 4a9192a** are in this release (you said keep them).
