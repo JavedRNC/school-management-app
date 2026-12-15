@@ -5,7 +5,7 @@ Soft delete: rows with `is_active` are archived (hidden) instead of deleted.
 from datetime import date, datetime, timezone
 from enum import Enum
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -150,6 +150,8 @@ class ParentLink(Base):
 class Notification(Base):
     """An in-app alert for one user, also sent as a push. Kept so the person can scroll back to it later (F47)."""
     __tablename__ = "notifications"
+    # Composite index for the inbox query (recipient, newest first) and the retention purge by age.
+    __table_args__ = (Index("ix_notifications_user_created", "user_id", "created_at"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     school_id: Mapped[int] = mapped_column(ForeignKey("schools.id"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)   # recipient

@@ -6,6 +6,7 @@ import os
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from .. import retention
 from ..db import get_db
 from ..r2backup import is_configured, run
 
@@ -24,3 +25,20 @@ def backup_run(what: str = Query("all", pattern="^(all|schools|db|database)$"),
     if not is_configured():
         raise HTTPException(503, "Backups are not configured (R2 environment variables are missing)")
     return run(db, what=what)
+
+
+@router.post("/retention/run")
+def retention_run(dry_run: bool | None = Query(None),
+                  x_retention_key: str | None = Header(None),
+                  x_backup_key: str | None = Header(None),
+                  db: Session = Depends(get_db)):
+    """Daily data-retention sweep — prunes old notifications, audit logs, onboarding events and poll responses so
+    the database stays bounded. Never touches financial, academic, attendance or reference data. Protected by
+    RETENTION_TRIGGER_KEY (falls back to BACKUP_TRIGGER_KEY), sent in the X-Retention-Key header (never the query
+    string). Ships in dry-run (reports counts, deletes nothing) until RETENTION_DRY_RUN=false; pass ?dry_run=false
+    to force a real run. Call it right after the daily backup so anything it deletes is already backed up."""
+    secret = os.getenv("RETENTION_TRIGGER_KEY") or os.getenv("BACKUP_TRIGGER_KEY")
+    provided = x_retention_key or x_backup_key
+    if not secret or not provided or not hmac.compare_digest(provided, secret):
+        raise HTTPException(403, "Forbidden")
+    return retention.run(db, dry_run=dry_run)

@@ -128,6 +128,10 @@ def migrate() -> None:
         md.drop_all(bind=engine)
         v = 0
     Base.metadata.create_all(engine)
+    # create_all adds new indexes only on fresh databases; add the retention/inbox index to existing ones too.
+    with engine.begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE INDEX IF NOT EXISTS ix_notifications_user_created ON notifications (user_id, created_at)")
     if v < SCHEMA_VERSION:
         if v == 0 or v >= 2:
             _ensure_school_number()   # v12: add + backfill schools.number (skips cleanly if already present)

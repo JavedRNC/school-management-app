@@ -526,3 +526,43 @@ def test_bulk_add_classes(client):
     # Authorization: a teacher (no classes-edit) and an anonymous caller cannot bulk-create classes.
     assert client.post("/classes/bulk", json={"names": ["Nope"]}, headers=login(client, "DEMO01", "T001")).status_code == 403
     assert client.post("/classes/bulk", json={"names": ["Nope"]}).status_code == 401
+
+
+@pytest.mark.tc("TC-B-175", "Data retention prunes old notifications/audit logs, never records")
+@pytest.mark.regression
+def test_retention(client):
+    from sqlalchemy import func as safunc, select as sel
+    from app import retention
+    from app.db import SessionLocal
+    from app.models import AuditLog, FeePayment, Mark, Notification, User, utcnow
+    recent = utcnow() - timedelta(days=10)
+    with SessionLocal() as db:
+        u = db.scalars(sel(User).where(User.school_id.is_not(None)).limit(1)).first()
+        db.add(Notification(school_id=u.school_id, user_id=u.id, kind="x", title="old", body="", created_at=utcnow() - timedelta(days=70)))
+        db.add(Notification(school_id=u.school_id, user_id=u.id, kind="x", title="new", body="", created_at=recent))
+        db.add(AuditLog(at=utcnow() - timedelta(days=600), action="old"))
+        db.add(AuditLog(at=recent, action="new"))
+        db.commit()
+        fees_before = db.scalar(sel(safunc.count()).select_from(FeePayment)) or 0
+        marks_before = db.scalar(sel(safunc.count()).select_from(Mark)) or 0
+
+        # dry-run reports what it would delete but deletes nothing
+        dry = retention.run(db, dry_run=True)
+        assert dry["dry_run"] is True and dry["deleted"]["notifications"] >= 1
+        assert db.scalar(sel(safunc.count()).select_from(Notification).where(Notification.title == "old")) == 1
+
+        # live run deletes the old rows, keeps the recent ones
+        live = retention.run(db, dry_run=False)
+        assert live["dry_run"] is False
+        assert db.scalar(sel(safunc.count()).select_from(Notification).where(Notification.title == "old")) == 0
+        assert db.scalar(sel(safunc.count()).select_from(Notification).where(Notification.title == "new")) == 1
+        assert db.scalar(sel(safunc.count()).select_from(AuditLog).where(AuditLog.action == "old")) == 0
+        assert db.scalar(sel(safunc.count()).select_from(AuditLog).where(AuditLog.action == "new")) >= 1
+
+        # records are never touched, and only the four intended tables are swept
+        assert set(live["deleted"]) == {"notifications", "audit_logs", "onboarding_events", "poll_responses"}
+        assert (db.scalar(sel(safunc.count()).select_from(FeePayment)) or 0) == fees_before
+        assert (db.scalar(sel(safunc.count()).select_from(Mark)) or 0) == marks_before
+
+    # the HTTP endpoint rejects a call with no trigger key
+    assert client.post("/ops/retention/run").status_code == 403

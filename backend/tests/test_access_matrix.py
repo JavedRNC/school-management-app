@@ -18,9 +18,9 @@ from app import ratelimit  # noqa: E402
 from app.main import app  # noqa: E402
 
 # Open to anyone (no sign-in).
-# "POST /ops/backup/run" is not behind a user sign-in on purpose: the daily scheduler fires it with a secret key
+# "POST /ops/backup/run" and "POST /ops/retention/run" are not behind a user sign-in on purpose: the daily scheduler fires them with a secret key
 # (BACKUP_TRIGGER_KEY), so it returns 403 to anyone without that key rather than 401.
-PUBLIC = {"POST /auth/login", "GET /app/version", "GET /public/schools", "GET /public/schools/search", "POST /public/onboarding", "POST /public/onboarding/status", "GET /", "POST /ops/backup/run"}
+PUBLIC = {"POST /auth/login", "GET /app/version", "GET /public/schools", "GET /public/schools/search", "POST /public/onboarding", "POST /public/onboarding/status", "GET /", "POST /ops/backup/run", "POST /ops/retention/run"}
 
 # What each role may read (GET endpoints without an id in the path). Changing this list is a product decision.
 COMMON = {"/assignments", "/auth/me", "/banners/active", "/classes", "/exams", "/holidays", "/leaves", "/leaves/balance", "/notifications", "/polls", "/posts",

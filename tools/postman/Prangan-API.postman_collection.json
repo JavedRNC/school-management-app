@@ -3326,6 +3326,50 @@
         }
       ],
       "description": "Requires a working admin login. The hosted server's admin password is set via ADMIN_PASSWORD and likely differs from admin123 used in the login request."
+    },
+    {
+      "name": "Retention sweep (dry-run)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('2xx or 403 (key gated)', function () {",
+              "  pm.expect([200,403]).to.include(pm.response.code);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Retention-Key",
+            "value": "{{retention_key}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/ops/retention/run?dry_run=true",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "ops",
+            "retention",
+            "run"
+          ],
+          "query": [
+            {
+              "key": "dry_run",
+              "value": "true"
+            }
+          ]
+        },
+        "description": "Daily data-retention sweep. Key-gated (X-Retention-Key = RETENTION_TRIGGER_KEY, falls back to BACKUP_TRIGGER_KEY). dry_run=true reports counts without deleting."
+      }
     }
   ],
   "event": [

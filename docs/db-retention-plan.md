@@ -1,6 +1,16 @@
 # Prangan — database retention & optimisation plan
 
-**Status:** PLAN for review. Nothing implemented. Javed approves the defaults (or edits them) before any code is written.
+**Status:** IMPLEMENTED in **dry-run mode** (16 Dec 2026). The code ships safe — it reports counts and deletes
+nothing until `RETENTION_DRY_RUN=false`, and the sweep never runs at all until the daily trigger is wired. Code:
+`backend/app/retention.py`, endpoint `POST /ops/retention/run` (in `routers/backups.py`), index in `models.py` +
+`migrate.py`, test `TC-B-175`, Postman "Retention sweep (dry-run)".
+
+**Remaining ops steps (Javed, when ready to activate):**
+1. Set env on the backend: `RETENTION_TRIGGER_KEY` (any secret; or it falls back to `BACKUP_TRIGGER_KEY`). Keep
+   `RETENTION_DRY_RUN=true` at first.
+2. Add a daily call to the keep-warm/cron scheduler, right after the backup:
+   `POST /ops/retention/run` with header `X-Retention-Key: <key>`.
+3. Review the reported counts, then set `RETENTION_DRY_RUN=false` to let it delete (no code redeploy needed).
 
 The goal: keep the DB (Neon Postgres) bounded and fast as schools accumulate a year+ of data, **without ever deleting
 records that have academic, financial, or legal value.** Growth is dominated by a few high-churn tables; everything
