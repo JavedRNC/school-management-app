@@ -380,3 +380,8 @@ class NotificationOut(BaseModel):
 
 class NotificationReadIn(BaseModel):
     ids: list[int] | None = None   # omit to mark everything read
+
+
+class RetentionSettings(BaseModel):
+    enabled: bool
+    dry_run: bool

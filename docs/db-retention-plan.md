@@ -5,12 +5,13 @@ nothing until `RETENTION_DRY_RUN=false`, and the sweep never runs at all until t
 `backend/app/retention.py`, endpoint `POST /ops/retention/run` (in `routers/backups.py`), index in `models.py` +
 `migrate.py`, test `TC-B-175`, Postman "Retention sweep (dry-run)".
 
-**Remaining ops steps (Javed, when ready to activate):**
-1. Set env on the backend: `RETENTION_TRIGGER_KEY` (any secret; or it falls back to `BACKUP_TRIGGER_KEY`). Keep
-   `RETENTION_DRY_RUN=true` at first.
-2. Add a daily call to the keep-warm/cron scheduler, right after the backup:
-   `POST /ops/retention/run` with header `X-Retention-Key: <key>`.
-3. Review the reported counts, then set `RETENTION_DRY_RUN=false` to let it delete (no code redeploy needed).
+Now controlled from the **admin portal → Platform → Data cleanup** (on/off + report-only switches, live preview,
+last-run). Settings persist in the `meta` table — no env flag or redeploy needed. Full guide: `docs/RETENTION.md`.
+
+**Remaining ops step (Javed, when ready to activate):**
+- Set `RETENTION_TRIGGER_KEY` on the backend (or it reuses `BACKUP_TRIGGER_KEY`) and add a daily
+  `POST /ops/retention/run` (header `X-Retention-Key: <key>`) to the scheduler, right after the backup. The
+  on/off and report-only behaviour is then driven entirely from the portal switches.
 
 The goal: keep the DB (Neon Postgres) bounded and fast as schools accumulate a year+ of data, **without ever deleting
 records that have academic, financial, or legal value.** Growth is dominated by a few high-churn tables; everything

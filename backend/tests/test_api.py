@@ -546,8 +546,17 @@ def test_retention(client):
         fees_before = db.scalar(sel(safunc.count()).select_from(FeePayment)) or 0
         marks_before = db.scalar(sel(safunc.count()).select_from(Mark)) or 0
 
-        # dry-run reports what it would delete but deletes nothing
-        dry = retention.run(db, dry_run=True)
+        # while disabled (the default), the scheduled sweep does nothing
+        retention.set_settings(db, enabled=False, dry_run=True); db.commit()
+        assert retention.run(db).get("skipped") is True
+        # preview always reports (even when disabled) and deletes nothing
+        prev = retention.preview(db)
+        assert prev["dry_run"] is True and prev["deleted"]["notifications"] >= 1
+        assert db.scalar(sel(safunc.count()).select_from(Notification).where(Notification.title == "old")) == 1
+
+        # turn cleanup on but in dry-run: reports but still deletes nothing
+        retention.set_settings(db, enabled=True, dry_run=True); db.commit()
+        dry = retention.run(db)
         assert dry["dry_run"] is True and dry["deleted"]["notifications"] >= 1
         assert db.scalar(sel(safunc.count()).select_from(Notification).where(Notification.title == "old")) == 1
 
@@ -566,3 +575,34 @@ def test_retention(client):
 
     # the HTTP endpoint rejects a call with no trigger key
     assert client.post("/ops/retention/run").status_code == 403
+
+
+@pytest.mark.tc("TC-B-176", "Admin controls the data-cleanup switch from the portal")
+@pytest.mark.regression
+def test_retention_admin_controls(client):
+    from sqlalchemy import select as sel
+    from app.auth import hash_password
+    from app.db import SessionLocal
+    from app.models import User
+    # Self-sufficient admin auth: this test runs last, and earlier tests may have changed or locked the shared
+    # admin account, so reset it to a known password here instead of relying on the admin() helper.
+    with SessionLocal() as db:
+        adm = db.scalars(sel(User).where(User.login_id == "admin", User.school_id.is_(None))).first()
+        adm.password_hash = hash_password("Admin#2026")
+        adm.must_change_password = False
+        adm.failed_logins = 0
+        adm.locked_until = None
+        db.commit()
+    tok = client.post("/auth/login", json={"school_code": "ADMIN", "login_id": "admin", "password": "Admin#2026"}).json()["token"]
+    a = {"Authorization": f"Bearer {tok}"}
+    g = client.get("/admin/retention", headers=a)
+    assert g.status_code == 200 and isinstance(g.json()["enabled"], bool) and "windows" in g.json()
+    # turn it on in report-only mode
+    assert client.put("/admin/retention", json={"enabled": True, "dry_run": True}, headers=a).status_code == 200
+    assert client.get("/admin/retention", headers=a).json()["enabled"] is True
+    # preview reports counts without deleting (always a dry-run)
+    p = client.post("/admin/retention/preview", headers=a)
+    assert p.status_code == 200 and p.json()["dry_run"] is True and "notifications" in p.json()["deleted"]
+    # a caller with no auth is refused (non-admin role refusal is covered exhaustively by test_access_matrix)
+    assert client.get("/admin/retention").status_code == 401
+    assert client.post("/admin/retention/preview").status_code == 401

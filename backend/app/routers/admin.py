@@ -7,14 +7,14 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import ratelimit
+from .. import ratelimit, retention
 from ..auth import admin_only, audit, check_password_rules, hash_password
 from ..db import get_db
 from ..deps import login_free
 from ..models import (AuditLog, ParentLink, Plan, PushToken, Role, School, SchoolClass, SubscriptionPayment, User, utcnow)
 from ..perms import MODULES, clean_permissions
-from ..schemas import (AuditOut, PaymentIn, PaymentOut, PlanIn, PlanOut, SchoolAdminUpdate, SchoolCreate, UserCreate,
-                       UserOut, UserUpdate)
+from ..schemas import (AuditOut, PaymentIn, PaymentOut, PlanIn, PlanOut, RetentionSettings, SchoolAdminUpdate,
+                       SchoolCreate, UserCreate, UserOut, UserUpdate)
 from ..subscription import monthly_estimate, school_status, subscription_summary
 from ..util import today
 from ..views import mask_phone, users_out
@@ -394,3 +394,26 @@ def platform_audit(school_id: int | None = None, me: User = Depends(admin_only),
             o.detail = hide_contact(o.detail or "")
         out.append(o)
     return out
+
+
+# -------- Data retention (platform cleanup) --------------------------------------------------------------
+@router.get("/retention")
+def retention_settings(me: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Current cleanup switch + dry-run flag, the day windows, and the last run summary — for the portal page."""
+    s = retention.get_settings(db)
+    return {**s, "windows": retention.windows(), "last_run": retention.last_run(db)}
+
+
+@router.put("/retention")
+def set_retention(body: RetentionSettings, me: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Turn automatic cleanup on/off and toggle dry-run (report-only). Admin-only."""
+    retention.set_settings(db, enabled=body.enabled, dry_run=body.dry_run)
+    audit(db, me, "retention.config", f"enabled={body.enabled} dry_run={body.dry_run}")
+    db.commit()
+    return {"enabled": body.enabled, "dry_run": body.dry_run}
+
+
+@router.post("/retention/preview")
+def preview_retention(me: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Report how many rows cleanup would delete right now, without deleting anything (always a dry-run)."""
+    return retention.preview(db)

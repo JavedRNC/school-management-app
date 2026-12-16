@@ -14,6 +14,7 @@ const ADMIN: Item[] = [
   { to: '/admin/plans', label: 'Plans & pricing', icon: 'tag', group: 'Platform', words: 'modules price' },
   { to: '/admin/banners', label: 'Announcements', icon: 'megaphone', group: 'Platform', words: 'banners popup' },
   { to: '/admin/updates', label: 'App updates', icon: 'phone', group: 'Platform', words: 'version build' },
+  { to: '/admin/maintenance', label: 'Data cleanup', icon: 'trash', group: 'Platform', words: 'retention purge cleanup notifications logs storage' },
   { to: '/admin/audit', label: 'Activity', icon: 'list', group: 'Platform', words: 'audit log' },
   { to: '/account', label: 'Account', icon: 'key', group: 'Platform', words: 'password' },
 ];

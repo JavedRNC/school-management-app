@@ -14,6 +14,7 @@ import type { Role } from './api';
 
 // every screen behind sign-in is loaded only when it is first opened
 const AppUpdates = lazy(() => import('./admin/AppUpdates').then((m) => ({ default: m.AppUpdates })));
+const Maintenance = lazy(() => import('./admin/Maintenance').then((m) => ({ default: m.Maintenance })));
 const Plans = lazy(() => import('./admin/Plans').then((m) => ({ default: m.Plans })));
 const SchoolDetail = lazy(() => import('./admin/SchoolDetail').then((m) => ({ default: m.SchoolDetail })));
 const Banners = lazy(() => import('./Banners').then((m) => ({ default: m.Banners })));
@@ -97,6 +98,7 @@ export function App() {
                   <Route path="/admin/plans" element={<Plans />} />
                   <Route path="/admin/banners" element={<Banners base="/admin/banners" admin />} />
                   <Route path="/admin/updates" element={<AppUpdates />} />
+                  <Route path="/admin/maintenance" element={<Maintenance />} />
                   <Route path="/admin/audit" element={<Audit />} />
                 </Route>
                 <Route element={<Guard roles={['principal']} />}>
