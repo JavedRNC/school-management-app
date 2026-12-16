@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 286 |
-| — API | 176 |
+| Automated test cases | 287 |
+| — API | 177 |
 | — Portal | 74 |
 | — Android app | 36 |
 | Automated sub-cases inside them | 370 |
 | Smoke | 36 |
 | Sanity | 121 |
-| Regression | 286 |
+| Regression | 287 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **663** |
+| **Total cases in this list** | **664** |
 
 ## API (backend, pytest)
 
@@ -246,6 +246,7 @@ suites on every push to `dev`.
 | **TC-B-174** | **Bulk-add classes with the 150-class cap** | Regression | Automated | `backend/tests/test_api.py::test_bulk_add_classes` |
 | **TC-B-175** | **Data retention prunes old notifications/audit logs, never records** | Regression | Automated | `backend/tests/test_api.py::test_retention` |
 | **TC-B-176** | **Admin controls the data-cleanup switch from the portal** | Regression | Automated | `backend/tests/test_api.py::test_retention_admin_controls` |
+| **TC-B-177** | **Retention trigger endpoint needs the secret key** | Regression | Automated | `backend/tests/test_backup.py::test_retention_trigger_auth` |
 
 ## Portal (web, Admin + Principal — Playwright)
 

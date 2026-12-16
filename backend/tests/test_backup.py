@@ -64,6 +64,19 @@ def test_backup_trigger_auth(client, monkeypatch):
     assert client.post("/ops/backup/run", params={"key": "s3cr3t"}).status_code == 403   # query string no longer accepted
 
 
+@pytest.mark.tc("TC-B-177", "Retention trigger endpoint needs the secret key")
+@pytest.mark.regression
+def test_retention_trigger_auth(client, monkeypatch):
+    monkeypatch.delenv("RETENTION_TRIGGER_KEY", raising=False)
+    monkeypatch.delenv("BACKUP_TRIGGER_KEY", raising=False)
+    assert client.post("/ops/retention/run", headers={"X-Retention-Key": "x"}).status_code == 403   # no server key → forbidden
+    monkeypatch.setenv("RETENTION_TRIGGER_KEY", "r3t")
+    assert client.post("/ops/retention/run", headers={"X-Retention-Key": "wrong"}).status_code == 403
+    assert client.post("/ops/retention/run", params={"key": "r3t"}).status_code == 403   # query string not accepted
+    r = client.post("/ops/retention/run", headers={"X-Retention-Key": "r3t"})            # right key → runs
+    assert r.status_code == 200 and ("skipped" in r.json() or "deleted" in r.json())
+
+
 @pytest.mark.tc("TC-B-171", "Daily backup uploads one file per school (foldered by code) and a whole-DB snapshot")
 @pytest.mark.regression
 def test_backup_run_uploads_per_school_and_db(client, monkeypatch):
