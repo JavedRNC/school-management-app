@@ -603,6 +603,15 @@ def test_retention_admin_controls(client):
     # preview reports counts without deleting (always a dry-run)
     p = client.post("/admin/retention/preview", headers=a)
     assert p.status_code == 200 and p.json()["dry_run"] is True and "notifications" in p.json()["deleted"]
-    # a caller with no auth is refused (non-admin role refusal is covered exhaustively by test_access_matrix)
+    # manual "run cleanup now" works even with the daily schedule off, honouring report-only (so it deletes nothing)
+    client.put("/admin/retention", json={"enabled": False, "dry_run": True}, headers=a)
+    rr = client.post("/admin/retention/run", headers=a)
+    assert rr.status_code == 200 and rr.json().get("dry_run") is True and "notifications" in rr.json()["deleted"]
+    # manual backup: wired + admin-gated; returns configured=false here (R2 isn't set up in tests) instead of erroring
+    b = client.post("/admin/backup/run", headers=a)
+    assert b.status_code == 200 and b.json()["configured"] is False
+    # callers with no auth are refused (non-admin role refusal is covered exhaustively by test_access_matrix)
     assert client.get("/admin/retention").status_code == 401
     assert client.post("/admin/retention/preview").status_code == 401
+    assert client.post("/admin/retention/run").status_code == 401
+    assert client.post("/admin/backup/run").status_code == 401

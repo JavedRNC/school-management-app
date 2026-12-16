@@ -7,7 +7,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import ratelimit, retention
+from .. import r2backup, ratelimit, retention
 from ..auth import admin_only, audit, check_password_rules, hash_password
 from ..db import get_db
 from ..deps import login_free
@@ -417,3 +417,25 @@ def set_retention(body: RetentionSettings, me: User = Depends(admin_only), db: S
 def preview_retention(me: User = Depends(admin_only), db: Session = Depends(get_db)):
     """Report how many rows cleanup would delete right now, without deleting anything (always a dry-run)."""
     return retention.preview(db)
+
+
+@router.post("/retention/run")
+def run_retention_now(me: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Run the cleanup sweep immediately. Runs even if the daily schedule is off, and honours the report-only
+    switch — so it deletes only when report-only is turned off."""
+    res = retention.run(db, respect_enabled=False)
+    audit(db, me, "retention.run", f"manual {'(dry-run) ' if res.get('dry_run') else ''}{res.get('deleted')}")
+    db.commit()
+    return res
+
+
+@router.post("/backup/run")
+def run_backup_now(me: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Run a full backup now — per-school Excel files + a whole-database snapshot — to the off-site store. When
+    the off-site store isn't configured it returns {configured: false} rather than failing, so the portal can
+    say so clearly."""
+    res = r2backup.run(db, what="all")
+    sch = res.get("schools", {}) if isinstance(res.get("schools"), dict) else {}
+    audit(db, me, "backup.run", f"manual configured={res.get('configured')} ok={res.get('ok')} schools={sch.get('backed_up')}")
+    db.commit()
+    return res
