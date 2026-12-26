@@ -28,6 +28,8 @@
 
 **App rename (future):** only the user-facing display name changes; **"Prangan" stays everywhere in code/repo/routes/buckets/packages.**
 
+**Consolidated worklist:** see **`docs/milestones.md`** (all milestones M1 launch · M2 infra · M3 features · M4 ops, with status). **Infra decisions (26 Dec):** target ~10 schools × 800 students is *not* big data (app already serves it on a 2-core box); biggest "feels-soft" levers are region + no cold-starts + CDN. **No India region on Render/Neon** (Singapore is closest; **AWS Mumbai is the only India-local option**). **Images → Cloudflare R2** (free egress, already used for backups). **Containerize (Dockerfile)** as the cheap, reversible portability hedge. Render+Neon cheaper now; AWS cheaper at large scale but more ops.
+
 ---
 
 ## 🔧 How we work (rules — follow these)
