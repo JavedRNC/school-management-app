@@ -8,6 +8,7 @@ on:
     branches: [dev, test, main]
     paths: ["backend/**", "portal/**", "mobile/**", ".github/workflows/checks.yml"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
