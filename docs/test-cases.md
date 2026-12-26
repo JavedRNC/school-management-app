@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 287 |
-| — API | 177 |
+| Automated test cases | 291 |
+| — API | 181 |
 | — Portal | 74 |
 | — Android app | 36 |
 | Automated sub-cases inside them | 370 |
 | Smoke | 36 |
 | Sanity | 121 |
-| Regression | 287 |
+| Regression | 291 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **664** |
+| **Total cases in this list** | **668** |
 
 ## API (backend, pytest)
 
@@ -247,6 +247,10 @@ suites on every push to `dev`.
 | **TC-B-175** | **Data retention prunes old notifications/audit logs, never records** | Regression | Automated | `backend/tests/test_api.py::test_retention` |
 | **TC-B-176** | **Admin controls the data-cleanup switch from the portal** | Regression | Automated | `backend/tests/test_api.py::test_retention_admin_controls` |
 | **TC-B-177** | **Retention trigger endpoint needs the secret key** | Regression | Automated | `backend/tests/test_backup.py::test_retention_trigger_auth` |
+| **TC-B-178** | **Expired notices/homework auto-archive the day after expiry** | Regression | Automated | `backend/tests/test_autoarchive.py::test_post_expiry_auto_archive` |
+| **TC-B-180** | **Posting a notice notifies the class audience; POST_NOTIFY=off disables it** | Regression | Automated | `backend/tests/test_notifications.py::test_post_notifies_audience` |
+| **TC-B-181** | **Rolling out a fee notifies parents; FEE_NOTIFY=off disables it** | Regression | Automated | `backend/tests/test_notifications.py::test_fee_rollout_notifies_parents` |
+| **TC-B-182** | **Approving/rejecting a leave notifies the applicant; LEAVE_NOTIFY=off disables it** | Regression | Automated | `backend/tests/test_notifications.py::test_leave_decision_notifies_applicant` |
 
 ## Portal (web, Admin + Principal — Playwright)
 

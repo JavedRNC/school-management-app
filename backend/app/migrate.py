@@ -12,7 +12,7 @@ from sqlalchemy import MetaData, inspect, select, text
 from .db import Base, SessionLocal, engine
 from .models import Meta
 
-SCHEMA_VERSION = 14  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access, v12 school login number, v13 in-app notifications, v14 align default plans to the website (all additive)
+SCHEMA_VERSION = 15  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access, v12 school login number, v13 in-app notifications, v14 align default plans to the website, v15 posts.expires_on (all additive)
 log = logging.getLogger("migrate")
 
 
@@ -111,6 +111,18 @@ def _ensure_school_number() -> None:
             log.warning("Backfilled login numbers for %d school(s)", filled)
 
 
+def _ensure_post_expires_on() -> None:
+    """v15: posts.expires_on — optional expiry date; posts are auto-archived the day after it. Added only if missing
+    (metadata-only nullable column on Postgres and SQLite); idempotent on a fresh DB (create_all made it) and on reruns."""
+    insp = inspect(engine)
+    if "posts" not in insp.get_table_names():
+        return
+    cols = {c["name"] for c in insp.get_columns("posts")}
+    if "expires_on" not in cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE posts ADD COLUMN expires_on DATE"))
+
+
 def migrate() -> None:
     v = _current_version()
     if v == 1:
@@ -135,6 +147,7 @@ def migrate() -> None:
     if v < SCHEMA_VERSION:
         if v == 0 or v >= 2:
             _ensure_school_number()   # v12: add + backfill schools.number (skips cleanly if already present)
+            _ensure_post_expires_on()  # v15: add posts.expires_on (skips cleanly if already present)
         with SessionLocal() as db:
             if 0 < v < 10:
                 _add_module_to_top_plan(db, "payroll")

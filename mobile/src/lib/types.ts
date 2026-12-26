@@ -246,6 +246,7 @@ export interface Post {
   class_id: number | null;
   subject_id: number | null;
   due_date: string | null;
+  expires_on: string | null;
   author_id: number;
   author_name: string;
   class_name: string | null;

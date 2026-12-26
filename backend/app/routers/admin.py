@@ -7,7 +7,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import r2backup, ratelimit, retention
+from .. import autoarchive, r2backup, ratelimit, retention
 from ..auth import admin_only, audit, check_password_rules, hash_password
 from ..db import get_db
 from ..deps import login_free
@@ -416,15 +416,19 @@ def set_retention(body: RetentionSettings, me: User = Depends(admin_only), db: S
 @router.post("/retention/preview")
 def preview_retention(me: User = Depends(admin_only), db: Session = Depends(get_db)):
     """Report how many rows cleanup would delete right now, without deleting anything (always a dry-run)."""
-    return retention.preview(db)
+    res = retention.preview(db)
+    res["archived_posts"] = autoarchive.archive_expired_posts(db, dry_run=True)
+    return res
 
 
 @router.post("/retention/run")
 def run_retention_now(me: User = Depends(admin_only), db: Session = Depends(get_db)):
     """Run the cleanup sweep immediately. Runs even if the daily schedule is off, and honours the report-only
     switch — so it deletes only when report-only is turned off."""
+    archived = autoarchive.archive_expired_posts(db)   # expired posts always archive on a manual run (live)
     res = retention.run(db, respect_enabled=False)
-    audit(db, me, "retention.run", f"manual {'(dry-run) ' if res.get('dry_run') else ''}{res.get('deleted')}")
+    res["archived_posts"] = archived
+    audit(db, me, "retention.run", f"manual {'(dry-run) ' if res.get('dry_run') else ''}{res.get('deleted')} archived_posts={archived}")
     db.commit()
     return res
 

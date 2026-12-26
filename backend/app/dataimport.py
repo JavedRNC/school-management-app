@@ -1326,8 +1326,9 @@ class Importer:
                 continue
             at, ok = self._dt(S, n, "created_at", r.get("created_at"))
             due, ok2 = self.guard(S, n, "due_date", as_date, r.get("due_date"))
+            exp, ok4 = self.guard(S, n, "expires_on", as_date, r.get("expires_on"))
             act, ok3 = self.guard(S, n, "active", as_bool, r.get("active"), True)
-            if not (ok and ok2 and ok3):
+            if not (ok and ok2 and ok3 and ok4):
                 continue
             if (kind, title, at.replace(microsecond=0)) in have:
                 self.cnt(S, "skip")
@@ -1335,7 +1336,7 @@ class Importer:
             c = self.classes.get(as_text(r.get("class"), 40).lower()) if r.get("class") else None
             sb = self.subjects.get(as_text(r.get("subject"), 60).lower()) if r.get("subject") else None
             db.add(M.Post(school_id=sid, kind=kind, title=title, body=as_text(r.get("body"), 20000), class_id=c.id if c else None,
-                          subject_id=sb.id if sb else None, due_date=due, author_id=self.attrib(r.get("author")), created_at=at,
+                          subject_id=sb.id if sb else None, due_date=due, expires_on=exp, author_id=self.attrib(r.get("author")), created_at=at,
                           is_active=bool(act), archived_at=None if act else at))
             have.add((kind, title, at.replace(microsecond=0)))
             self.cnt(S, "add")

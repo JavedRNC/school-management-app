@@ -6,7 +6,7 @@ import os
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from .. import retention
+from .. import autoarchive, retention
 from ..db import get_db
 from ..r2backup import is_configured, run
 
@@ -41,4 +41,8 @@ def retention_run(dry_run: bool | None = Query(None),
     provided = x_retention_key or x_backup_key
     if not secret or not provided or not hmac.compare_digest(provided, secret):
         raise HTTPException(403, "Forbidden")
-    return retention.run(db, dry_run=dry_run)
+    # Auto-archive expired notices/homework always runs live (a product feature, not gated by the retention switch);
+    # only an explicit ?dry_run=true makes it report-only, for testing.
+    archived = autoarchive.archive_expired_posts(db, dry_run=dry_run is True)
+    res = retention.run(db, dry_run=dry_run)
+    return {**res, "archived_posts": archived}

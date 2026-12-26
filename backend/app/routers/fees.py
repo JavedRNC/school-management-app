@@ -5,6 +5,7 @@ settle items. Only *confirmed* payments count. Receipts are never edited — a w
 (balances come back) and a new one is issued.
 """
 import calendar
+import os
 import re
 from datetime import date, datetime, timedelta
 
@@ -16,6 +17,7 @@ from sqlalchemy.orm import Session
 from ..auth import audit, current_user, require, require_area, require_module
 from ..db import get_db
 from ..deps import children, get_school, owned, resolve_student
+from ..notifier import parent_ids_of, push_and_store
 from ..models import (FeeAllocation, FeeBatch, FeeConfig, FeeItem, FeePayment, ParentLink, ReceiptCounter, Role,
                       Route, School, SchoolClass, StudentTransport, User, utcnow)
 from ..perms import RANK, level_of
@@ -113,7 +115,17 @@ def monthly_amount_for(cfg: FeeConfig, class_id: int | None) -> float:
     return r2(ov if ov is not None else cfg.monthly_amount)
 
 
-def generate_month(db: Session, school: School, period: str, user: User | None, preview: bool = False) -> dict:
+def _notify_fee(db: Session, school_id: int, student_ids, title: str, body: str, data: dict) -> None:
+    """Alert parents of the given students that a fee was added. On by default; set FEE_NOTIFY=off to disable."""
+    if os.getenv("FEE_NOTIFY", "on").lower() == "off":
+        return
+    pids = parent_ids_of(db, list(student_ids))
+    if pids:
+        push_and_store(db, school_id, pids, title, body, kind="fee", data=data)
+
+
+def generate_month(db: Session, school: School, period: str, user: User | None, preview: bool = False,
+                   notify: bool = False) -> dict:
     """Idempotent: adds the missing tuition (+ transport) charges for `period` for every active student."""
     cfg = get_config(db, school.id)
     due = due_date_for(period, cfg.due_day)
@@ -147,6 +159,10 @@ def generate_month(db: Session, school: School, period: str, user: User | None, 
     if user:
         audit(db, user, "fees.month.generated", f"{month_label(period)}: {len(new)} charges, ₹{out['new_amount']}")
     db.flush()
+    if notify and new:
+        _notify_fee(db, school.id, {i.student_id for i in new}, "Fees due",
+                    f"New {month_label(period)} fees have been added. Open Prangan to see the amount and due date.",
+                    {"period": period})
     return out
 
 
@@ -435,7 +451,7 @@ def generate(body: GenerateIn, user: User = Depends(require_area("fees", "edit")
     t = today()
     if body.period > period_of(t + timedelta(days=62)):
         raise HTTPException(400, "You can bill at most one month ahead")
-    out = generate_month(db, school, body.period, user, preview=body.preview)
+    out = generate_month(db, school, body.period, user, preview=body.preview, notify=True)
     db.commit()
     return out
 
@@ -513,6 +529,9 @@ def create_batch(body: BatchIn, user: User = Depends(require_area("fees", "edit"
     db.add_all(FeeItem(school_id=user.school_id, student_id=s.id, kind="extra", period=f"b{b.id}", title=b.title,
                        amount=b.amount, due_date=b.due_date, batch_id=b.id, created_by=user.id) for s in studs)
     audit(db, user, "fees.batch.created", f"{b.title}: ₹{b.amount} × {len(studs)}")
+    _notify_fee(db, user.school_id, [s.id for s in studs], "New fee",
+                f"{b.title}: ₹{b.amount:g}" + (f" · due {b.due_date.isoformat()}" if b.due_date else ""),
+                {"batch_id": b.id})
     db.commit()
     return batch_out(db, b, cm)
 

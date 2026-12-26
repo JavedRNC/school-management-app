@@ -11,7 +11,7 @@ from ..db import get_db
 from ..deps import (active_ids, children, class_students, ensure_class_access, ensure_subject_access, get_school,
                     name_maps, owned, resolve_student, visible_class_ids)
 from ..models import Attendance, Exam, Mark, Post, Role, Subject, User, utcnow
-from ..notifier import parents_of, push_and_store
+from ..notifier import parents_of, push_and_store, students_and_parents
 from ..perms import RANK, level_of
 from ..schemas import (AttendanceIn, AttendanceRow, AttendanceSheet, MarkRow, MarksIn, PostIn, PostOut,
                        StudentAttendance, UserOut)
@@ -268,6 +268,20 @@ def _may_modify(user: User, p: Post) -> None:
     raise HTTPException(403, "You can only change your own posts")
 
 
+def _notify_post(db: Session, p: Post) -> None:
+    """Alert the audience (students of the class — or whole school — plus their parents) when a notice/homework is
+    posted. On by default; set POST_NOTIFY=off to disable. Only on create, never on edit (avoids re-spamming)."""
+    if os.getenv("POST_NOTIFY", "on").lower() == "off":
+        return
+    recipients = students_and_parents(db, p.school_id, p.class_id)
+    if not recipients:
+        return
+    label = "New homework" if p.kind == "homework" else "New notice"
+    body = p.title + (f" · due {p.due_date.isoformat()}" if p.kind == "homework" and p.due_date else "")
+    push_and_store(db, p.school_id, recipients, label, body, kind=p.kind, data={"post_id": p.id})
+    db.commit()
+
+
 @router.post("/posts", response_model=PostOut)
 def create_post(body: PostIn, user: User = Depends(staff), db: Session = Depends(get_db)):
     _can_post(db, user, body)
@@ -275,6 +289,7 @@ def create_post(body: PostIn, user: User = Depends(staff), db: Session = Depends
     db.add(p)
     audit(db, user, f"{p.kind}.posted", p.title)
     db.commit()
+    _notify_post(db, p)
     return _post_out(p, name_maps(db, user.school_id))
 
 

@@ -262,6 +262,7 @@ class Post(Archivable, Base):
     class_id: Mapped[int | None] = mapped_column(ForeignKey("classes.id"), nullable=True)
     subject_id: Mapped[int | None] = mapped_column(ForeignKey("subjects.id"), nullable=True)
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    expires_on: Mapped[date | None] = mapped_column(Date, nullable=True)  # auto-archived the day after this (F: expiry)
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

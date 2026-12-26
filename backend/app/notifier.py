@@ -28,3 +28,20 @@ def parents_of(db: Session, student_ids: list[int]) -> dict[int, list[int]]:
             select(ParentLink.student_id, ParentLink.parent_id).where(ParentLink.student_id.in_(student_ids))).all():
         out.setdefault(sid, []).append(pid)
     return out
+
+
+def parent_ids_of(db: Session, student_ids: list[int]) -> list[int]:
+    """Flat, de-duplicated list of the parent user ids linked to the given students."""
+    pmap = parents_of(db, list(student_ids))
+    return list(dict.fromkeys(pid for lst in pmap.values() for pid in lst))
+
+
+def students_and_parents(db: Session, school_id: int, class_id: int | None = None) -> list[int]:
+    """User ids of active students in the school (optionally one class) plus their linked parents — the audience
+    that should be alerted about a notice or homework."""
+    from .models import Role, User
+    q = select(User.id).where(User.school_id == school_id, User.role == Role.student, User.active.is_(True))
+    if class_id is not None:
+        q = q.where(User.class_id == class_id)
+    sids = list(db.scalars(q).all())
+    return sids + parent_ids_of(db, sids)

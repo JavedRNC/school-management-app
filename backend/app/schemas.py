@@ -234,6 +234,7 @@ class PostIn(BaseModel):
     class_id: int | None = None
     subject_id: int | None = None
     due_date: date | None = None
+    expires_on: date | None = None
 
 
 class PostOut(ORM):
@@ -244,6 +245,7 @@ class PostOut(ORM):
     class_id: int | None
     subject_id: int | None
     due_date: date | None
+    expires_on: date | None = None
     author_id: int
     created_at: datetime
     author_name: str = ""

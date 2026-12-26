@@ -29,6 +29,7 @@ export function PostComposer({ visible, onDismiss, classes, subjects, allowSchoo
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [due, setDue] = useState<string>(isoIn(1));
+  const [expires, setExpires] = useState<string>('');
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
 
@@ -36,9 +37,9 @@ export function PostComposer({ visible, onDismiss, classes, subjects, allowSchoo
     if (!visible) return;
     if (editing) {
       setKind(editing.kind); setClassId(editing.class_id ?? 0); setSubjectId(editing.subject_id ?? subjects?.[0]?.id ?? 0);
-      setTitle(editing.title); setBody(editing.body); setDue(editing.due_date ?? isoIn(1));
+      setTitle(editing.title); setBody(editing.body); setDue(editing.due_date ?? isoIn(1)); setExpires(editing.expires_on ?? '');
     } else {
-      setKind(defaultKind ?? 'notice'); setTitle(''); setBody(''); setDue(isoIn(1));
+      setKind(defaultKind ?? 'notice'); setTitle(''); setBody(''); setDue(isoIn(1)); setExpires('');
     }
     setTouched(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -60,6 +61,7 @@ export function PostComposer({ visible, onDismiss, classes, subjects, allowSchoo
         body: {
           kind, title: title.trim(), body: body.trim(), class_id: classId || null,
           subject_id: kind === 'homework' && subjectId ? subjectId : null, due_date: kind === 'homework' ? due : null,
+          expires_on: expires || null,
         },
       });
       setTitle(''); setBody(''); setTouched(false);
@@ -92,6 +94,12 @@ export function PostComposer({ visible, onDismiss, classes, subjects, allowSchoo
               ? [{ label: new Date(editing.due_date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), value: editing.due_date }] : []),
             ...[1, 2, 3, 7].map((d) => ({ label: d === 1 ? 'Tomorrow' : d === 7 ? 'Next week' : `In ${d} days`, value: isoIn(d) }))]} />
       ) : <View style={{ height: space.md }} />}
+      <FilterChips label="Expires (auto-archives next day)" style={{ marginTop: space.sm }} value={expires} onChange={setExpires}
+        options={[
+          { label: 'No expiry', value: '' },
+          ...(editing?.expires_on && ![7, 14, 30].some((d) => isoIn(d) === editing.expires_on)
+            ? [{ label: new Date(editing.expires_on + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), value: editing.expires_on }] : []),
+          ...[7, 14, 30].map((d) => ({ label: d === 7 ? '1 week' : d === 14 ? '2 weeks' : '1 month', value: isoIn(d) }))]} />
       <Button mode="contained" icon="send" onPress={submit} loading={busy} contentStyle={{ paddingVertical: 6 }} style={{ marginTop: space.sm }}>
         {editing ? 'Save changes' : kind === 'homework' ? 'Post homework' : 'Publish notice'}
       </Button>

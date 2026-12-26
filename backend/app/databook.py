@@ -70,7 +70,7 @@ SPEC: dict[str, list[tuple[str, str]]] = {
     "Marks": [("exam", "Exam"), ("exam_date", "Exam date"), ("student", "Admission no."), ("subject", "Subject"),
               ("score", "Score"), ("entered_by", "Entered by")],
     "Notices": [("kind", "Type"), ("title", "Title"), ("body", "Text"), ("class", "Class"), ("subject", "Subject"),
-                ("due_date", "Due date"), ("author", "Posted by"), ("created_at", "Posted at"), ("active", "Active")],
+                ("due_date", "Due date"), ("expires_on", "Expires on"), ("author", "Posted by"), ("created_at", "Posted at"), ("active", "Active")],
     "Leaves": [("kind", "For"), ("person", "Person"), ("applied_by", "Applied by"), ("leave_type", "Leave type"),
                ("start", "From"), ("end", "To"), ("half_day", "Half day"), ("reason", "Reason"), ("status", "Status"),
                ("decided_by", "Decided by"), ("decided_at", "Decided at"), ("comment", "Comment"), ("created_at", "Applied at")],
@@ -472,7 +472,7 @@ def _history(w: Writer, db, sid, M, users, login, cname, sname):
     w.sheet("Marks", H("Marks"), ([exams[m.exam_id].name, exams[m.exam_id].date, login.get(m.student_id), sname.get(m.subject_id), m.score,
                                    login.get(m.entered_by)] for m in q(M.Mark, M.Mark.exam_id, M.Mark.student_id) if m.exam_id in exams))
     w.sheet("Notices", H("Notices"), ([p.kind, p.title, p.body, cname.get(p.class_id), sname.get(p.subject_id), p.due_date,
-                                       login.get(p.author_id), p.created_at, p.is_active] for p in q(M.Post, M.Post.created_at)))
+                                       p.expires_on, login.get(p.author_id), p.created_at, p.is_active] for p in q(M.Post, M.Post.created_at)))
     w.sheet("Leaves", H("Leaves"), ([lv.kind, login.get(lv.user_id), login.get(lv.applied_by), lv.leave_type, lv.start_date, lv.end_date,
                                      lv.half_day, lv.reason, lv.status, login.get(lv.decided_by), lv.decided_at, lv.comment, lv.created_at]
                                     for lv in q(M.LeaveRequest, M.LeaveRequest.created_at)))

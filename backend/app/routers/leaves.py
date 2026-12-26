@@ -1,4 +1,5 @@
 """Leave requests (F8 teacher leaves, F19 student leave by parent). Module: leaves."""
+import os
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,6 +11,7 @@ from ..auth import audit, require_module, school_user
 from ..db import get_db
 from ..deps import children, get_prefs, get_school, name_maps, resolve_student
 from ..models import LeaveRequest, Role, SchoolClass, User, utcnow
+from ..notifier import push_and_store
 from ..perms import RANK, level_of
 from ..util import school_days, today
 
@@ -163,6 +165,12 @@ def decide(lid: int, body: DecideIn, user: User = Depends(school_user), db: Sess
     lr.decided_by, lr.decided_at, lr.comment = user.id, utcnow(), body.comment.strip()
     audit(db, user, f"leave.{lr.status}", f"#{lr.id} {lr.kind} {lr.start_date}–{lr.end_date}")
     db.commit()
+    if os.getenv("LEAVE_NOTIFY", "on").lower() != "off" and lr.applied_by:
+        verb = lr.status  # approved | rejected
+        msg = f"Your leave request for {lr.start_date.isoformat()}–{lr.end_date.isoformat()} was {verb}."
+        push_and_store(db, user.school_id, [lr.applied_by], f"Leave {verb}",
+                       msg + (f" Note: {lr.comment}" if lr.comment else ""), kind="leave", data={"leave_id": lr.id})
+        db.commit()
     names, classes, _ = name_maps(db, user.school_id)
     return _out(db, lr, names, classes, get_school(db, user))
 

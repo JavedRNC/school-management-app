@@ -308,6 +308,15 @@ def test_notice_and_homework_posting(principal_page, school, seeded):
     confirm(page, "Remove")
     toast(page, "Removed")
     hw.wait_for(state="detached")
+    # TC-P-020.5 — A notice with an expiry date shows an "Expires" badge (auto-archives the day after)
+    tab(page, "Notices")
+    page.get_by_role("button", name="New notice").click()
+    form = dialog(page)
+    form.get_by_label("Title").fill(f"Fete flyer {TAG}")
+    form.get_by_label("Expires on", exact=False).fill((TODAY + dt.timedelta(days=3)).isoformat())
+    form.get_by_role("button", name="Post notice").click()
+    toast(page, "Notice posted")
+    page.locator("article", has_text=f"Fete flyer {TAG}").get_by_text("Expires").wait_for()
 
 
 @pytest.mark.tc("TC-P-021", "Calendar: holidays and events")

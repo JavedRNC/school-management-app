@@ -109,3 +109,70 @@ def test_notifications_inbox(c):
     # a parent never sees another parent's notifications
     other = login(c, "9876500001")
     assert all(it["id"] != item["id"] for it in c.get("/notifications", headers=other).json()["items"])
+
+
+def _range(offset, n=1):
+    """A future date range starting `offset` days out (any day; the fixture school is open every day)."""
+    from datetime import timedelta
+    start = today() + timedelta(days=offset)
+    return start.isoformat(), (start + timedelta(days=n - 1)).isoformat()
+
+
+@pytest.mark.tc("TC-B-180", "Posting a notice notifies the class audience; POST_NOTIFY=off disables it")
+@pytest.mark.regression
+def test_post_notifies_audience(c, monkeypatch):
+    p = login(c, "principal")
+    par = login(c, "9876500001")
+    kid = c.get("/me/children", headers=par).json()[0]
+    cid = kid["class_id"]
+
+    assert c.post("/posts", json={"kind": "notice", "title": "TC180 class notice", "class_id": cid}, headers=p).status_code == 200
+    box = c.get("/notifications", headers=par).json()
+    assert any(it["kind"] == "notice" and "TC180 class notice" in it["body"] for it in box["items"]), "parent of the class should be notified"
+
+    # with POST_NOTIFY off, no new notification is produced
+    monkeypatch.setenv("POST_NOTIFY", "off")
+    before = c.get("/notifications", headers=par).json()["unread"]
+    assert c.post("/posts", json={"kind": "notice", "title": "TC180 silent", "class_id": cid}, headers=p).status_code == 200
+    assert c.get("/notifications", headers=par).json()["unread"] == before
+
+
+@pytest.mark.tc("TC-B-181", "Rolling out a fee notifies parents; FEE_NOTIFY=off disables it")
+@pytest.mark.regression
+def test_fee_rollout_notifies_parents(c, monkeypatch):
+    p = login(c, "principal")
+    par = login(c, "9876500002")
+
+    r = c.post("/fees/batches", json={"title": "TC181 Trip fee", "amount": 100, "target": "school"}, headers=p)
+    assert r.status_code == 200, r.text
+    box = c.get("/notifications", headers=par).json()
+    assert any(it["kind"] == "fee" and "TC181 Trip fee" in it["body"] for it in box["items"]), "parent should get a fee notification"
+
+    monkeypatch.setenv("FEE_NOTIFY", "off")
+    before = c.get("/notifications", headers=par).json()["unread"]
+    assert c.post("/fees/batches", json={"title": "TC181 silent fee", "amount": 100, "target": "school"}, headers=p).status_code == 200
+    assert c.get("/notifications", headers=par).json()["unread"] == before
+
+
+@pytest.mark.tc("TC-B-182", "Approving/rejecting a leave notifies the applicant; LEAVE_NOTIFY=off disables it")
+@pytest.mark.regression
+def test_leave_decision_notifies_applicant(c, monkeypatch):
+    p = login(c, "principal")
+    t = login(c, "T003")
+    s, e = _range(5, 2)
+
+    ap = c.post("/leaves", json={"leave_type": "casual", "start_date": s, "end_date": e, "reason": "TC182"}, headers=t)
+    assert ap.status_code == 200, ap.text
+    lid = ap.json()["id"]
+    assert c.post(f"/leaves/{lid}/decide", json={"approve": True, "comment": ""}, headers=p).status_code == 200
+    box = c.get("/notifications", headers=t).json()
+    assert any(it["kind"] == "leave" and "approved" in it["body"].lower() for it in box["items"]), "applicant should be told the decision"
+
+    # LEAVE_NOTIFY off: a second (non-overlapping) request's decision produces no notification
+    monkeypatch.setenv("LEAVE_NOTIFY", "off")
+    s2, e2 = _range(20, 1)
+    ap2 = c.post("/leaves", json={"leave_type": "sick", "start_date": s2, "end_date": e2, "reason": "TC182b"}, headers=t)
+    lid2 = ap2.json()["id"]
+    before = c.get("/notifications", headers=t).json()["unread"]
+    assert c.post(f"/leaves/{lid2}/decide", json={"approve": False, "comment": "no"}, headers=p).status_code == 200
+    assert c.get("/notifications", headers=t).json()["unread"] == before
