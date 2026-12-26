@@ -26,7 +26,8 @@
 |---|---|---|---|
 | 2.1 | **Containerize the app (Dockerfile)** | 📝 | Cheap + reversible; runs same on Render, makes AWS move trivial. The portability hedge |
 | 2.2 | Move to a closer region | 📝 | Render+Neon → **Singapore** (closest they offer; no India region). AWS → **Mumbai** (only India-local option) |
-| 2.3 | Upgrade off free tier (no cold starts) when onboarding real schools | 📝 | Render Standard + Neon Launch/Scale; or AWS lean |
+| 2.3 | Upgrade off free tier (no cold starts) when onboarding real schools | 📝 | **Render Standard ($25, 1 CPU) + Neon Launch (~$19) ≈ $44/mo runs 10 schools × 800 with 2 yr data.** Scale to Pro ($85, 2 CPU) or 2× Standard only if morning-rush 503s appear. Dev/test stay free. |
+| 2.3b | Keep-warm pinger (cron-job.org / Worker) | ✅ exists | Prevents free-tier sleep (cold starts), **but not a CPU substitute** — free = 0.1 CPU, the rush collapses (proven in stress test). On a paid always-on instance it's only needed as the daily backup/retention job trigger. |
 | 2.4 | **Image storage for schools** (student/teacher/staff photos, ID cards, gallery) | 📝 | **Use Cloudflare R2** (free egress, already in use) + client-side compression + per-plan quota |
 | 2.5 | CDN (Cloudflare, free) in front of portal + website | 📝 | Static assets fast globally |
 | 2.6 | Connection pooling confirmed (Neon built-in; AWS → RDS Proxy/PgBouncer) | 📝 | Needed as concurrency grows |
@@ -34,6 +35,8 @@
 | 2.8 | *(Future)* AWS migration: VPC-light, ECS Fargate/EC2 + RDS (Mumbai) + R2 + CloudFront | 🔎 | Only when India-latency needed or at real scale; data side is low-risk (Postgres→Postgres, stateless app). Write `docs/aws-migration.md` runbook first |
 
 **Infra decisions recorded (26 Dec):** target ~10 schools × 800 students (~16k accounts) — not "big data"; the app already serves this on a 2-core box. Biggest "feels-soft" levers = region/latency + no cold starts + CDN, not vendor. Render+Neon cheaper now; AWS cheaper at large scale (reserved + Graviton) but more ops. India-region only on AWS (Mumbai) — Render/Neon top out at Singapore. Images → R2. At ₹20/student/mo, infra is <10% of revenue at every scale, so optimize for latency + ops bandwidth, not squeezing infra cost.
+
+**Capacity (26 Dec):** the real limit is **bcrypt login CPU at the morning rush**, not data volume. Storage for 10 schools × 2 yr ≈ ~2–3 GB (trivial; retention keeps notifications/audit bounded). Per-tier: Free+keep-warm ≈ 1–2 light schools only; Starter (0.5 CPU) ≈ 3–5; **Standard (1 CPU) + Neon Launch ≈ 5–15 schools — 10×800 fits comfortably for normal staggered use**; Pro (2 CPU)/2× Standard ≈ 10 with headroom → 20–30. Token caching (rare re-logins) + the admission gate (graceful 503, never crashes) + staggered school start times raise real capacity well above the synchronized-spike number.
 
 ## M3 · Features (from `features.md` backlog)
 
