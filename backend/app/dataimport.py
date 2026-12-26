@@ -21,7 +21,7 @@ from .databook import (DAY_NAMES, FEE_KEYS, HISTORY_SHEETS, PAYROLL_KEYS, PAYROL
                        SLIP_LINE_TYPES, SPEC, unsafe, vault_open)
 from .deps import get_prefs
 from .people import (Ctx, Issue, PeoplePlan, apply_plan, as_bool, as_date, as_int, as_text, check_student_limit,
-                     norm_mobile, plan_rows)
+                     norm_mobile, plan_rows, text_issue)
 from .models import Role, utcnow
 
 MAX_ROWS = 400_000
@@ -698,8 +698,8 @@ class Importer:
         seen = {}
         for n, r in self.book.rows("Classes"):
             name = as_text(r.get("name"), 40)
-            if not name:
-                self.err("Classes", n, "name", "is required")
+            if msg := text_issue(r.get("name"), 40, "Class name", required=True):
+                self.err("Classes", n, "name", msg)
                 continue
             k = name.lower()
             if k in seen:
@@ -732,8 +732,8 @@ class Importer:
         seen = {}
         for n, r in self.book.rows("Subjects"):
             name = as_text(r.get("name"), 60)
-            if not name:
-                self.err("Subjects", n, "name", "is required")
+            if msg := text_issue(r.get("name"), 60, "Subject name", required=True):
+                self.err("Subjects", n, "name", msg)
                 continue
             if name.lower() in seen:
                 self.err("Subjects", n, "name", f"“{name}” is repeated (also row {seen[name.lower()]})")
@@ -946,8 +946,8 @@ class Importer:
         have = {(h.name.lower(), h.start_date): h for h in self.db.scalars(select(M.Holiday).where(M.Holiday.school_id == self.sid))}
         for n, r in self.book.rows("Holidays"):
             name = as_text(r.get("name"), 120)
-            if not name:
-                self.err("Holidays", n, "name", "is required")
+            if msg := text_issue(r.get("name"), 120, "Holiday name", required=True):
+                self.err("Holidays", n, "name", msg)
                 continue
             kind = as_text(r.get("kind"), 20).lower() or "other"
             if kind not in HOLIDAY_KINDS:
@@ -1247,11 +1247,14 @@ class Importer:
         exams = {(e.name.lower(), e.date): e for e in db.scalars(select(M.Exam).where(M.Exam.school_id == sid))}
         for n, r in self.book.rows("Exams"):
             name = as_text(r.get("name"), 80)
+            if msg := text_issue(r.get("name"), 80, "Exam name", required=True):
+                self.err("Exams", n, "name", msg)
+                continue
             d, ok = self.guard("Exams", n, "date", as_date, r.get("date"))
             mx, ok2 = self.guard("Exams", n, "max_marks", as_float, r.get("max_marks"), 1, 10_000)
             act, ok3 = self.guard("Exams", n, "active", as_bool, r.get("active"), True)
-            if not name or not d:
-                self.err("Exams", n, "name" if not name else "date", "is required")
+            if not d:
+                self.err("Exams", n, "date", "is required")
                 continue
             if not (ok and ok2 and ok3):
                 continue
@@ -1321,8 +1324,8 @@ class Importer:
             if kind not in ("notice", "homework"):
                 self.err(S, n, "kind", "use notice or homework")
                 continue
-            if not title:
-                self.err(S, n, "title", "is required")
+            if msg := text_issue(r.get("title"), 200, "Title", required=True):
+                self.err(S, n, "title", msg)
                 continue
             at, ok = self._dt(S, n, "created_at", r.get("created_at"))
             due, ok2 = self.guard(S, n, "due_date", as_date, r.get("due_date"))

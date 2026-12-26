@@ -451,3 +451,51 @@ def test_replace_password_is_throttled(c):
         u = db.scalar(select(User).where(User.login_id == "principal", User.school_id == db.scalar(select(User.school_id).where(User.login_id == "S001"))))
         u.locked_until = None
         db.commit()
+
+
+@pytest.mark.tc("TC-B-183", "Import: over-length values error instead of being silently truncated")
+@pytest.mark.regression
+def test_import_length_validation(c):
+    h = login(c, "principal", "DEMO02")
+    wb = book(c.get("/data/template", headers=h).content)
+    wb["Classes"].append(["C" * 41, "", None, "Yes"])                         # class name > 40
+    wb["Subjects"].append(["S" * 61, "Yes"])                                  # subject > 60
+    wb["Staff"].append(["ELEN", "N" * 121, "Teacher", "", "", "A" * 501, "", "", "", "Yes"])  # name>120, address>500
+    r = upload(c, h, to_bytes(wb), confirm=True).json()
+    assert not r["ok"] and not r["saved"]
+    msgs = " ".join(e["message"].lower() for e in r["errors"])
+    for frag in ("class name is too long", "subject name is too long", "name is too long", "address is too long"):
+        assert frag in msgs, frag
+    assert "ELEN" not in {u["login_id"] for u in c.get("/users?role=teacher", headers=h).json()}
+
+
+@pytest.mark.tc("TC-B-184", "Import: control/invisible characters rejected, Indian-language names accepted")
+@pytest.mark.regression
+def test_import_charset(c):
+    h = login(c, "principal", "DEMO02")
+    bad = book(c.get("/data/template", headers=h).content)
+    bad["Staff"].append(["EZW", "Bad\u200bName", "Teacher", "", "", "", "", "", "", "Yes"])   # zero-width space
+    r = upload(c, h, to_bytes(bad), confirm=True).json()
+    assert not r["ok"] and any("invalid characters" in e["message"].lower() for e in r["errors"])
+    # a Hindi (Devanagari) name is allowed and imports fine
+    ok = book(c.get("/data/template", headers=h).content)
+    ok["Staff"].append(["EHINDI", "रवि शर्मा", "Teacher", "9876509999", "", "", "", "", "", "Yes"])
+    r2 = upload(c, h, to_bytes(ok), confirm=True).json()
+    assert r2["ok"] and r2["saved"], r2.get("errors")
+    assert "EHINDI" in {u["login_id"] for u in c.get("/users?role=teacher", headers=h).json()}
+
+
+@pytest.mark.tc("TC-B-185", "Import: missing required fields and bad allowed-values/formats are all reported")
+@pytest.mark.regression
+def test_import_required_and_enums(c):
+    h = login(c, "principal", "DEMO02")
+    wb = book(c.get("/data/template", headers=h).content)
+    wb["Staff"].append(["", "No Code", "Teacher", "", "", "", "", "", "", "Yes"])              # login required
+    wb["Staff"].append(["EREQ1", "", "Teacher", "", "", "", "", "", "", "Yes"])               # name required
+    wb["Staff"].append(["EREQ2", "Bad Role", "Wizard", "", "", "", "", "", "", "Yes"])        # role not allowed
+    wb["Staff"].append(["EREQ3", "Bad Fields", "Teacher", "123", "notanemail", "", "", "XY", "", "Yes"])  # phone/email/blood
+    r = upload(c, h, to_bytes(wb), confirm=True).json()
+    assert not r["ok"] and not r["saved"]
+    fields = {(e["sheet"], e["field"]) for e in r["errors"]}
+    for f in ("Employee code", "Name", "Role", "Phone", "Email", "Blood group"):
+        assert ("Staff", f) in fields, f

@@ -20,6 +20,23 @@ MOBILE = re.compile(r"^[6-9]\d{9}$")
 LOGIN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/\-]{0,59}$")   # new logins (Add many / template)
 ANY_LOGIN = re.compile(r"^\S(.{0,58}\S)?$")                 # restores: whatever the app allowed
 BLOOD = {"", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"}
+# Invisible/control characters are never valid in names or free text (they hide data and break display). Letters of
+# any language (Hindi/Devanagari etc.) are allowed — only these ranges are rejected.
+CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
+
+
+def text_issue(value, limit: int, label: str, *, required: bool = False) -> str | None:
+    """Validation message for a free-text/name field, or None if it is fine. Enforces: required (not blank), maximum
+    length (matches the database column so nothing is silently truncated), and no control/invisible characters.
+    Any language's letters are accepted — only control and zero-width characters are rejected."""
+    s = str(value or "").strip()
+    if required and not s:
+        return f"{label} is required"
+    if len(s) > limit:
+        return f"{label} is too long (max {limit} characters)"
+    if CONTROL_CHARS.search(s):
+        return f"{label} has invalid characters (control or invisible characters aren't allowed)"
+    return None
 ROLE_WORDS = {"teacher": Role.teacher, "vice principal": Role.vice_principal, "vice_principal": Role.vice_principal,
               "vp": Role.vice_principal, "coordinator": Role.coordinator, "student": Role.student, "parent": Role.parent,
               "principal": Role.principal}
@@ -162,12 +179,10 @@ def plan_rows(ctx: Ctx, plan: PeoplePlan, role: Role, rows: list[dict], sheet: s
                 continue
         name = as_text(rr.get("name"), 120)
         login = as_login(rr.get("login_id"))
-        if len(as_text(rr.get("name"), 1000)) > 120:
-            plan.err(n, "name", "is longer than 120 characters", sheet)
+        if msg := text_issue(rr.get("name"), 120, "Name", required=True):
+            plan.err(n, "name", msg, sheet)
         if row_role == Role.parent:
             login = norm_mobile(login or rr.get("phone"))
-        if not name:
-            plan.err(n, "name", "is required", sheet)
         label = {Role.student: "Admission no.", Role.parent: "Mobile", Role.teacher: "Employee code"}.get(row_role, "Login ID")
         if not login:
             plan.err(n, "login_id", f"{label} is required", sheet)
@@ -194,9 +209,13 @@ def plan_rows(ctx: Ctx, plan: PeoplePlan, role: Role, rows: list[dict], sheet: s
             data["phone"] = data["phone"][:20]
         except ValueError as e:
             plan.err(n, "phone", str(e), sheet)
+        if msg := text_issue(rr.get("email"), 200, "Email"):
+            plan.err(n, "email", msg, sheet)
         data["email"] = as_text(rr.get("email"), 200)
         if strict and data["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", data["email"]):
             plan.err(n, "email", "doesn't look like an email address", sheet)
+        if msg := text_issue(rr.get("address"), 500, "Address"):
+            plan.err(n, "address", msg, sheet)
         data["address"] = as_text(rr.get("address"), 500)
         try:
             data["dob"] = as_date(rr.get("dob"))
@@ -235,6 +254,9 @@ def plan_rows(ctx: Ctx, plan: PeoplePlan, role: Role, rows: list[dict], sheet: s
                     if ex and ex.role != Role.parent:
                         plan.err(n, "parent_mobile", f"{pmob} is already the login of a {ex.role.value.replace('_', ' ')}", sheet)
                     else:
+                        for fld, lim, lbl in (("parent_name", 120, "Parent name"), ("relation", 20, "Relation")):
+                            if (m := text_issue(rr.get(fld), lim, lbl)):
+                                plan.err(n, fld, m, sheet)
                         _plan_parent(ctx, plan, pmob, as_text(rr.get("parent_name"), 120) or f"Parent of {name}", n, sheet)
                         plan.links.append((pmob, login, as_text(rr.get("relation"), 20) or "Parent"))
         if row_role in (Role.vice_principal, Role.coordinator) and me.role not in (Role.principal, Role.admin):

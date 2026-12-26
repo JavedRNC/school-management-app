@@ -36,6 +36,14 @@
 ## 🔧 How we work (rules — follow these)
 
 - **NEVER implement or push code until Javed explicitly says "implement" / "proceed" / "deploy".** Diagnose, discuss, plan first, then wait. (He has repeated this; it's his standing preference.)
+- **Standard delivery pipeline (general rule, once Javed says go — follow this for every feature/change):**
+  1. **Develop** the code.
+  2. **Security + code review** → fix → re-review, repeating until no findings remain.
+  3. **Add/modify/remove tests** — backend pytest **and** Playwright (UI + API). **Playwright must cover the feature's behaviour, incl. all validations/edge cases.**
+  4. **Run all tests locally** (gated backend suite + mobile tsc + portal tsc) → fix anything red.
+  5. **Deploy to QA** (`dev` → `test`).
+  6. On QA: **run all tests** (checks: api/app/portal + qa-e2e against live QA) and do a **code/security review of the deployed state**; fix any issue back on `dev` and re-promote.
+  7. **Notify Javed** with the outcome. (Prod/`main` only on his explicit go.)
 - **Branch flow:** `dev` (Claude commits here) → `test` (QA; fast-forward `git push origin dev:test`) → `main` (PROD; only on Javed's explicit go). **Never push features straight to main.**
 - **Docs don't trigger CI** (checks.yml paths are backend/portal/mobile only) — safe to commit docs to dev.
 - **features.md** = backlog; add requests + suggestions, build only on "implement".

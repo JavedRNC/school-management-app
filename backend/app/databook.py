@@ -326,6 +326,22 @@ def readme_rows(kind: str, school_name: str, payroll: bool = False) -> list[list
             ["5. New people get temporary passwords, shown once after the import (download and share them)."], [""],
             ["Sheet", "What goes in it"]]
     rows += [[k, v] for k, v in HELP.items()]
+    rows += [[""], ["Rules checked before anything is saved",
+                    "If any row breaks a rule, NOTHING is imported — you first get the full list of problems with the row number, so you can fix them in this file and try again."],
+             ["Required fields",
+              "Every person needs a Name and a login (Students: Admission no.; Staff: Employee code; Parents: Mobile). Students also need a Class. Classes, Subjects, Exams and Holidays need a name; Notices/Homework need a Title."],
+             ["Text & names",
+              "Any language is allowed (e.g. Hindi names) — but control or invisible characters are not. Maximum lengths: Name 120, Address 500, Email 200, Class name 40, Subject 60, Exam 80, Notice/Homework title 200, Blood group 5."],
+             ["Login IDs",
+              "Employee code / Admission no.: letters, numbers and . _ / - only (max 60). A parent's login is their mobile number."],
+             ["Mobile / phone", "10 digits starting 6–9 (e.g. 9876500000). A +91 prefix or a leading 0 is removed automatically."],
+             ["Email", "Optional, but if given must look like name@example.com."],
+             ["Dates", "Write 2026-06-30 or 30/06/2026. Date of birth must be a real date in the past."],
+             ["Yes / No columns", "Write Yes or No (Active, Present, Bill every month automatically, …)."],
+             ["Allowed values",
+              "Role: Teacher, Vice Principal or Coordinator. Blood group: A+, A-, B+, B-, AB+, AB-, O+ or O-. Attendance Present: Yes or No. Payment mode: cash, upi, cheque, bank or online. Payment status: confirmed, pending, rejected or cancelled."],
+             ["Roll no.", "A whole number from 1 to 9999."],
+             ["Students per school", "Up to your plan's limit; the import stops with a clear message if the file would take you over it."]]
     if kind == "backup":
         rows += [[""], ["This file is a full backup and contains personal data. Store it safely (DPDP Act 2023)."],
                  ["Restore it as-is to keep everyone's passwords and permissions. If the file is edited, it's still imported,"],

@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 291 |
-| — API | 181 |
-| — Portal | 74 |
+| Automated test cases | 295 |
+| — API | 184 |
+| — Portal | 75 |
 | — Android app | 36 |
 | Automated sub-cases inside them | 371 |
 | Smoke | 36 |
 | Sanity | 121 |
-| Regression | 291 |
+| Regression | 295 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **669** |
+| **Total cases in this list** | **673** |
 
 ## API (backend, pytest)
 
@@ -251,6 +251,9 @@ suites on every push to `dev`.
 | **TC-B-180** | **Posting a notice notifies the class audience; POST_NOTIFY=off disables it** | Regression | Automated | `backend/tests/test_notifications.py::test_post_notifies_audience` |
 | **TC-B-181** | **Rolling out a fee notifies parents; FEE_NOTIFY=off disables it** | Regression | Automated | `backend/tests/test_notifications.py::test_fee_rollout_notifies_parents` |
 | **TC-B-182** | **Approving/rejecting a leave notifies the applicant; LEAVE_NOTIFY=off disables it** | Regression | Automated | `backend/tests/test_notifications.py::test_leave_decision_notifies_applicant` |
+| **TC-B-183** | **Import: over-length values error instead of being silently truncated** | Regression | Automated | `backend/tests/test_data.py::test_import_length_validation` |
+| **TC-B-184** | **Import: control/invisible characters rejected, Indian-language names accepted** | Regression | Automated | `backend/tests/test_data.py::test_import_charset` |
+| **TC-B-185** | **Import: missing required fields and bad allowed-values/formats are all reported** | Regression | Automated | `backend/tests/test_data.py::test_import_required_and_enums` |
 
 ## Portal (web, Admin + Principal — Playwright)
 
@@ -350,6 +353,7 @@ suites on every push to `dev`.
 | TC-P-021.3 | ↳ Edit to a vacation closes the school | Sanity, Regression | Automated (in TC-P-021) | ″ |
 | TC-P-021.4 | ↳ Remove the entry | Sanity, Regression | Automated (in TC-P-021) | ″ |
 | TC-P-021.5 | ↳ National holidays are added once only | Sanity, Regression | Automated (in TC-P-021) | ″ |
+| **TC-P-022** | **Import preview lists every validation error (length, characters, required, allowed values) and saves nothing** | Regression | Automated | `portal/e2e/test_35_import_validation.py::test_import_validation_errors_are_shown` |
 | **TC-P-022** | **Fee setup is checked and saved** | Sanity, Regression | Automated | `portal/e2e/test_40_fees.py::test_fee_setup_validates_and_saves` |
 | TC-P-022.1 | ↳ A wrong UPI ID is refused | Sanity, Regression | Automated (in TC-P-022) | ″ |
 | TC-P-022.2 | ↳ Monthly fee, due day, receipt prefix and a class-specific fee are saved | Sanity, Regression | Automated (in TC-P-022) | ″ |
