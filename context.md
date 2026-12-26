@@ -131,6 +131,8 @@ See **`features.md`** for the full backlog (F1–F53 mostly ✅). **Not yet buil
 
 ## 📜 Condensed changelog (newest first)
 
+- **26 Dec — Import marked-up file + full per-row validation (on QA):** download a copy of your workbook with a red first column listing each row's problems; re-upload with or without it (ignored on import). Every bad column in a row is now reported at once. 50k-issue cap keeps a 20k-row all-bad file within 512 MB; structural empty/no-sheets/unknown-column handling. Tests TC-B-186/187/188/189 + portal TC-P-023; gated 206; checks + qa-e2e green.
+
 - **26 Dec — Excel import validation hardening (on QA):** up-front length (DB-aligned, error not truncate) + charset (allow Indian-language names, block control/invisible chars) + fuller required/enum checks; enriched Read me rules sheet; Merge/Replace + all-or-nothing intact. Tests TC-B-183/184/185 + portal TC-P-022. Gated suite 202; checks + qa-e2e green. **General rule added to How-we-work:** the standard develop→review→test→QA→QA-review→notify pipeline.
 
 - **26 Dec — post expiry/auto-archive + notifications expansion (on QA, not prod):** notices/homework gain optional `expires_on`, auto-archived (reversible) the day after via the daily ops trigger + manual run (schema v15, additive; backup carries it; portal + app composers get an expiry field). Reused the F47 notifier to alert on: notice/homework posted (class/school audience), fee rollout + monthly generate (parents), leave approve/reject (applicant) — each env-gated (POST_/FEE_/LEAVE_NOTIFY). No new endpoints. Tests TC-B-178/180/181/182 + portal TC-P-020.5. Full gated suite 199 + qa-e2e green on QA (`0a998dd`). `checks.yml` gained workflow_dispatch.
