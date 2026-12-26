@@ -128,7 +128,7 @@ class Issue:
     sheet: str = ""
 
     def out(self) -> dict:
-        return {"sheet": self.sheet, "row": self.row, "field": self.field, "message": self.message}
+        return {"sheet": self.sheet, "row": self.row, "field": self.field, "column": self.field, "message": self.message}
 
 
 @dataclass
@@ -172,78 +172,66 @@ def plan_rows(ctx: Ctx, plan: PeoplePlan, role: Role, rows: list[dict], sheet: s
         n = start_row + i
         rr = dict(r)
         row_role = role
+        role_bad = False
         if role in STAFF_ROLES and rr.get("role"):
             row_role = ROLE_WORDS.get(as_text(rr["role"]).lower())
             if row_role not in STAFF_ROLES:
                 plan.err(n, "role", "must be Teacher, Vice Principal or Coordinator", sheet)
-                continue
+                row_role, role_bad = role, True    # keep checking every other column; just don't create/update this row
+
+        # ----- column checks that don't depend on the login: reported even when the row can't be saved, so the
+        #       user sees everything wrong in one pass instead of one problem per re-upload -----
         name = as_text(rr.get("name"), 120)
-        login = as_login(rr.get("login_id"))
         if msg := text_issue(rr.get("name"), 120, "Name", required=True):
             plan.err(n, "name", msg, sheet)
-        if row_role == Role.parent:
-            login = norm_mobile(login or rr.get("phone"))
-        label = {Role.student: "Admission no.", Role.parent: "Mobile", Role.teacher: "Employee code"}.get(row_role, "Login ID")
-        if not login:
-            plan.err(n, "login_id", f"{label} is required", sheet)
-            continue
-        if strict and row_role == Role.parent and not MOBILE.match(login):
-            plan.err(n, "login_id", "must be a 10-digit Indian mobile number", sheet)
-            continue
-        if not (LOGIN if strict else ANY_LOGIN).match(login):
-            plan.err(n, "login_id", f"{label} can use letters, numbers and . _ / - only", sheet)
-            continue
-        key = login.lower()
-        grp = "user"
-        if (grp, key) in plan.seen:
-            plan.err(n, "login_id", f"“{login}” is repeated (also on row {plan.seen[(grp, key)]})", sheet)
-            continue
-        plan.seen[(grp, key)] = n
-        data: dict = {"name": name, "login_id": login, "role": row_role}
+        phone = ""
         try:
-            data["phone"] = norm_mobile(rr.get("phone")) if rr.get("phone") not in (None, "") else ""
-            if row_role == Role.parent and not data["phone"]:
-                data["phone"] = login[:20]
-            if strict and data["phone"] and not re.fullmatch(r"\d{10}", data["phone"]):
+            phone = norm_mobile(rr.get("phone")) if rr.get("phone") not in (None, "") else ""
+            if strict and phone and not re.fullmatch(r"\d{10}", phone):
                 raise ValueError("phone must be a 10-digit mobile number")
-            data["phone"] = data["phone"][:20]
+            phone = phone[:20]
         except ValueError as e:
             plan.err(n, "phone", str(e), sheet)
+            phone = ""
         if msg := text_issue(rr.get("email"), 200, "Email"):
             plan.err(n, "email", msg, sheet)
-        data["email"] = as_text(rr.get("email"), 200)
-        if strict and data["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", data["email"]):
+        email = as_text(rr.get("email"), 200)
+        if strict and email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
             plan.err(n, "email", "doesn't look like an email address", sheet)
         if msg := text_issue(rr.get("address"), 500, "Address"):
             plan.err(n, "address", msg, sheet)
-        data["address"] = as_text(rr.get("address"), 500)
+        address = as_text(rr.get("address"), 500)
+        dob = None
         try:
-            data["dob"] = as_date(rr.get("dob"))
-            if strict and data["dob"] and not date(1930, 1, 1) <= data["dob"] <= date.today():
+            dob = as_date(rr.get("dob"))
+            if strict and dob and not date(1930, 1, 1) <= dob <= date.today():
                 raise ValueError("date of birth looks wrong")
         except ValueError as e:
             plan.err(n, "dob", str(e), sheet)
+            dob = None
         bg = as_text(rr.get("blood_group"), 5).upper().replace(" ", "")
         if strict and bg not in BLOOD:
             plan.err(n, "blood_group", "use A+, A-, B+, B-, AB+, AB-, O+ or O-", sheet)
-        data["blood_group"] = bg
+        active = True
         try:
-            data["active"] = as_bool(rr.get("active"), True)
+            active = as_bool(rr.get("active"), True)
         except ValueError as e:
             plan.err(n, "active", str(e), sheet)
+            active = True
+        cname, roll_no, parent_mob = None, None, None
         if row_role == Role.student:
             cname = as_text(rr.get("class"), 40)
             if not cname:
                 plan.err(n, "class", "is required for students", sheet)
             elif not ctx.class_ok(cname):
                 plan.err(n, "class", f"“{cname}” doesn't exist — add it on the Classes sheet or in the app first", sheet)
-            data["class"] = cname
             try:
-                data["roll_no"] = as_int(rr.get("roll_no"))
-                if data["roll_no"] is not None and not (0 < data["roll_no"] < 10000 if strict else 0 <= data["roll_no"] < 2**31):
+                roll_no = as_int(rr.get("roll_no"))
+                if roll_no is not None and not (0 < roll_no < 10000 if strict else 0 <= roll_no < 2**31):
                     raise ValueError("roll no. looks wrong")
             except ValueError as e:
                 plan.err(n, "roll_no", str(e), sheet)
+                roll_no = None
             pm = rr.get("parent_mobile")
             if pm not in (None, ""):
                 pmob = norm_mobile(pm)
@@ -257,10 +245,42 @@ def plan_rows(ctx: Ctx, plan: PeoplePlan, role: Role, rows: list[dict], sheet: s
                         for fld, lim, lbl in (("parent_name", 120, "Parent name"), ("relation", 20, "Relation")):
                             if (m := text_issue(rr.get(fld), lim, lbl)):
                                 plan.err(n, fld, m, sheet)
-                        _plan_parent(ctx, plan, pmob, as_text(rr.get("parent_name"), 120) or f"Parent of {name}", n, sheet)
-                        plan.links.append((pmob, login, as_text(rr.get("relation"), 20) or "Parent"))
+                        parent_mob = pmob
         if row_role in (Role.vice_principal, Role.coordinator) and me.role not in (Role.principal, Role.admin):
             plan.err(n, "role", "only the principal can add Vice Principals and Coordinators", sheet)
+
+        # ----- identity: resolve the login and decide whether the row can be saved at all -----
+        login = as_login(rr.get("login_id"))
+        if row_role == Role.parent:
+            login = norm_mobile(login or rr.get("phone"))
+        label = {Role.student: "Admission no.", Role.parent: "Mobile", Role.teacher: "Employee code"}.get(row_role, "Login ID")
+        blocked = role_bad
+        if not login:
+            plan.err(n, "login_id", f"{label} is required", sheet)
+            blocked = True
+        elif strict and row_role == Role.parent and not MOBILE.match(login):
+            plan.err(n, "login_id", "must be a 10-digit Indian mobile number", sheet)
+            blocked = True
+        elif not (LOGIN if strict else ANY_LOGIN).match(login):
+            plan.err(n, "login_id", f"{label} can use letters, numbers and . _ / - only", sheet)
+            blocked = True
+        elif ("user", login.lower()) in plan.seen:
+            plan.err(n, "login_id", f"“{login}” is repeated (also on row {plan.seen[('user', login.lower())]})", sheet)
+            blocked = True
+        if blocked:
+            continue
+        key = login.lower()
+        plan.seen[("user", key)] = n
+        if row_role == Role.parent and not phone:
+            phone = login[:20]
+        data: dict = {"name": name, "login_id": login, "role": row_role, "phone": phone, "email": email,
+                      "address": address, "dob": dob, "blood_group": bg, "active": active}
+        if row_role == Role.student:
+            data["class"] = cname
+            data["roll_no"] = roll_no
+            if parent_mob:
+                _plan_parent(ctx, plan, parent_mob, as_text(rr.get("parent_name"), 120) or f"Parent of {name}", n, sheet)
+                plan.links.append((parent_mob, login, as_text(rr.get("relation"), 20) or "Parent"))
         existing = ctx.users.get(key)
         if existing:
             if not allow_update:

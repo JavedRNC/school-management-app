@@ -26,6 +26,7 @@ from .models import Role, utcnow
 
 MAX_ROWS = 400_000
 MAX_PEOPLE = 20_000
+MAX_ISSUES = 50_000                # cap problems kept in memory, so a wholly-broken file can't exhaust the 512 MB server
 ROLE_VALUES = {"teacher", "vice_principal", "coordinator", "student", "parent"}
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 DAYS = {d.lower(): i for i, d in enumerate(DAY_NAMES)}
@@ -36,6 +37,18 @@ AUDIENCE = ("principal", "vice_principal", "coordinator", "teacher", "student", 
 
 def _norm(h) -> str:
     return re.sub(r"[^a-z0-9₹]", "", str(h or "").lower())
+
+
+# The marked-up workbook we hand back on errors carries this as an extra FIRST column on each sheet that has problems.
+# The reader strips it again (by this exact header, or any header starting with ⚠) so a user can re-upload the same
+# file — column kept or removed — and the import ignores it either way.
+MARK_HEADER = "⚠ Fix these, then re-upload — this column is ignored on import"
+_MARK_NORM = _norm(MARK_HEADER)
+
+
+def _is_mark(h) -> bool:
+    s = str(h or "").strip()
+    return s.startswith("⚠") or _norm(s) == _MARK_NORM
 
 
 # ================================================================ reading
@@ -293,6 +306,7 @@ class Book:
             raise HTTPException(400, "That file isn't an Excel (.xlsx) workbook. Download the template from the app and fill it in.") from None
         self.sheets: dict[str, list[tuple[int, dict]]] = {}
         self.missing_cols: list[str] = []
+        self.unknown_cols: list[str] = []
         self.meta: dict[str, str] = {}
         self.vault: list[str] = []
         self.signer = Signer()
@@ -310,6 +324,10 @@ class Book:
                     continue
                 rows = _rows(ws, budget)
                 _, head = next(rows)
+                head = list(head)
+                if head and _is_mark(head[0]):          # a marked-up file being re-uploaded: drop our column, header and data
+                    head = head[1:]
+                    rows = ((n, r[1:]) for n, r in rows)
                 width = len(head)
                 self.signer.sheet(ws.title, width)
                 self.signer.row(head, width)
@@ -330,6 +348,9 @@ class Book:
                     by_head[_norm(h)] = k
                     by_head[_norm(k)] = k
                 cols = [by_head.get(_norm(h)) for h in head]
+                unknown = [str(h).strip() for h, c in zip(head, cols) if c is None and str(h or "").strip()]
+                if unknown:
+                    self.unknown_cols.append(f"{key} sheet: extra column(s) ignored — " + ", ".join(f'“{u}”' for u in unknown[:6]))
                 out = []
                 for n, r in rows:
                     self.signer.row(r, width)
@@ -434,6 +455,7 @@ class Importer:
         self.verified = book.verified_for(school.code)
         self.vault_ok = False
         self.issues: list[Issue] = []
+        self.truncated = False
         self.warnings: list[str] = []
         self.counts: dict[str, dict[str, int]] = {}
         self.credentials: list[dict] = []
@@ -443,6 +465,9 @@ class Importer:
 
     # ---- bookkeeping
     def err(self, sheet: str, row: int, fld: str, msg: str):
+        if len(self.issues) >= MAX_ISSUES:
+            self.truncated = True
+            return
         label = dict(SPEC.get(sheet, [])).get(fld, fld)
         self.issues.append(Issue(row, label, msg, sheet))
 
@@ -482,6 +507,8 @@ class Importer:
         b = self.book
         for m in b.missing_cols:
             self.issues.append(Issue(1, "", m, m.split(":")[0]))
+        for w in b.unknown_cols:
+            self.warnings.append(w)
         if b.meta.get("school_code") and b.meta["school_code"].upper() != self.school.code.upper():
             self.warnings.append(f"This file was exported from school {b.meta['school_code']}, not {self.school.code}.")
         vault = self._vault()
@@ -526,6 +553,9 @@ class Importer:
         return self.report()
 
     def report(self) -> dict:
+        if self.truncated:
+            self.warnings.insert(0, f"There were more problems than can be listed at once — showing the first {len(self.issues):,}. "
+                                    "Fix these, then check the file again to see any that remain.")
         sheets = [s for s in SETUP_SHEETS + HISTORY_SHEETS if s in self.counts]
         return {"ok": not self.issues, "mode": self.mode, "kind": self.book.meta.get("kind") or "template",
                 "errors": [i.out() for i in self.issues[:300]], "error_count": len(self.issues),
@@ -766,6 +796,9 @@ class Importer:
                 continue
             before = len(plan.issues)
             for n, r in rows:
+                if len(self.issues) + len(plan.issues) >= MAX_ISSUES:   # a wholly-broken huge file: stop collecting, stay up
+                    self.truncated = True
+                    break
                 plan_rows(ctx, plan, role, [r], sheet=sheet, start_row=n, allow_update=True, strict=not self.verified)
             for i in plan.issues[before:]:
                 i.field = dict(SPEC[sheet]).get(i.field, i.field)
@@ -777,6 +810,9 @@ class Importer:
             if any(r in (Role.vice_principal, Role.coordinator) for r in roles):
                 plan.err(0, "Role", "Vice Principal / Coordinator accounts need the Extra roles module in your plan", "Staff")
         self.issues.extend(plan.issues)
+        if len(self.issues) > MAX_ISSUES:
+            self.issues = self.issues[:MAX_ISSUES]
+            self.truncated = True
         for d in plan.creates:
             self.cnt({Role.student: "Students", Role.parent: "Parents"}.get(d["role"], "Staff"), "add")
         for u, _ in plan.updates:
@@ -2022,12 +2058,94 @@ class Importer:
                     db.add(M.Meta(key=f"payroll_seq:{run.id}", value=str(top)))
 
 
+def marked_workbook(data: bytes, issues: list) -> bytes | None:
+    """Rebuild the uploaded workbook with a first column on each sheet that has row problems, one cell per row saying
+    what's wrong, so the user can fix it in place and re-upload. Streaming (read_only in, write_only out), so memory
+    stays bounded even for thousands of fully-broken rows. Returns None if there's nothing to mark on a data row."""
+    from collections import defaultdict
+
+    from openpyxl import Workbook, load_workbook
+    from openpyxl.cell import WriteOnlyCell
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    from .databook import safe
+
+    by_row: dict[tuple[str, int], list[str]] = defaultdict(list)
+    for i in issues:
+        if i.sheet and i.row and i.row > 1:                 # row 0/1 = sheet-level (missing column etc.) — shown in the list, not on a data row
+            by_row[(i.sheet, i.row)].append(i.message)
+    if not by_row:
+        return None
+    marked_keys = {k for k, _ in by_row}
+    names = {_norm(n): n for n in SPEC}
+    try:
+        src = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    except Exception:  # noqa: BLE001 — if we can't re-open it, just skip the marked copy
+        return None
+    out = Workbook(write_only=True)
+    hfont, hfill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="B91C1C")
+    mfont, wrap = Font(bold=True, color="B91C1C"), Alignment(wrap_text=True, vertical="top")
+
+    def cell(ws, v, *, font=None, fill=None):
+        c = WriteOnlyCell(ws, value=safe(v))
+        if font:
+            c.font = font
+        if fill:
+            c.fill = fill
+        c.alignment = wrap
+        return c
+
+    try:
+        for ws in src.worksheets:
+            title = (ws.title or "Sheet").strip()[:31] or "Sheet"
+            key = names.get(_norm(ws.title.strip()))
+            mark_it = key in marked_keys
+            ows = out.create_sheet(title)
+            ws.reset_dimensions()                           # trust the real rows, exactly as the reader does, so row numbers line up
+            it = ws.iter_rows(values_only=True, max_col=MAX_COLS)
+            head = list(next(it, None) or [])
+            if head and _is_mark(head[0]):                  # strip our own column from an earlier marked copy before re-adding it
+                head = head[1:]
+                drop = True
+            else:
+                drop = False
+            if mark_it:
+                ows.column_dimensions["A"].width = 60
+                ows.freeze_panes = "B2"
+                ows.append([cell(ows, MARK_HEADER, font=hfont, fill=hfill)] + [cell(ows, h, font=hfont, fill=hfill) for h in head])
+            else:
+                ows.append([cell(ows, h) for h in head])
+            n = 1
+            for r in it:
+                n += 1
+                row = list(r)[1:] if drop else list(r)
+                if mark_it:
+                    msg = "; ".join(by_row.get((key, n), []))
+                    ows.append([cell(ows, msg, font=mfont if msg else None)] + [cell(ows, v) for v in row])
+                else:
+                    ows.append([cell(ows, v) for v in row])
+        buf = io.BytesIO()
+        out.save(buf)
+        return buf.getvalue()
+    except Exception:  # noqa: BLE001 — a marked copy is a convenience; never fail the import check over it
+        return None
+    finally:
+        src.close()
+
+
 def run_import(db: Session, school: M.School, me: M.User, data: bytes, mode: str, confirm: bool = False) -> tuple[dict, list[dict]]:
     if mode not in ("merge", "replace"):
         raise HTTPException(400, "Choose Merge or Replace")
     book = Book(data)
     if not book.sheets:
-        raise HTTPException(400, "No Prangan sheets found in this file. Download the template from the app and fill it in.")
+        raise HTTPException(400, "This workbook has no Prangan data to import — the sheets are empty, or none of them match the "
+                                 "template. Download the template from the app, fill it in, and try again.")
     imp = Importer(db, school, me, mode, book, confirm)
     report = imp.run()
+    if not report["ok"]:
+        marked = marked_workbook(data, imp.issues)
+        if marked and len(marked) <= 8 * 1024 * 1024:       # keep the JSON response sane; huge all-broken files use the on-screen list
+            import base64
+            report["marked_file"] = base64.b64encode(marked).decode()
+            report["marked_name"] = f"Prangan-fix-{school.code}-{date.today().isoformat()}.xlsx"
     return report, imp.credentials

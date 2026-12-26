@@ -499,3 +499,93 @@ def test_import_required_and_enums(c):
     fields = {(e["sheet"], e["field"]) for e in r["errors"]}
     for f in ("Employee code", "Name", "Role", "Phone", "Email", "Blood group"):
         assert ("Staff", f) in fields, f
+
+
+@pytest.mark.tc("TC-B-186", "Import: every bad column in a row is reported, with a downloadable marked-up copy")
+@pytest.mark.regression
+def test_import_marked_up_file(c):
+    from app.dataimport import MARK_HEADER
+    h = login(c, "principal", "DEMO02")
+    wb = book(c.get("/data/template", headers=h).content)
+    st = wb["Staff"]
+    st.append(["EMANY", "Bad\u200bName", "Wizard", "123", "notanemail", "", "", "ZZ", "", "Yes"])  # 5 bad columns in ONE row
+    bad_row = st.max_row
+    st.append(["EGOOD", "Fine Teacher", "Teacher", "9876500000", "", "", "", "", "", "Yes"])         # a clean row
+    good_row = st.max_row
+    r = upload(c, h, to_bytes(wb)).json()
+    assert not r["ok"]
+    # every bad column in the one row is reported, not just the first
+    row_fields = {e["field"] for e in r["errors"] if e["sheet"] == "Staff" and e["row"] == bad_row}
+    for f in ("Role", "Name", "Phone", "Email", "Blood group"):
+        assert f in row_fields, (f, row_fields)
+    # the response carries a marked-up workbook …
+    assert r.get("marked_file") and r.get("marked_name", "").endswith(".xlsx")
+    import base64
+    mwb = load_workbook(io.BytesIO(base64.b64decode(r["marked_file"])))["Staff"]
+    assert mwb.cell(1, 1).value == MARK_HEADER                        # extra first column, header
+    assert mwb.cell(bad_row, 1).value and ";" in mwb.cell(bad_row, 1).value   # several problems, joined
+    assert mwb.cell(good_row, 1).value in (None, "")                 # the clean row is left blank
+    assert mwb.cell(bad_row, 2).value == "EMANY"                     # the real data moved one column right
+
+
+@pytest.mark.tc("TC-B-187", "Import: the marked-up column is ignored on re-upload (fix in place and send back)")
+@pytest.mark.regression
+def test_import_marked_column_ignored(c):
+    from app.dataimport import MARK_HEADER
+    h = login(c, "principal", "DEMO02")
+    wb = book(c.get("/data/template", headers=h).content)
+    st = wb["Staff"]
+    st.append(["EKEEP", "Kept Teacher", "Teacher", "9876511111", "", "", "", "", "", "Yes"])
+    st.insert_cols(1)                                                # pretend this is a marked-up copy sent back …
+    st.cell(1, 1).value = MARK_HEADER                                # … with the first column still present
+    st.cell(2, 1).value = "fix me"                                   # stray text in it must not break the import
+    r = upload(c, h, to_bytes(wb), confirm=True).json()
+    assert r["ok"] and r["saved"], r.get("errors")
+    assert "EKEEP" in {u["login_id"] for u in c.get("/users?role=teacher", headers=h).json()}
+
+
+@pytest.mark.tc("TC-B-188", "Import stress: thousands of fully-broken rows stay up and report every row")
+@pytest.mark.regression
+def test_import_stress_all_bad(c):
+    h = login(c, "principal", "DEMO02")
+    wb = book(c.get("/data/template", headers=h).content)
+    st = wb["Staff"]
+    n = 3000
+    first = st.max_row + 1
+    for i in range(n):
+        st.append([f"E{i}", "Bad\u200bName", "Wizard", "abc", "notmail", "", "", "ZZ", "", "Yes"])  # 5 problems each
+    r = upload(c, h, to_bytes(wb)).json()
+    assert not r["ok"] and not r["saved"]
+    assert r["error_count"] >= n                                     # at least one per row (here ~5x)
+    import base64
+    mwb = load_workbook(io.BytesIO(base64.b64decode(r["marked_file"])))["Staff"]
+    marked = sum(1 for i in range(first, first + n) if mwb.cell(i, 1).value)
+    assert marked == n                                               # every broken row is flagged
+    assert ";" in mwb.cell(first, 1).value                           # with all of its problems, not just one
+
+
+@pytest.mark.tc("TC-B-189", "Import at the ceiling: max-length cells and Indian-language names import cleanly")
+@pytest.mark.regression
+def test_import_max_length_hindi(c):
+    h = login(c, "principal", "DEMO02")
+    cls = "८" * 40                                                   # a class name at the 40-char limit
+    hindi, addr, pname = "क" * 120, "घ" * 500, "म" * 120             # Name/Address/Parent name at their limits
+
+    def filled(wb, n, start):
+        wb["Classes"].append([cls, "", None, "Yes"])
+        sh = wb["Students"]
+        for i in range(start, start + n):
+            sh.append([f"ADM{i:06d}", hindi, cls, "", "2015-06-30", "O+", "9800000001", addr, pname, str(9000000000 + i), "Parent", "Yes"])
+        return wb
+
+    # a big file previews cleanly at the ceiling (no commit — proves validation scales and stays correct)
+    big = filled(book(c.get("/data/template", headers=h).content), 4000, 100000)
+    r = upload(c, h, to_bytes(big)).json()
+    assert r["ok"], r.get("errors", [])[:5]
+    assert next(s["add"] for s in r["sheets"] if s["sheet"] == "Students") == 4000
+
+    # and a smaller file imports for real, end to end, with those max-length Hindi values
+    small = filled(book(c.get("/data/template", headers=h).content), 15, 1)
+    r2 = upload(c, h, to_bytes(small), confirm=True).json()
+    assert r2["ok"] and r2["saved"], r2.get("errors")
+    assert "ADM000001" in {u["login_id"] for u in c.get("/users?role=student", headers=h).json()}

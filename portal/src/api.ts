@@ -146,5 +146,6 @@ export interface AuditRow { id: number; at: string; school_id: number | null; ac
 export interface ImportReport {
   ok: boolean; saved: boolean; mode: 'merge' | 'replace'; kind: string; errors: { sheet: string; row: number | null; column?: string | null; message: string }[];
   error_count: number; warnings: string[]; sheets: { sheet: string; add: number; update: number; skip: number }[]; new_logins: number;
+  marked_file?: string; marked_name?: string;
   credentials?: { name: string; role: string; class?: string | null; login_id: string; password: string }[]; undo_saved?: boolean;
 }

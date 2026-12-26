@@ -21,6 +21,16 @@ function saveText(name: string, text: string) {
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+function saveB64(name: string, b64: string, type: string) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 export function DataTools({ base, schoolCode, admin }: { base: string; schoolCode: string; admin?: boolean }) {
   const toast = useToast();
@@ -139,7 +149,14 @@ export function DataTools({ base, schoolCode, admin }: { base: string; schoolCod
             {report.warnings.length ? <div className="alert warn"><ul style={{ margin: 0, paddingLeft: 18 }}>{report.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div> : null}
             {report.errors.length ? (
               <>
-                <div className="spread"><h3>Problems, row by row</h3><Button kind="small" icon="download" onClick={errorReport}>Download error report</Button></div>
+                <div className="spread"><h3>Problems, row by row</h3>
+                  <div className="row">
+                    {report.marked_file ? <Button kind="small" icon="download" id="download-marked"
+                      onClick={() => saveB64(report.marked_name || `Prangan-fix-${schoolCode}.xlsx`, report.marked_file!, XLSX_MIME)}>Download marked-up file</Button> : null}
+                    <Button kind="small" icon="download" onClick={errorReport}>Download error report</Button>
+                  </div>
+                </div>
+                {report.marked_file ? <p className="small muted">The marked-up file is your workbook with a first column on each sheet that has errors, saying what to fix in each row. Fix those rows and re-upload — keep or delete that column, the import ignores it.</p> : null}
                 <div className="tablewrap"><table className="t">
                   <thead><tr><th>Sheet</th><th>Row</th><th>Column</th><th>Problem</th></tr></thead>
                   <tbody>{report.errors.slice(0, 100).map((e, i) => (

@@ -328,6 +328,8 @@ def readme_rows(kind: str, school_name: str, payroll: bool = False) -> list[list
     rows += [[k, v] for k, v in HELP.items()]
     rows += [[""], ["Rules checked before anything is saved",
                     "If any row breaks a rule, NOTHING is imported — you first get the full list of problems with the row number, so you can fix them in this file and try again."],
+             ["Marked-up file",
+              "When there are problems you can download a copy of this file with an extra first column on each sheet that has errors, saying exactly what's wrong in each row. Fix those rows and re-upload — you can keep or delete that first column; the import ignores it."],
              ["Required fields",
               "Every person needs a Name and a login (Students: Admission no.; Staff: Employee code; Parents: Mobile). Students also need a Class. Classes, Subjects, Exams and Holidays need a name; Notices/Homework need a Title."],
              ["Text & names",

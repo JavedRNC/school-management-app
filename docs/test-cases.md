@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 295 |
-| — API | 184 |
-| — Portal | 75 |
+| Automated test cases | 300 |
+| — API | 188 |
+| — Portal | 76 |
 | — Android app | 36 |
 | Automated sub-cases inside them | 371 |
 | Smoke | 36 |
 | Sanity | 121 |
-| Regression | 295 |
+| Regression | 300 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **673** |
+| **Total cases in this list** | **678** |
 
 ## API (backend, pytest)
 
@@ -254,6 +254,10 @@ suites on every push to `dev`.
 | **TC-B-183** | **Import: over-length values error instead of being silently truncated** | Regression | Automated | `backend/tests/test_data.py::test_import_length_validation` |
 | **TC-B-184** | **Import: control/invisible characters rejected, Indian-language names accepted** | Regression | Automated | `backend/tests/test_data.py::test_import_charset` |
 | **TC-B-185** | **Import: missing required fields and bad allowed-values/formats are all reported** | Regression | Automated | `backend/tests/test_data.py::test_import_required_and_enums` |
+| **TC-B-186** | **Import: every bad column in a row is reported, with a downloadable marked-up copy** | Regression | Automated | `backend/tests/test_data.py::test_import_marked_up_file` |
+| **TC-B-187** | **Import: the marked-up column is ignored on re-upload (fix in place and send back)** | Regression | Automated | `backend/tests/test_data.py::test_import_marked_column_ignored` |
+| **TC-B-188** | **Import stress: thousands of fully-broken rows stay up and report every row** | Regression | Automated | `backend/tests/test_data.py::test_import_stress_all_bad` |
+| **TC-B-189** | **Import at the ceiling: max-length cells and Indian-language names import cleanly** | Regression | Automated | `backend/tests/test_data.py::test_import_max_length_hindi` |
 
 ## Portal (web, Admin + Principal — Playwright)
 
@@ -357,6 +361,7 @@ suites on every push to `dev`.
 | **TC-P-022** | **Fee setup is checked and saved** | Sanity, Regression | Automated | `portal/e2e/test_40_fees.py::test_fee_setup_validates_and_saves` |
 | TC-P-022.1 | ↳ A wrong UPI ID is refused | Sanity, Regression | Automated (in TC-P-022) | ″ |
 | TC-P-022.2 | ↳ Monthly fee, due day, receipt prefix and a class-specific fee are saved | Sanity, Regression | Automated (in TC-P-022) | ″ |
+| **TC-P-023** | **Import preview offers a downloadable marked-up copy of the file with per-row problems** | Regression | Automated | `portal/e2e/test_35_import_validation.py::test_import_offers_marked_up_file` |
 | **TC-P-023** | **Charge, part payment, receipt, print and cancel** | Smoke, Sanity, Regression | Automated | `portal/e2e/test_40_fees.py::test_add_charge_collect_part_payment_print_receipt_and_cancel_it` |
 | TC-P-023.1 | ↳ Add a one-off charge for a student | Smoke, Sanity, Regression | Automated (in TC-P-023) | ″ |
 | TC-P-023.2 | ↳ Collecting more than the dues is refused | Smoke, Sanity, Regression | Automated (in TC-P-023) | ″ |
