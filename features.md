@@ -651,3 +651,13 @@ Notices and homework gain an optional **expiry date**; they are **auto-archived 
 
 ### F55 · Notifications expansion ✅ — 26 Dec (dev → TEST/QA)
 Reused the F47 notifier (in-app inbox + push) for three more events, each env-gated (default on): **notice/homework posted** → the class (or whole-school) students + their parents (`POST_NOTIFY`); **fee rollout / monthly generate** → affected students' parents (`FEE_NOTIFY`); **leave approved/rejected** → the applicant (`LEAVE_NOTIFY`). No new endpoints or UI (the F47 bell/inbox surfaces them). Still open: results-published and consent/poll reminders. Tests TC-B-180/181/182.
+
+### F56 · Biometric authentication (fingerprint / Face ID) 📝 `M` — requested 26 Dec (near-future)
+Let users **unlock Prangan with their device biometric** (fingerprint / Face ID, with device-passcode fallback) instead of typing their password on every app open.
+
+- **How it works:** after a normal school-code + login-id + password sign-in, the user opts in to "Unlock with biometrics" (Me → Security, per device). The session token (already in `expo-secure-store`, F40 v2) is kept behind the device biometric; on next open, a biometric prompt restores the session — no password re-entry.
+- **Not a new server credential:** biometric only unlocks the locally-stored token on that device. The server still authenticates by password only, so this adds **no new attack surface server-side**. The token stays subject to the existing pw-stamp invalidation (a password change/reset clears it everywhere).
+- **Tech:** `expo-local-authentication` (fingerprint / Face ID / passcode fallback). Needs a **dev build** (native module) — not available in Expo Go. Android-first (fingerprint/face), iPhone (Touch ID / Face ID) when iOS ships.
+- **Fallbacks & edges:** no biometric enrolled → option hidden; biometric fails/cancelled → fall back to password; on logout or token invalidation the stored token is wiped; optional auto-lock after inactivity. Never store the password itself — only the token.
+- **Scope:** all roles, per-device opt-in. Mostly a client feature; little/no backend change.
+- **Possible extension (separate):** biometric-gated staff check-in on top of the GPS geofence (F22).

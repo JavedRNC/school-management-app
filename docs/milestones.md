@@ -53,6 +53,7 @@
 | 3.8 | F11-C Online payment gateway (Razorpay/Cashfree) | 📝 | Per-school KYC; ~2%/txn |
 | 3.9 | Fee follow-ups: late-fine rule, logo + verify-QR on receipts | 📝 | Inside built F10 |
 | 3.10 | Payroll follow-ups: pro-rata, PF/ESI/TDS, bank file, VP access | 📝 | Inside built F36 |
+| 3.11 | Biometric authentication (fingerprint / Face ID unlock) | 📝 near-future | Client feature (expo-local-authentication); unlocks the locally-stored token, no new server surface. Needs a dev build. See features.md F56 |
 
 ## M4 · Monetization / ops
 
