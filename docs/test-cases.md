@@ -23,12 +23,12 @@ suites on every push to `dev`.
 | — API | 181 |
 | — Portal | 74 |
 | — Android app | 36 |
-| Automated sub-cases inside them | 370 |
+| Automated sub-cases inside them | 371 |
 | Smoke | 36 |
 | Sanity | 121 |
 | Regression | 291 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **668** |
+| **Total cases in this list** | **669** |
 
 ## API (backend, pytest)
 
@@ -343,6 +343,7 @@ suites on every push to `dev`.
 | TC-P-020.2 | ↳ A notice to the whole school is posted; HTML in it is shown as text, never run | Sanity, Regression | Automated (in TC-P-020) | ″ |
 | TC-P-020.3 | ↳ Homework needs a class; with class, subject and due date it is posted | Sanity, Regression | Automated (in TC-P-020) | ″ |
 | TC-P-020.4 | ↳ Homework is removed | Sanity, Regression | Automated (in TC-P-020) | ″ |
+| TC-P-020.5 | ↳ A notice with an expiry date shows an "Expires" badge (auto-archives the day after) | Sanity, Regression | Automated (in TC-P-020) | ″ |
 | **TC-P-021** | **Calendar: holidays and events** | Sanity, Regression | Automated | `portal/e2e/test_30_academics.py::test_calendar_holiday_add_edit_remove_and_national_holidays_only_once` |
 | TC-P-021.1 | ↳ Name required; last day before first day is refused | Sanity, Regression | Automated (in TC-P-021) | ″ |
 | TC-P-021.2 | ↳ An event keeps the school open and shows on the month grid | Sanity, Regression | Automated (in TC-P-021) | ″ |
