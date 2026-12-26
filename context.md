@@ -17,8 +17,9 @@
 2. **Remove public demo accounts (security/cost):** recommended = `SEED_DEMO=0` on prod **and** remove the demo cards from the app login (next release). If a `DEMO01` already exists in prod, delete it too. Awaiting go.
 3. **Test schools in prod:** 3 hidden test schools (`TESTSCHOOL1/2/3`, Premium plan, no student cap) — **setup** delivered as Excel imports (`test_school_N_import.xlsx`, Merge; validated 0 errors). **History (attendance/marks/fees/notices) CANNOT be imported** (signed-backup-only guard) → needs a **seed script**; Javed to pick the route (recommended: one seed script for everything, env-flag gated).
 4. **WhatsApp Business support** — plan in `docs/whatsapp-business-plan.md`; awaiting Javed's §9 decisions (scope, BSP vs direct, number, who-pays).
-5. **Notifications expansion** (fees due, notices, homework, results, leave decisions, consent reminders) — plan + test plan done; only attendance→parent (F47) is built; awaiting "implement".
-6. **Notices & Homework expiry + auto-archive** (1 day after expiry) — planned, not built.
+5. **Notifications expansion** — DONE on QA for notice/homework posted, fee rollout+generate, leave decisions (env-gated). Still open: results-published, consent/poll reminders.
+6. **Notices & Homework expiry + auto-archive** — DONE on QA (schema v15). Prod needs the daily `/ops/retention/run` scheduler wired (already in the prod-cutover list) for auto-archive to fire.
+7. **Receipt verify-QR** — NEXT pickup (deferred from the Dec-26 batch): new public `/public/receipt/verify` endpoint + signed token + QR on app/portal receipt. Build + review in isolation (new unauthenticated surface).
 
 **Next milestone Javed named:** **Play Store direct-deploy pipeline** (service account + `r0adkll/upload-google-play` → auto-upload AAB to a track; keep prod submission manual).
 
@@ -122,6 +123,7 @@ See **`features.md`** for the full backlog (F1–F53 mostly ✅). **Not yet buil
 
 ## 📜 Condensed changelog (newest first)
 
+- **26 Dec — post expiry/auto-archive + notifications expansion (on QA, not prod):** notices/homework gain optional `expires_on`, auto-archived (reversible) the day after via the daily ops trigger + manual run (schema v15, additive; backup carries it; portal + app composers get an expiry field). Reused the F47 notifier to alert on: notice/homework posted (class/school audience), fee rollout + monthly generate (parents), leave approve/reject (applicant) — each env-gated (POST_/FEE_/LEAVE_NOTIFY). No new endpoints. Tests TC-B-178/180/181/182 + portal TC-P-020.5. Full gated suite 199 + qa-e2e green on QA (`0a998dd`). `checks.yml` gained workflow_dispatch.
 - **Dec 2026 — retention + off-site backups + ops controls (on QA, not prod):** DB retention job (notifications 60d etc., financial forever) made portal-controlled (Maintenance page, meta flags, OFF+dry by default); manual "Run cleanup now" + "Back up the database now" buttons; key-gated `/ops/retention/run`. **F52** daily R2 backups (per-school xlsx keep-10 + whole-DB NDJSON zip keep-30). All green through qa-e2e on `250bd9d`.
 - **F53 (12 Dec):** form validation toasts name the failing field; Notices FAB "Add new". Date-robust test fixes.
 - **F51 (10 Dec):** default plans Basic/Pro/Premium aligned to the website; guarded migration renames Standard→Pro, sets prices only for untouched ₹0 plans.

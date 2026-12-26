@@ -645,3 +645,9 @@ The two F53 fixes are mobile-only and their CI run went red not from them but fr
 
 ### Security re-check with F53 (12 Dec)
 No new pentest cycle was warranted: **no backend/server code changed** since the 10 Dec SEC-001 pass (`git diff` backend/app empty). The F53 changes are client-side only — validation toast *messages* (field names like "full name"/"admission no.", no data values or secrets) and a button label — adding no endpoints, no auth/token paths and no data-access changes. The SEC-001 findings therefore still stand for this cycle. See docs/security-review.md.
+
+### F54 · Notice/Homework expiry + auto-archive ✅ — 26 Dec (dev → TEST/QA)
+Notices and homework gain an optional **expiry date**; they are **auto-archived (reversible, not deleted) the day after** it, in school-local time. Backend: `posts.expires_on` (schema v15, additive in-place column add); `autoarchive.archive_expired_posts` runs on the daily `/ops/retention/run` trigger and the admin "Run cleanup now" — **decoupled from the retention on/off switch** (it's a product feature, always live; `?dry_run=true` only for testing). Carried in the Excel backup (Notices sheet `Expires on`, export+import). Portal + app composers get an "Expires on" field; portal shows an "Expires" badge. Prod note: auto-archive only fires once the daily ops scheduler is wired. Tests TC-B-178, portal TC-P-020.5.
+
+### F55 · Notifications expansion ✅ — 26 Dec (dev → TEST/QA)
+Reused the F47 notifier (in-app inbox + push) for three more events, each env-gated (default on): **notice/homework posted** → the class (or whole-school) students + their parents (`POST_NOTIFY`); **fee rollout / monthly generate** → affected students' parents (`FEE_NOTIFY`); **leave approved/rejected** → the applicant (`LEAVE_NOTIFY`). No new endpoints or UI (the F47 bell/inbox surfaces them). Still open: results-published and consent/poll reminders. Tests TC-B-180/181/182.

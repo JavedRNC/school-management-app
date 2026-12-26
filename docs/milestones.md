@@ -42,8 +42,9 @@
 
 | # | Item | Status | Notes |
 |---|---|---|---|
-| 3.1 | Notifications expansion (fees due, notices, homework, results, leave decisions, consent reminders) | 🔎 | Plan + test plan done; only attendance→parent (F47) built; awaiting "implement" |
-| 3.2 | Notices & Homework expiry + auto-archive (1 day after expiry) | 📝 | Planned, not built |
+| 3.1 | Notifications expansion | ✅ on QA (partial) | Built: notice/homework posted, fee rollout+generate, leave decisions (env-gated). Still open: results-published, consent/poll reminders |
+| 3.2 | Notices & Homework expiry + auto-archive (day after expiry) | ✅ on QA | schema v15; prod auto-archive fires once the daily `/ops/retention/run` scheduler is wired (M1.3) |
+| 3.2b | Receipt verify-QR | 🚧 NEXT | Deferred from the Dec-26 batch; new public `/public/receipt/verify` + signed token + QR on receipt — build + review in isolation (new unauthenticated surface) |
 | 3.3 | WhatsApp Business support | 🔎 | Plan in `docs/whatsapp-business-plan.md`; awaiting §9 decisions |
 | 3.4 | **F50 Academic session & year-end promotion** | ⏰ | Needed before next year-end rollover (~Mar–Apr) |
 | 3.5 | F21 Digital ID cards (photo + QR) | 📝 | Needs image storage (2.4) |
