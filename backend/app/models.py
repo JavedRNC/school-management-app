@@ -284,6 +284,7 @@ class SchoolPrefs(Base):
     geo_lng: Mapped[float | None] = mapped_column(Float, nullable=True)
     geo_radius_m: Mapped[int] = mapped_column(Integer, default=150)
     late_after: Mapped[str] = mapped_column(String(5), default="09:00")  # HH:MM school-local
+    biometric_source: Mapped[str] = mapped_column(String(10), default="off")  # off | phone | scanner (F56, school-wide)
 
 
 class LeaveRequest(Base):
@@ -371,6 +372,27 @@ class StaffAttendance(Base):
     late: Mapped[bool] = mapped_column(Boolean, default=False)
     marked_by: Mapped[int | None] = mapped_column(Integer, nullable=True)   # set when a manager marks manually
     note: Mapped[str] = mapped_column(String(200), default="")
+
+
+class StaffDevice(Base):
+    """A staff member's phone registered for biometric attendance (F56). One active device per staff; the principal
+    approves. We store only the public key — the private key never leaves the phone's secure hardware. `challenge` is a
+    short-lived single-use nonce the phone signs to prove it holds the key at check-in/out."""
+    __tablename__ = "staff_devices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    school_id: Mapped[int] = mapped_column(ForeignKey("schools.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    label: Mapped[str] = mapped_column(String(80), default="")
+    platform: Mapped[str] = mapped_column(String(20), default="")      # android | ios
+    public_key: Mapped[str] = mapped_column(Text)                      # base64: ed25519 raw (32 B) or EC SPKI DER
+    key_alg: Mapped[str] = mapped_column(String(12), default="ed25519")  # ed25519 | ecdsa-p256
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # pending | active | revoked
+    approved_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    challenge: Mapped[str | None] = mapped_column(String(64), nullable=True)      # current nonce (hex)
+    challenge_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class Vehicle(Archivable, Base):

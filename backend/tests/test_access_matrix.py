@@ -25,22 +25,24 @@ PUBLIC = {"POST /auth/login", "GET /app/version", "GET /public/schools", "GET /p
 # What each role may read (GET endpoints without an id in the path). Changing this list is a product decision.
 COMMON = {"/assignments", "/auth/me", "/banners/active", "/classes", "/exams", "/holidays", "/leaves", "/leaves/balance", "/notifications", "/polls", "/posts",
           "/school/bell", "/school/leave-quotas", "/school/me", "/staff-attendance/settings", "/subjects", "/timetable"}
+# F56: any staff member reads the school's biometric source and their own device; only a manager reads the device list.
+BIO_STAFF = {"/biometric/settings", "/biometric/devices/me"}
 READS = {
     "student": COMMON | {"/fees/me", "/me/attendance", "/me/marks", "/transport/me"},
     "parent": COMMON | {"/fees/me", "/me/attendance", "/me/children", "/me/marks", "/transport/me"},
-    "teacher": COMMON | {"/leaves/today", "/my-students", "/payroll/me", "/staff-attendance/me"},
-    "coordinator": COMMON | {"/banners", "/dashboard", "/leaves/today", "/payroll/me", "/staff-attendance/me", "/transport/overview",
-                             "/transport/students", "/users"},
-    "vice_principal": COMMON | {"/archive", "/banners", "/dashboard", "/fees/batches", "/fees/claims", "/fees/config", "/fees/payments",
-                                "/fees/students", "/fees/summary", "/leaves/today", "/payroll/me", "/school/audit", "/staff-attendance/day",
-                                "/staff-attendance/me", "/staff-attendance/report", "/transport/overview", "/transport/students", "/users"},
+    "teacher": COMMON | BIO_STAFF | {"/leaves/today", "/my-students", "/payroll/me", "/staff-attendance/me"},
+    "coordinator": COMMON | BIO_STAFF | {"/banners", "/dashboard", "/leaves/today", "/payroll/me", "/staff-attendance/me", "/transport/overview",
+                                         "/transport/students", "/users"},
+    "vice_principal": COMMON | BIO_STAFF | {"/archive", "/banners", "/dashboard", "/fees/batches", "/fees/claims", "/fees/config", "/fees/payments",
+                                            "/fees/students", "/fees/summary", "/leaves/today", "/payroll/me", "/school/audit", "/staff-attendance/day",
+                                            "/staff-attendance/me", "/staff-attendance/report", "/transport/overview", "/transport/students", "/users"},
 }
 # Write endpoints each role gets past the sign-in and permission check on (the endpoint itself then decides, e.g. "only
 # your own leave"). An endpoint appearing here for a role that shouldn't have it fails the test below.
 ANYONE_SIGNED_IN = {"POST /auth/consent", "POST /auth/password", "POST /leaves", "POST /leaves/{lid}/cancel", "POST /leaves/{lid}/decide",
                     "POST /notifications/read", "POST /polls/{pid}/respond", "POST /push/register", "POST /push/unregister"}
 STAFF_WRITES = {"POST /attendance", "POST /marks", "POST /posts", "PUT /posts/{pid}", "DELETE /posts/{pid}",
-                "POST /staff-attendance/check-in", "POST /staff-attendance/check-out"}
+                "POST /staff-attendance/check-in", "POST /staff-attendance/check-out", "POST /biometric/devices"}
 WRITES = {
     "student": ANYONE_SIGNED_IN | {"POST /fees/me/claim"},
     "parent": ANYONE_SIGNED_IN | {"POST /fees/me/claim"},

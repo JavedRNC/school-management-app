@@ -418,7 +418,10 @@ export interface StaffRecord {
 }
 
 /** GET /staff-attendance/settings */
-export interface StaffGeoSettings { lat: number | null; lng: number | null; radius_m: number; late_after: string; configured: boolean }
+export type BiometricSource = 'off' | 'phone' | 'scanner';
+export interface StaffGeoSettings { lat: number | null; lng: number | null; radius_m: number; late_after: string; configured: boolean; biometric_source?: BiometricSource }
+/** GET /biometric/devices/me */
+export interface MyBiometricDevice { id?: number; label?: string; platform?: string; status: 'none' | 'pending' | 'active' | 'revoked'; key_alg?: string; last_used_at?: string | null }
 
 /** GET /staff-attendance/me?month=YYYY-MM */
 export interface MyStaffAttendance {

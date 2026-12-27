@@ -11,6 +11,7 @@ from ..auth import audit, require, require_area, require_module, school_user
 from ..db import get_db
 from ..deps import get_prefs, get_school
 from ..models import Role, StaffAttendance, User, utcnow
+from .biometric import require_biometric
 from ..routers.leaves import approved_leave_dates
 from ..util import SCHOOL_TZ, day_status, school_days, today
 
@@ -36,6 +37,7 @@ class GeoIn(BaseModel):
     mocked: bool = False
     samples: list[Fix] = Field(default=[], max_length=10)      # a few readings a second apart (app builds from Nov 2026)
     rooted: bool = False                                       # the phone looks rooted: fake locations are easy to hide there
+    signature: str | None = Field(default=None, max_length=1000)  # F56: base64 signature over the biometric challenge (phone mode)
 
 
 class SchoolGeoIn(BaseModel):
@@ -134,7 +136,8 @@ def _row(a: StaffAttendance | None) -> dict | None:
 def get_geo(user: User = Depends(school_user), db: Session = Depends(get_db)):
     p = get_prefs(db, user.school_id)
     db.commit()
-    return {"lat": p.geo_lat, "lng": p.geo_lng, "radius_m": p.geo_radius_m, "late_after": p.late_after, "configured": p.geo_lat is not None}
+    return {"lat": p.geo_lat, "lng": p.geo_lng, "radius_m": p.geo_radius_m, "late_after": p.late_after,
+            "configured": p.geo_lat is not None, "biometric_source": p.biometric_source or "off"}
 
 
 @router.put("/settings")
@@ -175,10 +178,11 @@ def check_in(body: GeoIn, user: User = Depends(require(*STAFF)), db: Session = D
     ok, reason = day_status(db, get_school(db, user), t)
     if not ok:
         raise HTTPException(400, f"No school today ({reason})")
-    d = _check_geo(db, user, body)
     rec = db.scalar(select(StaffAttendance).where(StaffAttendance.user_id == user.id, StaffAttendance.date == t))
     if rec and rec.check_in_at:
         raise HTTPException(409, "You've already checked in today")
+    require_biometric(db, user, body.signature)   # F56: no-op when the school's source is 'off'; consumes the challenge
+    d = _check_geo(db, user, body)
     late_after = get_prefs(db, user.school_id).late_after or "09:00"
     hh, mm = map(int, late_after.split(":"))
     now = _local_now()
@@ -200,6 +204,7 @@ def check_out(body: GeoIn, user: User = Depends(require(*STAFF)), db: Session = 
         raise HTTPException(409, "Check in first")
     if rec.check_out_at:
         raise HTTPException(409, "You've already checked out today")
+    require_biometric(db, user, body.signature)   # F56: no-op when the school's source is 'off'; consumes the challenge
     d = _check_geo(db, user, body)
     rec.check_out_at, rec.out_distance_m = utcnow(), round(d, 1)
     _note_doubts(db, user, rec, body, "check-out")

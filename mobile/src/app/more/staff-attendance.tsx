@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { SegmentedButtons } from 'react-native-paper';
 
 import { StatusBanner } from '@/components/StatusBanner';
+import { BiometricEnrol } from '@/components/staff/BiometricEnrol';
 import { DayBoard } from '@/components/staff/DayBoard';
 import { GeoSettings } from '@/components/staff/GeoSettings';
 import { MyAttendance } from '@/components/staff/MyAttendance';
@@ -53,7 +54,7 @@ export default function StaffAttendanceScreen() {
           buttons={tabs.map((x) => ({ value: x.value, label: x.label, icon: x.icon }))} />
       ) : null}
       <View>
-        {tab === 'mine' && isStaff ? <MyAttendance /> : null}
+        {tab === 'mine' && isStaff ? <><BiometricEnrol /><MyAttendance /></> : null}
         {tab === 'today' && canBoard ? <DayBoard /> : null}
         {tab === 'report' && canBoard ? <Report /> : null}
         {tab === 'setup' && canSetup ? <GeoSettings /> : null}

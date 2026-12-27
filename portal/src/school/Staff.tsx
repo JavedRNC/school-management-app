@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Avatar, dayLabel, Tabs, today, useAct } from '../kit';
-import { Badge, Button, Empty, ErrorBox, Loading, PageHead, parseTime, Text, useLoad, useToast } from '../ui';
+import { Badge, Button, Empty, ErrorBox, Loading, PageHead, parseTime, Select, Text, useLoad, useToast } from '../ui';
 import { ReadOnlyNote, ROLE_LABEL, useSchool } from './ctx';
 
 type DayRow = { user_id: number; name: string; role: string; login_id: string; status: string; check_in_at?: string | null; check_out_at?: string | null; manual?: boolean; note?: string };
@@ -19,7 +19,7 @@ export function Staff() {
     <>
       <PageHead title="Staff attendance" sub="Staff check in from the app when they are inside the school. You can also mark someone by hand." />
       <ReadOnlyNote />
-      <Tabs label="Section" value={tab} onChange={setTab} tabs={[{ id: 'day', label: 'Day' }, { id: 'month', label: 'Monthly report' }, { id: 'setup', label: 'School location' }]} />
+      <Tabs label="Section" value={tab} onChange={setTab} tabs={[{ id: 'day', label: 'Day' }, { id: 'month', label: 'Monthly report' }, { id: 'setup', label: 'Location & biometric' }]} />
       {tab === 'day' ? <DayView canWrite={canWrite} /> : tab === 'month' ? <Month /> : <Setup canWrite={canWrite} />}
     </>
   );
@@ -93,6 +93,7 @@ function Setup({ canWrite }: { canWrite: boolean }) {
   const bad = lat === '' || lng === '' || Number.isNaN(la) || Number.isNaN(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180 ? 'Enter a valid latitude (−90 to 90) and longitude (−180 to 180)' : !(ra >= 5 && ra <= 1000) ? 'Distance must be 5 to 1000 metres' : !/^\d\d:\d\d$/.test(late) ? 'Set the late time' : null;
   const save = async (e: React.FormEvent) => { e.preventDefault(); if (bad) return; const r = await act('save', () => api<Geo>('/staff-attendance/settings', { method: 'PUT', body: { lat: la, lng: lo, radius_m: ra, late_after: late } }), 'School location saved'); if (r) g.setData(r); };
   return (
+    <div className="stack">
     <form className="card stack" style={{ maxWidth: 620 }} onSubmit={save} noValidate>
       <h2>Where is the school?</h2>
       <p className="muted small">Staff can check in only when their phone is within this distance of the school. Open this page on a device that is at the school and use "Use my location", or copy the numbers from a maps app.</p>
@@ -103,5 +104,53 @@ function Setup({ canWrite }: { canWrite: boolean }) {
       {canWrite ? <div className="row"><Button icon="pin" busy={finding} onClick={here}>Use my location</Button><Button kind="primary" type="submit" busy={busy === 'save'} disabled={!!bad}>Save location</Button>
         {lat && lng && !bad ? <a className="btn" href={`https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=17/${la}/${lo}`} target="_blank" rel="noreferrer noopener">Check on a map</a> : null}</div> : null}
     </form>
+    <Biometric canWrite={canWrite} />
+    </div>
+  );
+}
+
+type Device = { id: number; label: string; platform: string; status: string; staff?: string; key_alg?: string; last_used_at?: string | null };
+const SOURCES: [string, string][] = [['off', 'Off'], ['phone', 'Phone — face / fingerprint + location'], ['scanner', 'Biometric station at the office']];
+
+function Biometric({ canWrite }: { canWrite: boolean }) {
+  const s = useLoad(() => api<{ source: string }>('/biometric/settings'), []);
+  const devs = useLoad(() => api<Device[]>('/biometric/devices'), []);
+  const { act, busy } = useAct();
+  const source = s.data?.source ?? 'off';
+  const setSource = async (v: string) => {
+    const r = await act('src', () => api<{ source: string }>('/biometric/settings', { method: 'PUT', body: { source: v } }),
+      v === 'off' ? 'Biometric attendance turned off' : v === 'phone' ? 'Staff will confirm attendance with their phone' : 'Attendance will be taken at the office station');
+    if (r) { s.setData(r); devs.reload(); }
+  };
+  const approve = async (d: Device) => { if (await act(`a${d.id}`, () => api(`/biometric/devices/${d.id}/approve`, { method: 'POST' }), `${d.staff}'s device approved`)) devs.reload(); };
+  const revoke = async (d: Device) => { if (await act(`r${d.id}`, () => api(`/biometric/devices/${d.id}/revoke`, { method: 'POST' }), `${d.staff}'s device removed`)) devs.reload(); };
+  const pending = (devs.data ?? []).filter((d) => d.status === 'pending');
+  const active = (devs.data ?? []).filter((d) => d.status === 'active');
+  return (
+    <section className="card stack" style={{ maxWidth: 620 }} aria-labelledby="bio-h">
+      <h2 id="bio-h">Biometric attendance</h2>
+      <p className="muted small">Choose how staff confirm it is really them when they mark attendance. On <b>Phone</b>, each staff member registers one phone (face/fingerprint) and you approve it below. The <b>station</b> option (a shared scanner at the office) is coming soon.</p>
+      <Select label="Source" value={source} onChange={setSource} disabled={!canWrite || busy === 'src'}
+        options={SOURCES.map(([v, l]): [string, string] => [v, l])} />
+      {source === 'phone' ? (
+        devs.error ? <ErrorBox message={devs.error} onRetry={devs.reload} /> : !devs.data ? <Loading rows={2} /> : (
+          <div className="stack">
+            <h3>Staff devices</h3>
+            {!pending.length && !active.length ? <Empty title="No devices yet">When a staff member sets up biometric attendance in the app, their phone will appear here for you to approve.</Empty> : null}
+            {pending.length ? <div className="list" aria-label="Awaiting approval">{pending.map((d) => (
+              <div key={d.id} className="item"><div className="grow"><b>{d.staff}</b><small>{d.platform || 'phone'}{d.label ? ` · ${d.label}` : ''} · waiting for approval</small></div>
+                <Badge status="trial">pending</Badge>
+                {canWrite ? <><Button kind="small" busy={busy === `a${d.id}`} onClick={() => approve(d)} data-testid="approve-device">Approve</Button>
+                  <Button kind="small" busy={busy === `r${d.id}`} onClick={() => revoke(d)}>Reject</Button></> : null}</div>
+            ))}</div> : null}
+            {active.length ? <div className="list" aria-label="Approved">{active.map((d) => (
+              <div key={d.id} className="item"><div className="person grow"><Avatar name={d.staff || ''} /><div><b>{d.staff}</b><small>{d.platform || 'phone'}{d.label ? ` · ${d.label}` : ''}{d.last_used_at ? ` · last used ${dayLabel(d.last_used_at)}` : ''}</small></div></div>
+                <Badge status="active">approved</Badge>
+                {canWrite ? <Button kind="small" busy={busy === `r${d.id}`} onClick={() => revoke(d)} aria-label={`Remove ${d.staff}'s device`}>Remove</Button> : null}</div>
+            ))}</div> : null}
+          </div>
+        )
+      ) : null}
+    </section>
   );
 }

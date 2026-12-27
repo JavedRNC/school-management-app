@@ -7,6 +7,7 @@ import { fmtTime, LocationError, openSettings, readPosition } from '@/components
 import { FadeIn, Icon, IconBadge, IconName, ToneChip } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useAuth, useModule } from '@/lib/auth';
+import { signForAttendance } from '@/lib/biometric';
 import { haptic, useToast } from '@/lib/feedback';
 import { cardEdge, shadow as elev, radius, space, Tone, toneColors, inkOn, useAppTheme } from '@/lib/theme';
 import type { MyStaffAttendance, StaffRecord } from '@/lib/types';
@@ -63,7 +64,9 @@ function CheckInBody({ onChange }: { onChange?: () => void }) {
     setProblem(null);
     try {
       const pos = await readPosition();
-      await api<StaffRecord>(`/staff-attendance/check-${kind}`, { body: pos });
+      // F56: when the school uses phone biometrics, confirm face/fingerprint and sign the server's challenge
+      const signature = data?.settings.biometric_source === 'phone' ? await signForAttendance() : undefined;
+      await api<StaffRecord>(`/staff-attendance/check-${kind}`, { body: { ...pos, signature } });
       haptic.success();
       setJustDone(true);
       pop.setValue(0);
