@@ -131,6 +131,8 @@ See **`features.md`** for the full backlog (F1–F53 mostly ✅). **Not yet buil
 
 ## 📜 Condensed changelog (newest first)
 
+- **27 Dec — Biometric F56 Phase 2 (on QA):** shared office scanner station. Principal issues a station key (stored hashed, shown once); the station sends a matched template reference which maps to an enrolled staff member and marks check-in/out (no geofence). Station-key auth, scanner-mode + tenant gated, no raw biometrics stored. Portal station+enrolment management. Tests TC-B-195..198 + TC-P-025; gated 215; checks + qa-e2e green.
+
 - **27 Dec — Biometric staff attendance F56 Phase 1 (on QA):** principal picks a school-wide source (off/phone/scanner); phone mode binds one principal-approved device per staff and requires a signed single-use challenge at geofenced check-in/out (server keeps only the public key). Portal approval UI; mobile enrol + signed check-in with an injectable signer (mock in dev/QA, hardware signer in the dev build). Scanner mode + the phone hardware signer are Phase 2. Tests TC-B-190..194 + TC-P-024; gated 211; checks + qa-e2e green.
 
 - **26 Dec — Import marked-up file + full per-row validation (on QA):** download a copy of your workbook with a red first column listing each row's problems; re-upload with or without it (ignored on import). Every bad column in a row is now reported at once. 50k-issue cap keeps a 20k-row all-bad file within 512 MB; structural empty/no-sheets/unknown-column handling. Tests TC-B-186/187/188/189 + portal TC-P-023; gated 206; checks + qa-e2e green.

@@ -673,4 +673,10 @@ School-wide **source** set by the principal: **off** / **phone** (face/fingerpri
 - Backend: `SchoolPrefs.biometric_source` + `staff_devices` (migrate v16); `app/routers/biometric.py` (settings, register/my-device/challenge, principal list/approve/revoke); check-in/out enforcement. Tests TC-B-190..194.
 - Portal: Staff attendance → **Location & biometric** tab — source selector + pending/active device approvals. Test TC-P-024.
 - Mobile: injectable `BiometricSigner` (mock for dev/QA; the real hardware signer is wired in the dev/EAS build, which CI can't verify), staff enrol card, signed check-in.
-- **Phase 2 (deferred):** shared office **scanner** station behind a mock `ScannerDriver`; real vendor adapter when hardware is in hand. The phone's **hardware signer** also needs the dev/EAS build to be exercised on a real device.
+- **Phase 2 (done, 27 Dec):** shared office **scanner** station — see F56 Phase 2 below. The phone's **hardware signer** still needs the dev/EAS build to be exercised on a real device.
+
+### F56 · Biometric staff attendance — Phase 2 (shared scanner station) ✅ — 27 Dec (dev → TEST/QA)
+The office **station** option is now live. The station client authenticates to the server with a key the principal issues **once** (we store only its SHA-256 hash); the station's vendor SDK matches fingerprints **locally** and sends the server a template **reference** — no raw biometrics ever reach us. A scan maps the reference to the enrolled staff member and records a **check-in**, then a **check-out** on the next scan (no geofence — the station is the presence proof). Scans work only when the school's source is **scanner**, only with a valid non-revoked key, and only for that station's own school.
+- Backend: `biometric_stations` + `biometric_enrolments` (migrate v17); `X-Station-Key` auth; `/biometric/station/enrol` + `/scan` (station-key); principal `/biometric/stations` (create/list/revoke, key shown once) + `/biometric/enrolments` (list/remove). Tests TC-B-195..198.
+- Portal: Location & biometric tab (scanner mode) — add/remove stations with a one-time key banner, and the enrolled-staff list. Test TC-P-025.
+- Still pending: the real vendor **station client** (the app that captures fingerprints and calls enrol/scan) and the phone **hardware signer** — both need real hardware/a dev build to validate.
