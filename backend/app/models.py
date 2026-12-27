@@ -395,6 +395,35 @@ class StaffDevice(Base):
     challenge_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
+class BiometricStation(Base):
+    """A shared fingerprint station at the school office (F56 Phase 2). The station client authenticates to the server
+    with a key issued once by the principal; we keep only its SHA-256 hash. The station's vendor SDK does the matching
+    locally and sends us the matched template reference — the server never sees raw biometrics."""
+    __tablename__ = "biometric_stations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    school_id: Mapped[int] = mapped_column(ForeignKey("schools.id"), index=True)
+    label: Mapped[str] = mapped_column(String(80), default="")
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)   # sha256 hex of the station key
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class BiometricEnrolment(Base):
+    """A staff member enrolled at the shared station (F56 Phase 2). `reference` is the vendor's template id produced by
+    the station at enrolment — NOT a raw fingerprint. One active enrolment per staff member."""
+    __tablename__ = "biometric_enrolments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    school_id: Mapped[int] = mapped_column(ForeignKey("schools.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    reference: Mapped[str] = mapped_column(String(128), index=True)   # vendor template id the station matches against
+    status: Mapped[str] = mapped_column(String(10), default="active")  # active | removed
+    enrolled_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 class Vehicle(Archivable, Base):
     __tablename__ = "vehicles"
     id: Mapped[int] = mapped_column(primary_key=True)

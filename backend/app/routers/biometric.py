@@ -6,15 +6,16 @@ phone's secure hardware. Only the public key is stored server-side — a databas
 (a shared station at the office) is Phase 2; this module reserves the setting and rejects phone punches meanwhile.
 """
 import base64
+import hashlib
 import os
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import load_der_public_key
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -22,7 +23,8 @@ from sqlalchemy.orm import Session
 from ..auth import audit, require, require_module
 from ..db import get_db
 from ..deps import get_prefs
-from ..models import Role, StaffDevice, User, utcnow
+from ..models import BiometricEnrolment, BiometricStation, Role, School, StaffAttendance, StaffDevice, User, utcnow
+from ..util import SCHOOL_TZ, day_status, today
 
 router = APIRouter(prefix="/biometric", tags=["biometric"], dependencies=[Depends(require_module("staff_attendance"))])
 
@@ -204,3 +206,142 @@ def revoke_device(device_id: int, user: User = Depends(require(*MANAGER)), db: S
     audit(db, user, "biometric.device_revoked", f"user {dev.user_id} device {dev.id}")
     db.commit()
     return {"ok": True}
+
+
+# ================================================================ Phase 2: shared office scanner station
+def _key_hash(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def station_auth(x_station_key: str | None = Header(default=None), db: Session = Depends(get_db)) -> BiometricStation:
+    """Authenticate a station client by its key (never a user token). The key is matched by its SHA-256 hash."""
+    if not x_station_key:
+        raise HTTPException(401, "Station key required")
+    st = db.scalar(select(BiometricStation).where(BiometricStation.key_hash == _key_hash(x_station_key), BiometricStation.active.is_(True)))
+    if not st:
+        raise HTTPException(401, "Invalid or disabled station key")
+    st.last_seen_at = utcnow()
+    db.commit()
+    return st
+
+
+def _mark_from_station(db: Session, school: School, user: User) -> dict:
+    """Record a check-in (or, if already in, a check-out) for a staff member identified at the station. No geofence —
+    the station itself is the proof of presence at school."""
+    t = today()
+    ok, reason = day_status(db, school, t)
+    if not ok:
+        raise HTTPException(400, f"No school today ({reason})")
+    rec = db.scalar(select(StaffAttendance).where(StaffAttendance.user_id == user.id, StaffAttendance.date == t))
+    if not rec:
+        rec = StaffAttendance(school_id=school.id, user_id=user.id, date=t)
+        db.add(rec)
+    now_local = datetime.now(SCHOOL_TZ)
+    if not rec.check_in_at:
+        hh, mm = map(int, (get_prefs(db, school.id).late_after or "09:00").split(":"))
+        rec.check_in_at, rec.late = utcnow(), (now_local.hour, now_local.minute) > (hh, mm)
+        action = "in"
+    elif not rec.check_out_at:
+        rec.check_out_at = utcnow()
+        action = "out"
+    else:
+        raise HTTPException(409, "Already checked in and out today")
+    return {"action": action, "name": user.name, "late": rec.late}
+
+
+# ---------------- station management (principal) ----------------
+class StationIn(BaseModel):
+    label: str = Field(default="", max_length=80)
+
+
+def _station_out(s: BiometricStation) -> dict:
+    return {"id": s.id, "label": s.label, "active": s.active, "created_at": s.created_at, "last_seen_at": s.last_seen_at}
+
+
+@router.get("/stations")
+def list_stations(user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
+    rows = db.scalars(select(BiometricStation).where(BiometricStation.school_id == user.school_id, BiometricStation.active.is_(True)).order_by(BiometricStation.id)).all()
+    return [_station_out(s) for s in rows]
+
+
+@router.post("/stations")
+def create_station(body: StationIn, user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
+    key = secrets.token_urlsafe(32)
+    st = BiometricStation(school_id=user.school_id, label=body.label.strip(), key_hash=_key_hash(key), created_by=user.id)
+    db.add(st)
+    audit(db, user, "biometric.station_created", body.label)
+    db.commit()
+    return {**_station_out(st), "key": key}        # the key is shown once and never stored in the clear
+
+
+@router.post("/stations/{station_id}/revoke")
+def revoke_station(station_id: int, user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
+    st = db.get(BiometricStation, station_id)
+    if not st or st.school_id != user.school_id:
+        raise HTTPException(404, "Station not found")
+    st.active = False
+    audit(db, user, "biometric.station_revoked", str(station_id))
+    db.commit()
+    return {"ok": True}
+
+
+# ---------------- enrolment list / removal (principal) ----------------
+@router.get("/enrolments")
+def list_enrolments(user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
+    rows = db.scalars(select(BiometricEnrolment).where(BiometricEnrolment.school_id == user.school_id, BiometricEnrolment.status == "active").order_by(BiometricEnrolment.id)).all()
+    names = {u.id: u.name for u in db.scalars(select(User).where(User.id.in_([r.user_id for r in rows] or [0])))}
+    return [{"user_id": r.user_id, "staff": names.get(r.user_id, ""), "created_at": r.created_at, "last_used_at": r.last_used_at} for r in rows]
+
+
+@router.post("/enrolments/{user_id}/remove")
+def remove_enrolment(user_id: int, user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
+    enr = db.scalar(select(BiometricEnrolment).where(BiometricEnrolment.school_id == user.school_id, BiometricEnrolment.user_id == user_id, BiometricEnrolment.status == "active"))
+    if not enr:
+        raise HTTPException(404, "Not enrolled")
+    enr.status = "removed"
+    audit(db, user, "biometric.enrolment_removed", f"user {user_id}")
+    db.commit()
+    return {"ok": True}
+
+
+# ---------------- station client endpoints (station-key auth, no user token) ----------------
+station_router = APIRouter(prefix="/biometric/station", tags=["biometric"])
+
+
+class StationEnrolIn(BaseModel):
+    user_id: int
+    reference: str = Field(min_length=1, max_length=128)   # vendor template id captured at the station
+
+
+class StationScanIn(BaseModel):
+    reference: str = Field(min_length=1, max_length=128)
+
+
+@station_router.post("/enrol")
+def station_enrol(body: StationEnrolIn, st: BiometricStation = Depends(station_auth), db: Session = Depends(get_db)):
+    u = db.get(User, body.user_id)
+    if not u or u.school_id != st.school_id or u.role not in STAFF:
+        raise HTTPException(404, "Staff member not found at this school")
+    enr = db.scalar(select(BiometricEnrolment).where(BiometricEnrolment.school_id == st.school_id, BiometricEnrolment.user_id == u.id))
+    if not enr:
+        enr = BiometricEnrolment(school_id=st.school_id, user_id=u.id)
+        db.add(enr)
+    enr.reference, enr.status, enr.enrolled_by = body.reference, "active", st.id
+    db.commit()
+    return {"user_id": u.id, "staff": u.name, "status": "active"}
+
+
+@station_router.post("/scan")
+def station_scan(body: StationScanIn, st: BiometricStation = Depends(station_auth), db: Session = Depends(get_db)):
+    if (get_prefs(db, st.school_id).biometric_source or "off") != "scanner":
+        raise HTTPException(400, "This school is not set to use a biometric station.")
+    enr = db.scalar(select(BiometricEnrolment).where(BiometricEnrolment.school_id == st.school_id, BiometricEnrolment.reference == body.reference, BiometricEnrolment.status == "active"))
+    if not enr:
+        raise HTTPException(404, "Fingerprint not recognised — enrol this staff member first.")
+    u = db.get(User, enr.user_id)
+    if not u or not u.active:
+        raise HTTPException(404, "Staff member not found")
+    res = _mark_from_station(db, db.get(School, st.school_id), u)
+    enr.last_used_at = utcnow()
+    db.commit()
+    return res

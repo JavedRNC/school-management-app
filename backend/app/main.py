@@ -176,7 +176,7 @@ async def security_headers(request, call_next):
 
 
 for r in (auth.router, school.router, academics.router, dashboard.router, settings.router, admin.router,
-          leaves.router, comms.router, comms.poll_router, staff_attendance.router, biometric.router, transport.router, fees.router, bell.router, data.router, appversion.router, public.router, onboarding.router, portal.router, payroll.router, student_access.router, notifications.router, backups.router):
+          leaves.router, comms.router, comms.poll_router, staff_attendance.router, biometric.router, biometric.station_router, transport.router, fees.router, bell.router, data.router, appversion.router, public.router, onboarding.router, portal.router, payroll.router, student_access.router, notifications.router, backups.router):
     app.include_router(r)
 
 

@@ -12,7 +12,7 @@ from sqlalchemy import MetaData, inspect, select, text
 from .db import Base, SessionLocal, engine
 from .models import Meta
 
-SCHEMA_VERSION = 16  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access, v12 school login number, v13 in-app notifications, v14 align default plans to the website, v15 posts.expires_on, v16 school_prefs.biometric_source + staff_devices (all additive)
+SCHEMA_VERSION = 17  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access, v12 school login number, v13 in-app notifications, v14 align default plans to the website, v15 posts.expires_on, v16 school_prefs.biometric_source + staff_devices, v17 biometric_stations + biometric_enrolments (all additive)
 log = logging.getLogger("migrate")
 
 

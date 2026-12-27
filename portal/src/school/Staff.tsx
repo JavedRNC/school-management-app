@@ -110,6 +110,8 @@ function Setup({ canWrite }: { canWrite: boolean }) {
 }
 
 type Device = { id: number; label: string; platform: string; status: string; staff?: string; key_alg?: string; last_used_at?: string | null };
+type Station = { id: number; label: string; active: boolean; last_seen_at?: string | null };
+type Enrolment = { user_id: number; staff: string; last_used_at?: string | null };
 const SOURCES: [string, string][] = [['off', 'Off'], ['phone', 'Phone — face / fingerprint + location'], ['scanner', 'Biometric station at the office']];
 
 function Biometric({ canWrite }: { canWrite: boolean }) {
@@ -126,6 +128,13 @@ function Biometric({ canWrite }: { canWrite: boolean }) {
   const revoke = async (d: Device) => { if (await act(`r${d.id}`, () => api(`/biometric/devices/${d.id}/revoke`, { method: 'POST' }), `${d.staff}'s device removed`)) devs.reload(); };
   const pending = (devs.data ?? []).filter((d) => d.status === 'pending');
   const active = (devs.data ?? []).filter((d) => d.status === 'active');
+  // scanner mode
+  const stations = useLoad(() => (source === 'scanner' ? api<Station[]>('/biometric/stations') : Promise.resolve([] as Station[])), [source]);
+  const enrols = useLoad(() => (source === 'scanner' ? api<Enrolment[]>('/biometric/enrolments') : Promise.resolve([] as Enrolment[])), [source]);
+  const [newKey, setNewKey] = useState<string | null>(null);
+  const addStation = async () => { const r = await act('addst', () => api<{ key: string }>('/biometric/stations', { method: 'POST', body: { label: 'Office station' } }), 'Station added — copy its key now'); if (r) { setNewKey(r.key); stations.reload(); } };
+  const revokeStation = async (st: Station) => { if (await act(`st${st.id}`, () => api(`/biometric/stations/${st.id}/revoke`, { method: 'POST' }), 'Station removed')) stations.reload(); };
+  const removeEnrol = async (e: Enrolment) => { if (await act(`en${e.user_id}`, () => api(`/biometric/enrolments/${e.user_id}/remove`, { method: 'POST' }), `${e.staff} removed`)) enrols.reload(); };
   return (
     <section className="card stack" style={{ maxWidth: 620 }} aria-labelledby="bio-h">
       <h2 id="bio-h">Biometric attendance</h2>
@@ -150,6 +159,26 @@ function Biometric({ canWrite }: { canWrite: boolean }) {
             ))}</div> : null}
           </div>
         )
+      ) : null}
+      {source === 'scanner' ? (
+        <div className="stack">
+          {newKey ? <div className="alert warn" role="alert"><div className="grow"><b>Copy this station key now — it is shown only once.</b><br /><code style={{ wordBreak: 'break-all' }}>{newKey}</code><br /><small>Paste it into the station app at the office. If you lose it, remove the station and add a new one.</small></div><Button kind="small" onClick={() => setNewKey(null)}>Done</Button></div> : null}
+          <div className="spread"><h3>Stations</h3>{canWrite ? <Button kind="small" icon="plus" busy={busy === 'addst'} onClick={addStation}>Add station</Button> : null}</div>
+          {stations.error ? <ErrorBox message={stations.error} onRetry={stations.reload} /> : !stations.data ? <Loading rows={1} /> : !stations.data.length ? <Empty title="No stations yet">Add a station, then paste its key into the scanner app at the office.</Empty> : (
+            <div className="list" aria-label="Stations">{stations.data.map((st) => (
+              <div key={st.id} className="item"><div className="grow"><b>{st.label || 'Station'}</b><small>{st.last_seen_at ? `last seen ${dayLabel(st.last_seen_at)}` : 'not connected yet'}</small></div>
+                {canWrite ? <Button kind="small" busy={busy === `st${st.id}`} onClick={() => revokeStation(st)}>Remove</Button> : null}</div>
+            ))}</div>
+          )}
+          <h3>Enrolled staff</h3>
+          <p className="muted small">Staff are enrolled at the station itself (fingerprint captured there). They appear here once enrolled.</p>
+          {enrols.error ? <ErrorBox message={enrols.error} onRetry={enrols.reload} /> : !enrols.data ? <Loading rows={1} /> : !enrols.data.length ? <Empty title="No one enrolled yet" /> : (
+            <div className="list" aria-label="Enrolled staff">{enrols.data.map((e) => (
+              <div key={e.user_id} className="item"><div className="person grow"><Avatar name={e.staff} /><div><b>{e.staff}</b><small>{e.last_used_at ? `last used ${dayLabel(e.last_used_at)}` : 'not used yet'}</small></div></div>
+                {canWrite ? <Button kind="small" busy={busy === `en${e.user_id}`} onClick={() => removeEnrol(e)}>Remove</Button> : null}</div>
+            ))}</div>
+          )}
+        </div>
       ) : null}
     </section>
   );
