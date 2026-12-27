@@ -110,7 +110,7 @@ def test_staff_attendance_location_and_marking_by_hand(principal_page, school, s
     page = principal_page
     go(page, "/school/staff")
     heading(page, "Staff attendance")
-    tab(page, "School location")
+    tab(page, "Location & biometric")
     # TC-P-035.1 — A wrong latitude and distance are refused
     page.get_by_label("Latitude").fill("123")                                      # not a real latitude
     page.get_by_label("Longitude").fill("85.3096")
