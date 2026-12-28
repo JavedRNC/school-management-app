@@ -172,10 +172,14 @@ def migrate() -> None:
             "CREATE INDEX IF NOT EXISTS ix_notifications_user_created ON notifications (user_id, created_at)")
     if v < SCHEMA_VERSION:
         if v == 0 or v >= 2:
+            # Add-column steps must run BEFORE any step that issues an ORM select of School/User: the ORM model already
+            # has every current column, so e.g. _ensure_school_number's select(School) emits "schools.logo_url" and fails
+            # if that column has not been added yet. So _ensure_image_columns (adds schools.logo_url, users.photo_url)
+            # runs first, before _ensure_school_number backfills via select(School).
+            _ensure_image_columns()    # v18: add schools.logo_url + users.photo_url (skips cleanly if already present)
             _ensure_school_number()   # v12: add + backfill schools.number (skips cleanly if already present)
             _ensure_post_expires_on()  # v15: add posts.expires_on (skips cleanly if already present)
             _ensure_prefs_biometric()  # v16: add school_prefs.biometric_source (skips cleanly if already present)
-            _ensure_image_columns()    # v18: add schools.logo_url + users.photo_url (skips cleanly if already present)
         with SessionLocal() as db:
             if 0 < v < 10:
                 _add_module_to_top_plan(db, "payroll")

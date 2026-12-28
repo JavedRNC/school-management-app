@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 316 |
-| — API | 202 |
+| Automated test cases | 317 |
+| — API | 203 |
 | — Portal | 78 |
 | — Android app | 36 |
 | Automated sub-cases inside them | 373 |
 | Smoke | 36 |
 | Sanity | 121 |
-| Regression | 316 |
+| Regression | 317 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **696** |
+| **Total cases in this list** | **697** |
 
 ## API (backend, pytest)
 
@@ -272,6 +272,7 @@ suites on every push to `dev`.
 | **TC-B-201** | **A banner accepts an uploaded /media image, not just an https link** | Regression | Automated | `backend/tests/test_uploads.py::test_banner_accepts_uploaded_image` |
 | **TC-B-202** | **A school logo is uploaded and saved on the school; junk is refused** | Regression | Automated | `backend/tests/test_uploads.py::test_school_logo` |
 | **TC-B-203** | **A staff member's profile photo is uploaded and saved on the user** | Regression | Automated | `backend/tests/test_uploads.py::test_profile_photo` |
+| **TC-B-204** | **migrate() upgrades an existing older database (new columns added before any ORM select)** | Regression | Automated | `backend/tests/test_reset.py::test_upgrade_from_older_schema` |
 
 ## Portal (web, Admin + Principal — Playwright)
 

@@ -86,6 +86,48 @@ def test_fresh_start():
     assert p["after"]["schools"] == 3 and p["after"]["people"] == p["before"]["people"]
 
 
+# A pre-v18 database: the current schema with the v18 columns removed and the version set back. migrate() must bring it
+# up to date without crashing — it must add new columns BEFORE any step that does an ORM select of School/User (a select
+# emits every current column, so it fails if a column the model declares has not been added yet). This guards the real
+# upgrade path that unit tests miss, because they build a fresh schema where create_all already made every column.
+UPGRADE_SCRIPT = r"""
+import json, sqlite3
+from app.db import engine, SessionLocal
+from app.models import Base, School
+Base.metadata.create_all(engine)
+with SessionLocal() as db:
+    db.add(School(code="UPGRD", name="Upgrade Co")); db.commit()        # number left NULL so the v12 backfill runs
+path = engine.url.database
+c = sqlite3.connect(path)
+c.execute("ALTER TABLE schools DROP COLUMN logo_url")                   # simulate the pre-v18 schema
+c.execute("ALTER TABLE users DROP COLUMN photo_url")
+c.execute("INSERT INTO meta(key,value) VALUES('schema_version','17')")
+c.commit(); c.close()
+from app.migrate import migrate, _current_version
+migrate()
+c = sqlite3.connect(path)
+scols = [r[1] for r in c.execute("PRAGMA table_info(schools)")]
+ucols = [r[1] for r in c.execute("PRAGMA table_info(users)")]
+number = c.execute("SELECT number FROM schools WHERE code='UPGRD'").fetchone()[0]
+c.close()
+print("RESULT" + json.dumps({"version": _current_version(), "logo": "logo_url" in scols,
+                             "photo": "photo_url" in ucols, "number": number}))
+"""
+
+
+@pytest.mark.tc("TC-B-204", "migrate() upgrades an existing older database (new columns added before any ORM select)")
+@pytest.mark.regression
+def test_upgrade_from_older_schema():
+    db = tempfile.NamedTemporaryFile(suffix=".db", delete=False).name
+    env = {k: v for k, v in os.environ.items() if k not in ("APP_ENV", "DEMO_SIZE", "DATABASE_URL", "TEST_DATABASE_URL")}
+    env.update({"DATABASE_URL": f"sqlite:///{db}", "APP_ENV": "prod", "ALLOW_DEFAULT_ADMIN_PASSWORD": "1"})   # prod: no fresh-start wipe
+    out = subprocess.run([sys.executable, "-c", UPGRADE_SCRIPT], cwd=BACKEND, env=env, capture_output=True, text=True, timeout=300)
+    assert out.returncode == 0, out.stderr[-2000:]
+    r = json.loads(out.stdout.split("RESULT", 1)[1])
+    assert r["version"] == 18 and r["logo"] and r["photo"], r          # columns added, schema advanced, no crash
+    assert r["number"] is not None                                     # the older row was still backfilled
+
+
 @pytest.mark.tc("TC-B-162", "DEV and TEST get a full-size demo school of over 500 people; tests and local runs keep the small one")
 @pytest.mark.regression
 def test_large_demo():
