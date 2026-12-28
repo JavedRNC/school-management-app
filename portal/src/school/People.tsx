@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '../api';
-import { Avatar, Chips, Drawer, IconButton, RowActions, Tabs, useAct, useConfirm, useFilter } from '../kit';
+import { Avatar, Chips, Drawer, IconButton, ImageUpload, RowActions, Tabs, useAct, useConfirm, useFilter } from '../kit';
 import { Badge, Button, Empty, ErrorBox, Loading, PageHead, Select, Text, useLoad, useToast } from '../ui';
 import { ReadOnlyNote, ROLE_LABEL, useSchool, type Klass, type Person } from './ctx';
 
@@ -67,7 +67,7 @@ export function People() {
               <thead><tr><th>Name</th><th>Login ID</th>{tab === 'student' ? <><th>Class</th><th>Roll no.</th></> : null}{tab === 'parent' ? <th>Children</th> : null}<th>Phone</th><th><span className="sr">Actions</span></th></tr></thead>
               <tbody>{rows.slice(0, 300).map((u) => (
                 <tr key={u.id}>
-                  <td className="primary-cell"><div className="person"><Avatar name={u.name} /><div><b>{u.name}</b>{u.must_change_password ? <small>Has not signed in yet</small> : null}</div></div></td>
+                  <td className="primary-cell"><div className="person"><Avatar name={u.name} photoUrl={u.photo_url} /><div><b>{u.name}</b>{u.must_change_password ? <small>Has not signed in yet</small> : null}</div></div></td>
                   <td data-label="Login ID" className="num">{u.login_id}</td>
                   {tab === 'student' ? <><td data-label="Class">{u.class_id ? className.get(u.class_id) ?? '—' : '—'}</td><td data-label="Roll no." className="num">{u.roll_no ?? '—'}</td></> : null}
                   {tab === 'parent' ? <td data-label="Children">{u.children_ids.length ? u.children_ids.map((id) => studentName.get(id)?.name ?? '…').join(', ') : <Badge status="grace">Not linked</Badge>}</td> : null}
@@ -95,7 +95,7 @@ function PersonForm({ role, person, classes, students, onClose, onSaved }: { rol
   const { act, busy } = useAct();
   const [f, setF] = useState(() => ({
     name: person?.name ?? '', login_id: person?.login_id ?? '', password: person ? '' : newPassword(), phone: person?.phone ?? '', email: person?.email ?? '', address: person?.address ?? '',
-    dob: person?.dob ?? '', blood_group: person?.blood_group ?? '', class_id: person?.class_id ? String(person.class_id) : '', roll_no: person?.roll_no ? String(person.roll_no) : '',
+    dob: person?.dob ?? '', blood_group: person?.blood_group ?? '', photo_url: person?.photo_url ?? '', class_id: person?.class_id ? String(person.class_id) : '', roll_no: person?.roll_no ? String(person.roll_no) : '',
     children_ids: person?.children_ids ?? [], scope_class_ids: person?.scope_class_ids ?? [],
     permissions: { ...(DEFAULT_RIGHTS[role] ?? {}), ...(person?.permissions ?? {}) } as Record<string, string>, relation: 'Parent',
   }));
@@ -122,6 +122,7 @@ function PersonForm({ role, person, classes, students, onClose, onSaved }: { rol
     if (Object.keys(bad).length) return;
     const body: Record<string, unknown> = {
       name: f.name, login_id: f.login_id, phone: f.phone, email: f.email, address: f.address, dob: f.dob || null, blood_group: f.blood_group,
+      ...(person ? { photo_url: f.photo_url } : {}),
       ...(role === 'student' ? { class_id: Number(f.class_id), roll_no: f.roll_no ? Number(f.roll_no) : null } : {}),
       ...(role === 'parent' ? { children_ids: f.children_ids, ...(person ? {} : { relation: f.relation }) } : {}),
       ...(staffRole ? { permissions: f.permissions } : {}),
@@ -137,6 +138,7 @@ function PersonForm({ role, person, classes, students, onClose, onSaved }: { rol
     <Drawer title={person ? `Edit ${person.name}` : `Add ${ROLE_LABEL[role].toLowerCase()}`} sub={person ? ROLE_LABEL[role] : 'They set their own password the first time they sign in.'} onClose={onClose}
       footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" form="person-form" busy={busy === 'save'}>{person ? 'Save changes' : `Add ${ROLE_LABEL[role].toLowerCase()}`}</Button></>}>
       <form id="person-form" className="stack" onSubmit={save} noValidate>
+        {person ? <ImageUpload kind="avatar" value={f.photo_url} onChange={(v) => set('photo_url', v)} label="Profile photo (optional)" /> : null}
         <Text label="Full name" value={f.name} onChange={(v) => set('name', v)} error={err.name} maxLength={120} autoComplete="off" />
         <div className="cols">
           <Text label={idLabel} value={f.login_id} onChange={(v) => set('login_id', v)} error={err.login_id} maxLength={60} autoComplete="off" />

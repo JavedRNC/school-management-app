@@ -8,6 +8,7 @@ import {
 import { AnimatedFAB, Avatar, Button, Text, TouchableRipple } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { getBaseUrl } from '@/lib/api';
 import { haptic, prefersReducedMotion, ToastHost, useSheetToastHost } from '@/lib/feedback';
 import { cardEdge, glow, initials, radius, shadow, space, Tone, toneColors, useAppTheme } from '@/lib/theme';
 
@@ -138,11 +139,15 @@ const AVATAR_LIGHT = [['#DCEBE4', '#1E4D3F'], ['#FBE7BC', '#6B4500'], ['#F5DED3'
 const AVATAR_DARK = [['#1F4D3F', '#CDEBDD'], ['#5A4200', '#FFE6B3'], ['#5E2A14', '#FFDBCC'], ['#1F4660', '#D3E9F8'], ['#47305A', '#EEDCF8'], ['#3B4320', '#E3EBC2']];
 
 /** `light` is kept for older callers that sat on the dark hero; headers are light now, so it draws the brand disc. */
-export function UserAvatar({ name, size = 44, light }: { name: string; size?: number; light?: boolean }) {
+export function UserAvatar({ name, size = 44, light, photoUrl }: { name: string; size?: number; light?: boolean; photoUrl?: string }) {
   const t = useAppTheme();
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 997;
   const [bg, fg] = (t.dark ? AVATAR_DARK : AVATAR_LIGHT)[h % 6];
+  if (photoUrl) {
+    const uri = photoUrl.startsWith('/') ? `${getBaseUrl().replace(/\/+$/, '')}${photoUrl}` : photoUrl;
+    return <Avatar.Image size={size} source={{ uri }} />;
+  }
   return (
     <Avatar.Text size={size} label={initials(name)}
       style={{ backgroundColor: light ? t.colors.primary : bg }}

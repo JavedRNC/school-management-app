@@ -24,6 +24,7 @@ def school_info(db: Session, user: User) -> dict:
     sub = subscription_summary(db, s)
     info = {
         "id": s.id, "code": s.code, "name": s.name, "address": s.address, "phone": s.phone, "board": s.board,
+        "logo_url": s.logo_url,
         "working_days": s.working_days or [], "today_is_school_day": is_open, "closed_reason": reason,
         "share_contact_with_admin": s.share_contact_with_admin,
         "support_access_until": s.support_access_until,

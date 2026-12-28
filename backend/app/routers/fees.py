@@ -730,7 +730,7 @@ def receipt_out(db: Session, school: School, p: FeePayment) -> dict:
         "amount": r2(p.amount), "amount_words": amount_in_words(p.amount), "mode": p.mode, "reference": p.reference,
         "paid_on": p.paid_on, "note": p.note, "received_by_name": rb.name if rb else "", "issued_at": p.confirmed_at or p.created_at,
         "academic_year": academic_year(p.paid_on),
-        "school": {"name": school.name, "code": school.code, "address": school.address, "phone": school.phone, "board": school.board},
+        "school": {"name": school.name, "code": school.code, "address": school.address, "phone": school.phone, "board": school.board, "logo_url": school.logo_url},
         "student": {"id": s.id, "name": s.name, "admission_no": s.login_id, "class_name": cm.get(s.class_id, ""), "roll_no": s.roll_no},
         "parent_name": par.name if par else "",
         "lines": [{"title": it.title, "kind": it.kind, "period": it.period, "charge": r2(it.amount), "amount": r2(a.amount)} for a, it in allocs],

@@ -82,3 +82,25 @@ def test_banner_accepts_uploaded_image(c):
     # a non-image, non-https string is still refused
     bad = c.post("/banners", headers=h, json={"title": "x", "image_url": "javascript:alert(1)"})
     assert bad.status_code == 400
+
+
+@pytest.mark.tc("TC-B-202", "A school logo is uploaded and saved on the school; junk is refused")
+@pytest.mark.regression
+def test_school_logo(c):
+    h = login(c, "principal")
+    url = c.post("/uploads/image", headers=h, data={"kind": "logo"}, files={"file": ("l.png", _img(600, 600, "PNG"), "image/png")}).json()["url"]
+    assert c.put("/school/settings", headers=h, json={"logo_url": url}).status_code == 200
+    assert c.get("/school/me", headers=h).json()["logo_url"] == url
+    assert c.put("/school/settings", headers=h, json={"logo_url": "ftp://x/y.png"}).status_code == 422
+    assert c.put("/school/settings", headers=h, json={"logo_url": ""}).status_code == 200        # clearing is allowed
+
+
+@pytest.mark.tc("TC-B-203", "A staff member's profile photo is uploaded and saved on the user")
+@pytest.mark.regression
+def test_profile_photo(c):
+    h = login(c, "principal")
+    teacher = next(u for u in c.get("/users", headers=h).json() if u["role"] == "teacher")
+    url = c.post("/uploads/image", headers=h, data={"kind": "avatar"}, files={"file": ("a.jpg", _img(500, 500), "image/jpeg")}).json()["url"]
+    assert c.put(f"/users/{teacher['id']}", headers=h, json={"photo_url": url}).status_code == 200
+    assert next(u for u in c.get("/users", headers=h).json() if u["id"] == teacher["id"])["photo_url"] == url
+    assert c.put(f"/users/{teacher['id']}", headers=h, json={"photo_url": "data:x"}).status_code == 422

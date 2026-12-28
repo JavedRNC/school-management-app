@@ -3,10 +3,12 @@ import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 import { PDF_FILE, saveToPhone, type Saved } from '@/lib/saveFile';
 
+import { getBaseUrl } from '@/lib/api';
 import { fmtDate, inr, MODE_LABEL } from '@/lib/fees';
 import type { FeeReceipt } from '@/lib/types';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const mediaUrl = (u?: string) => (u ? (u.startsWith('/') ? `${getBaseUrl().replace(/\/+$/, '')}${u}` : u) : '');
 
 /** Printable fee receipt (A5-friendly, prints fine on A4). */
 export function buildReceiptHtml(r: FeeReceipt): string {
@@ -16,6 +18,7 @@ export function buildReceiptHtml(r: FeeReceipt): string {
   const lines = r.lines.map((l, i) => `
       <tr><td>${i + 1}</td><td>${esc(l.title)}</td><td class="n">${esc(inr(l.charge))}</td><td class="n">${esc(inr(l.amount))}</td></tr>`).join('');
   const ref = r.reference ? ` &nbsp;·&nbsp; Ref: <b>${esc(r.reference)}</b>` : '';
+  const logo = mediaUrl(r.school.logo_url);
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Receipt ${esc(r.receipt_no)}</title>
 <style>
@@ -50,6 +53,7 @@ export function buildReceiptHtml(r: FeeReceipt): string {
 <div class="wrap">
   ${cancelled ? '<div class="wm">CANCELLED</div>' : '<div class="stamp">PAID</div>'}
   <div class="head">
+    ${logo ? `<img src="${esc(logo)}" alt="" style="height:54px;max-width:160px;object-fit:contain;margin-bottom:6px" />` : ''}
     <h1>${esc(r.school.name)}</h1>
     ${sub ? `<div class="sub">${sub}</div>` : ''}
     <div class="title">FEE RECEIPT</div>

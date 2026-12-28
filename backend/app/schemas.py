@@ -1,8 +1,18 @@
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .models import Role
+
+
+def _check_image_url(v: str | None) -> str | None:
+    """An image field must be empty, an uploaded /media path, or an https:// link — never anything else."""
+    if v is None:
+        return v
+    v = v.strip()
+    if v and not (v.startswith("/media/") or v.startswith("https://")):
+        raise ValueError("Use an uploaded photo or an https:// link")
+    return v
 
 
 class ORM(BaseModel):
@@ -25,6 +35,7 @@ class UserOut(ORM):
     role: Role
     phone: str = ""
     email: str = ""
+    photo_url: str = ""
     address: str = ""
     dob: date | None = None
     blood_group: str = ""
@@ -83,6 +94,8 @@ class UserUpdate(BaseModel):
     scope_class_ids: list[int] | None = None
     children_ids: list[int] | None = None
     active: bool | None = None
+    photo_url: str | None = Field(default=None, max_length=500)
+    _photo = field_validator("photo_url")(_check_image_url)
 
 
 # ---------------------------------------------------------------- school setup
@@ -278,8 +291,10 @@ class SchoolSettingsIn(BaseModel):
     address: str | None = None
     phone: str | None = None
     board: str | None = None
+    logo_url: str | None = Field(default=None, max_length=500)
     working_days: list[int] | None = None
     share_contact_with_admin: bool | None = None
+    _logo = field_validator("logo_url")(_check_image_url)
 
 
 # ---------------------------------------------------------------- admin

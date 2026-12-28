@@ -99,10 +99,14 @@ export function Drawer({ title, sub, onClose, children, footer, wide }: { title:
 
 // ---------------------------------------------------------------- small pieces
 const HUES = [222, 262, 12, 152, 32, 192, 322, 92];
-export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 36, photoUrl }: { name: string; size?: number; photoUrl?: string }) {
   const initials = name.replace(/^(Mr|Mrs|Ms|Dr|Shri|Smt)\.?\s+/i, '').split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  if (photoUrl) {
+    const src = photoUrl.startsWith('/') ? `${API_URL}${photoUrl}` : photoUrl;
+    return <img className="avatar" src={src} alt="" aria-hidden="true" style={{ width: size, height: size, objectFit: 'cover' }} />;
+  }
   return <span className="avatar" aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.38, background: `hsl(${HUES[h % HUES.length]} 55% 42%)` }}>{initials || '?'}</span>;
 }
 

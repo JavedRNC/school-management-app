@@ -56,6 +56,7 @@ class School(Base):
     address: Mapped[str] = mapped_column(Text, default="")
     phone: Mapped[str] = mapped_column(String(30), default="")
     board: Mapped[str] = mapped_column(String(40), default="")
+    logo_url: Mapped[str] = mapped_column(String(500), default="")   # uploaded /media path; shown on receipts, portal, app
     working_days: Mapped[list] = mapped_column(JSON, default=lambda: [0, 1, 2, 3, 4, 5])  # 0=Mon … 6=Sun
     # privacy (F25)
     share_contact_with_admin: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -121,6 +122,7 @@ class User(Base):
     # profile
     phone: Mapped[str] = mapped_column(String(20), default="")
     email: Mapped[str] = mapped_column(String(200), default="")
+    photo_url: Mapped[str] = mapped_column(String(500), default="")   # uploaded /media path for the person's profile photo
     address: Mapped[str] = mapped_column(Text, default="")
     dob: Mapped[date | None] = mapped_column(Date, nullable=True)
     blood_group: Mapped[str] = mapped_column(String(5), default="")

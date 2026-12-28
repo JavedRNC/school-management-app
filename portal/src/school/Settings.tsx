@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type AuditRow } from '../api';
 import { Banners } from '../Banners';
-import { Chips, DAYS, Switch, Tabs, useAct, useConfirm } from '../kit';
+import { Chips, DAYS, ImageUpload, Switch, Tabs, useAct, useConfirm } from '../kit';
 import { Badge, Button, Empty, ErrorBox, fmtDate, fmtDateTime, fmtInt, fmtMoney, Loading, PageHead, parseTime, Select, Text, useDebounced, useLoad, words } from '../ui';
 import { ReadOnlyNote, useSchool, type Klass, type SchoolMe } from './ctx';
 
@@ -27,7 +27,7 @@ export function Settings() {
 function Profile({ school }: { school: SchoolMe }) {
   const { setSchool } = useSchool();
   const { act, busy } = useAct();
-  const [f, setF] = useState({ name: school.name, address: school.address, phone: school.phone, board: school.board, working_days: school.working_days });
+  const [f, setF] = useState({ name: school.name, address: school.address, phone: school.phone, board: school.board, logo_url: school.logo_url ?? '', working_days: school.working_days });
   const [err, setErr] = useState<Record<string, string>>({});
   const ro = !school.can_write;
   async function save(e: React.FormEvent) {
@@ -48,6 +48,7 @@ function Profile({ school }: { school: SchoolMe }) {
         <Text label="Phone" value={f.phone} onChange={(v) => setF({ ...f, phone: v })} maxLength={20} inputMode="tel" disabled={ro} />
         <Text label="Board" value={f.board} onChange={(v) => setF({ ...f, board: v })} maxLength={40} placeholder="CBSE" disabled={ro} />
       </div>
+      {!ro ? <ImageUpload kind="logo" value={f.logo_url} onChange={(v) => setF({ ...f, logo_url: v })} label="School logo (optional) — shown on receipts and in the app" /> : null}
       <div><Chips label="Working days" options={DAYS.map((d, i) => ({ id: i, label: d }))} value={f.working_days} onChange={(v) => !ro && setF({ ...f, working_days: v })} />
         {err.days ? <span className="field"><span className="err" role="alert">{err.days}</span></span> : <p className="small muted" style={{ marginTop: 6 }}>Attendance and the timetable follow these days.</p>}</div>
       {!ro ? <div><Button kind="primary" type="submit" busy={busy === 'save'}>Save profile</Button></div> : null}

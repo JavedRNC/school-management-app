@@ -11,6 +11,7 @@ export interface User {
   role: Role;
   phone: string;
   email: string;
+  photo_url: string;
   address: string;
   dob: string | null;
   blood_group: string;
@@ -52,6 +53,7 @@ export interface SchoolInfo {
   address: string;
   phone: string;
   board: string;
+  logo_url: string;
   working_days: number[]; // 0=Mon … 6=Sun
   today_is_school_day: boolean;
   closed_reason: string;
@@ -568,7 +570,7 @@ export interface BatchPreview { count: number; total: number; by_class: { class_
 export interface FeeReceipt {
   id: number; receipt_no: string; status: PayStatus; cancel_reason: string; amount: number; amount_words: string;
   mode: PayMode; reference: string; paid_on: string; note: string; received_by_name: string; issued_at: string; academic_year: string;
-  school: { name: string; code: string; address: string; phone: string; board: string };
+  school: { name: string; code: string; address: string; phone: string; board: string; logo_url?: string };
   student: { id: number; name: string; admission_no: string; class_name: string; roll_no: number | null };
   parent_name: string;
   lines: { title: string; kind: FeeKind; period: string; charge: number; amount: number }[];

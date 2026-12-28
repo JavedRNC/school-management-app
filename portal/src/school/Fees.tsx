@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '../api';
+import { api, API_URL } from '../api';
 import { LineChart } from '../charts';
 import { Chips, CountUp, Drawer, IconButton, num, printNode, Switch, Tabs, TextArea, today, useAct, useConfirm } from '../kit';
 import { Badge, Button, Empty, ErrorBox, fmtDate, fmtInt, fmtMoney, Loading, Modal, PageHead, Select, Text, useDebounced, useLoad } from '../ui';
@@ -19,7 +19,7 @@ type Config = { monthly_amount: number; class_amounts: Record<string, number>; r
   transport_enabled: boolean; expected_monthly: number; current_period: string; generated_months: string[] };
 type Batch = { id: number; title: string; amount: number; due_date: string | null; note: string; target_label: string; count: number; paid_count: number; expected: number; collected: number; outstanding: number };
 type Receipt = { id: number; receipt_no: string; status: string; cancel_reason: string; amount: number; amount_words: string; mode: string; reference: string; paid_on: string; note: string; received_by_name: string; academic_year: string;
-  school: { name: string; code: string; address: string; phone: string }; student: { name: string; admission_no: string; class_name: string; roll_no: number | null }; parent_name: string;
+  school: { name: string; code: string; address: string; phone: string; logo_url: string }; student: { name: string; admission_no: string; class_name: string; roll_no: number | null }; parent_name: string;
   lines: { title: string; charge: number; amount: number }[]; balance_after: number; footer: string };
 type Tab = 'overview' | 'students' | 'receipts' | 'claims' | 'charges' | 'setup';
 const MODES: [string, string][] = [['cash', 'Cash'], ['upi', 'UPI'], ['cheque', 'Cheque'], ['bank', 'Bank transfer'], ['online', 'Online']];
@@ -265,7 +265,7 @@ function ReceiptView({ id, canWrite, onClose, onChanged }: { id: number; canWrit
       footer={x ? <>{canWrite && x.status === 'confirmed' ? <Button kind="danger" onClick={() => setCancel(true)}>Cancel receipt</Button> : null}<Button kind="primary" icon="print" onClick={() => printNode(document.getElementById('receipt'))}>Print or save as PDF</Button></> : undefined}>
       {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : !x ? <Loading rows={6} /> : (
         <div className="receipt" id="receipt">
-          <div className="spread"><div><h3>{x.school.name}</h3><div className="small">{x.school.address}{x.school.phone ? ` · ${x.school.phone}` : ''}</div></div>{x.status !== 'confirmed' ? <span className="void">CANCELLED</span> : null}</div>
+          <div className="spread"><div className="row" style={{ gap: 12, alignItems: 'center' }}>{x.school.logo_url ? <img className="receipt-logo" src={x.school.logo_url.startsWith('/') ? `${API_URL}${x.school.logo_url}` : x.school.logo_url} alt="" /> : null}<div><h3>{x.school.name}</h3><div className="small">{x.school.address}{x.school.phone ? ` · ${x.school.phone}` : ''}</div></div></div>{x.status !== 'confirmed' ? <span className="void">CANCELLED</span> : null}</div>
           <table><tbody>
             <tr><th>Receipt no.</th><td>{x.receipt_no}</td><th>Date</th><td>{fmtDate(x.paid_on)}</td></tr>
             <tr><th>Student</th><td>{x.student.name}</td><th>Class</th><td>{x.student.class_name}{x.student.roll_no ? ` · roll ${x.student.roll_no}` : ''}</td></tr>

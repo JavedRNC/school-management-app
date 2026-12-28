@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 
 export interface SchoolMe {
-  id: number; code: string; name: string; address: string; phone: string; board: string; working_days: number[];
+  id: number; code: string; name: string; address: string; phone: string; board: string; logo_url: string; working_days: number[];
   today_is_school_day: boolean; closed_reason: string; share_contact_with_admin: boolean; support_access_until: string | null;
   modules: string[]; status: string; can_write: boolean; module_names: Record<string, string>;
   subscription: {
@@ -14,7 +14,7 @@ export interface SchoolMe {
   };
 }
 export interface Person {
-  id: number; login_id: string; name: string; role: string; phone: string; email: string; address: string; dob: string | null; blood_group: string;
+  id: number; login_id: string; name: string; role: string; phone: string; email: string; photo_url: string; address: string; dob: string | null; blood_group: string;
   class_id: number | null; roll_no: number | null; permissions: Record<string, string> | null; scope_class_ids: number[] | null;
   must_change_password: boolean; active: boolean; children_ids: number[]; parent_ids: number[];
 }

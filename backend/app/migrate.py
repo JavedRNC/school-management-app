@@ -12,7 +12,7 @@ from sqlalchemy import MetaData, inspect, select, text
 from .db import Base, SessionLocal, engine
 from .models import Meta
 
-SCHEMA_VERSION = 17  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access, v12 school login number, v13 in-app notifications, v14 align default plans to the website, v15 posts.expires_on, v16 school_prefs.biometric_source + staff_devices, v17 biometric_stations + biometric_enrolments (all additive)
+SCHEMA_VERSION = 18  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access, v12 school login number, v13 in-app notifications, v14 align default plans to the website, v15 posts.expires_on, v16 school_prefs.biometric_source + staff_devices, v17 biometric_stations + biometric_enrolments, v18 schools.logo_url + users.photo_url (all additive)
 log = logging.getLogger("migrate")
 
 
@@ -136,6 +136,19 @@ def _ensure_prefs_biometric() -> None:
             conn.execute(text("ALTER TABLE school_prefs ADD COLUMN biometric_source VARCHAR(10) DEFAULT 'off' NOT NULL"))
 
 
+def _ensure_image_columns() -> None:
+    """v18: schools.logo_url + users.photo_url — uploaded image paths (school logo, profile photo). Added only if
+    missing (metadata-only column with a '' default on Postgres and SQLite); idempotent on a fresh DB and on reruns."""
+    insp = inspect(engine)
+    names = insp.get_table_names()
+    if "schools" in names and "logo_url" not in {c["name"] for c in insp.get_columns("schools")}:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE schools ADD COLUMN logo_url VARCHAR(500) DEFAULT '' NOT NULL"))
+    if "users" in names and "photo_url" not in {c["name"] for c in insp.get_columns("users")}:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE users ADD COLUMN photo_url VARCHAR(500) DEFAULT '' NOT NULL"))
+
+
 def migrate() -> None:
     v = _current_version()
     if v == 1:
@@ -162,6 +175,7 @@ def migrate() -> None:
             _ensure_school_number()   # v12: add + backfill schools.number (skips cleanly if already present)
             _ensure_post_expires_on()  # v15: add posts.expires_on (skips cleanly if already present)
             _ensure_prefs_biometric()  # v16: add school_prefs.biometric_source (skips cleanly if already present)
+            _ensure_image_columns()    # v18: add schools.logo_url + users.photo_url (skips cleanly if already present)
         with SessionLocal() as db:
             if 0 < v < 10:
                 _add_module_to_top_plan(db, "payroll")

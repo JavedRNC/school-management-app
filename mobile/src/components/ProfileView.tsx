@@ -107,7 +107,7 @@ export function ProfileView({ extra }: { extra?: string }) {
         <FadeIn>
           <Panel style={{ marginBottom: 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-              <UserAvatar name={user.name} size={64} />
+              <UserAvatar name={user.name} size={64} photoUrl={user.photo_url} />
               <View style={{ flex: 1 }}>
                 <Text variant="titleLarge" style={{ fontWeight: '700', color: t.colors.onSurface }} numberOfLines={2}>{user.name}</Text>
                 <Text variant="bodyMedium" style={{ color: t.colors.onSurfaceVariant }}>Login ID: {user.login_id}</Text>

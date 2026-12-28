@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 314 |
-| — API | 200 |
+| Automated test cases | 316 |
+| — API | 202 |
 | — Portal | 78 |
 | — Android app | 36 |
-| Automated sub-cases inside them | 372 |
+| Automated sub-cases inside them | 373 |
 | Smoke | 36 |
 | Sanity | 121 |
-| Regression | 314 |
+| Regression | 316 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **693** |
+| **Total cases in this list** | **696** |
 
 ## API (backend, pytest)
 
@@ -270,6 +270,8 @@ suites on every push to `dev`.
 | **TC-B-199** | **Uploads are resized small and auto-fitted to each kind's size** | Regression | Automated | `backend/tests/test_uploads.py::test_resize` |
 | **TC-B-200** | **Upload stores a resized image and /media serves it with a long cache** | Regression | Automated | `backend/tests/test_uploads.py::test_upload_and_serve` |
 | **TC-B-201** | **A banner accepts an uploaded /media image, not just an https link** | Regression | Automated | `backend/tests/test_uploads.py::test_banner_accepts_uploaded_image` |
+| **TC-B-202** | **A school logo is uploaded and saved on the school; junk is refused** | Regression | Automated | `backend/tests/test_uploads.py::test_school_logo` |
+| **TC-B-203** | **A staff member's profile photo is uploaded and saved on the user** | Regression | Automated | `backend/tests/test_uploads.py::test_profile_photo` |
 
 ## Portal (web, Admin + Principal — Playwright)
 
@@ -454,6 +456,7 @@ suites on every push to `dev`.
 | **TC-P-039** | **Settings: profile, working days, website listing, plan** | Sanity, Regression | Automated | `portal/e2e/test_50_school_more.py::test_settings_profile_working_days_listing_and_plan` |
 | TC-P-039.1 | ↳ The school name is required | Sanity, Regression | Automated (in TC-P-039) | ″ |
 | TC-P-039.2 | ↳ Phone and working days are saved (and set back) | Sanity, Regression | Automated (in TC-P-039) | ″ |
+| TC-P-039.5 | ↳ A school logo is uploaded (auto-fitted) and saved | Sanity, Regression | Automated (in TC-P-039) | ″ |
 | TC-P-039.3 | ↳ Website listing can be switched off | Sanity, Regression | Automated (in TC-P-039) | ″ |
 | TC-P-039.4 | ↳ The plan tab shows the school's plan | Sanity, Regression | Automated (in TC-P-039) | ″ |
 | **TC-P-040** | **Support access on/off and it shows in Activity** | Sanity, Regression | Automated | `portal/e2e/test_50_school_more.py::test_support_access_is_given_and_taken_back_and_shows_in_activity` |
