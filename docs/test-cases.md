@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 318 |
+| Automated test cases | 320 |
 | — API | 204 |
 | — Portal | 78 |
-| — Android app | 36 |
-| Automated sub-cases inside them | 373 |
+| — Android app | 38 |
+| Automated sub-cases inside them | 377 |
 | Smoke | 36 |
-| Sanity | 121 |
-| Regression | 318 |
+| Sanity | 123 |
+| Regression | 320 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **698** |
+| **Total cases in this list** | **704** |
 
 ## API (backend, pytest)
 
@@ -735,6 +735,12 @@ suites on every push to `dev`.
 | TC-A-037.1 | ↳ Type a mark but DON'T save, then leave and come back (full reload wipes React state) | Regression | Automated (in TC-A-037) | ″ |
 | TC-A-037.2 | ↳ The unsaved mark is restored from the device, with a notice and the save bar still pending | Regression | Automated (in TC-A-037) | ″ |
 | TC-A-037.3 | ↳ Discard drops the draft and reverts to what the server has | Regression | Automated (in TC-A-037) | ″ |
+| **TC-A-038** | **Teacher downloads a payslip PDF in the browser** | Sanity, Regression | Automated | `mobile/e2e/test_90_pdf_downloads.py::test_payslip_pdf_download` |
+| TC-A-038.1 | ↳ The slip opens and shows a single Download button (no Share / Print) | Sanity, Regression | Automated (in TC-A-038) | ″ |
+| TC-A-038.2 | ↳ Clicking it downloads a real PDF built in the browser | Sanity, Regression | Automated (in TC-A-038) | ″ |
+| **TC-A-039** | **Staff downloads a fee receipt PDF in the browser** | Sanity, Regression | Automated | `mobile/e2e/test_90_pdf_downloads.py::test_receipt_pdf_download` |
+| TC-A-039.1 | ↳ The receipt opens and offers Save PDF | Sanity, Regression | Automated (in TC-A-039) | ″ |
+| TC-A-039.2 | ↳ Saving downloads a real PDF built in the browser | Sanity, Regression | Automated (in TC-A-039) | ″ |
 
 ## Not automated yet
 
