@@ -3,7 +3,7 @@
 Demo logins (password demo123, school code DEMO01):
   principal · vp · coord · T001..T005 (teachers) · 2026001.. (students) · 98765000xx (parents)
   On DEV and TEST DEMO01 is full size: T001..T020, 2026001..2026260, parents 9876500001..9876500260 (a few numbers skipped:
-  siblings share a parent).
+  siblings share a parent). 9876500999 is a parent with 5 children (one per grade), for the multi-child parent view.
 Second school DEMO02 (Sun–Thu week). Super admin: school code ADMIN, login admin.
 """
 import logging
@@ -446,6 +446,36 @@ DEMO_BELL = [
     {"kind": "period", "label": "Period 5", "start": "11:30", "end": "12:10"},
     {"kind": "period", "label": "Period 6", "start": "12:10", "end": "12:50"},
 ]
+
+
+def seed_multichild_demo() -> bool:
+    """A parent with 5 children in DEMO01, for testing the multi-child parent view. Large demo (DEV/TEST) only, idempotent.
+    Login 9876500999 / demo123 — mother of the first student in each of the first five classes (so five different grades)."""
+    if not large_demo():
+        return False
+    with SessionLocal() as db:
+        s = db.scalar(select(School).where(School.code == "DEMO01"))
+        if not s or db.scalar(select(User.id).where(User.school_id == s.id, User.login_id == "9876500999")):
+            return False
+        classes = sorted(db.scalars(select(SchoolClass).where(SchoolClass.school_id == s.id)), key=lambda c: c.id)
+        kids = []
+        for c in classes[:5]:
+            st = db.scalar(select(User).where(User.school_id == s.id, User.role == Role.student, User.class_id == c.id)
+                           .order_by(User.login_id))
+            if st:
+                kids.append(st)
+        if len(kids) < 5:               # fall back to the first five students overall
+            kids = sorted((u for u in db.scalars(select(User).where(User.school_id == s.id, User.role == Role.student))),
+                          key=lambda u: u.login_id)[:5]
+        if len(kids) < 5:
+            return False
+        parent = _u(s, "9876500999", "Mrs. Shabana Qureshi", Role.parent, hash_password(DEMO_PASSWORD), phone="9876500999")
+        db.add(parent)
+        db.flush()
+        for kid in kids:
+            db.add(ParentLink(school_id=s.id, parent_id=parent.id, student_id=kid.id, relation="Mother"))
+        db.commit()
+        return True
 
 
 def seed_bell_demo() -> bool:

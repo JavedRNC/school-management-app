@@ -36,7 +36,7 @@ async def lifespan(_app: FastAPI):
         # demo data must never stop the server from starting
         from . import seed
 
-        for fn in (seed.seed_demo_if_empty, seed.seed_phase2_demo, seed.seed_fees_demo, seed.seed_bell_demo, seed.seed_showcase_demo, seed.seed_payroll_demo):
+        for fn in (seed.seed_demo_if_empty, seed.seed_phase2_demo, seed.seed_fees_demo, seed.seed_bell_demo, seed.seed_showcase_demo, seed.seed_payroll_demo, seed.seed_multichild_demo):
             try:
                 fn()
             except Exception:  # noqa: BLE001
