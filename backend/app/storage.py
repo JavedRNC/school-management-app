@@ -109,6 +109,7 @@ def store_image(school_code: str, kind: str, data: bytes) -> str:
     if len(data) > MAX_UPLOAD:
         raise ValueError("Image is too large — please use one under 10 MB.")
     small, ext, ct = process(data, kind)
-    key = f"{school_code}/{kind}/{date.today():%Y%m}/{secrets.token_hex(8)}.{ext}"
+    # One flat path segment (so /media/{key} is a single segment): the school code stays as a prefix for lifecycle/clean-up.
+    key = f"{school_code}_{kind}_{date.today():%Y%m}_{secrets.token_hex(8)}.{ext}"
     _put(key, small, ct)
     return f"/media/{key}"

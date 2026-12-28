@@ -61,7 +61,7 @@ def test_upload_and_serve(c):
     r = c.post("/uploads/image", headers=h, data={"kind": "banner"}, files={"file": ("p.jpg", _img(), "image/jpeg")})
     assert r.status_code == 200
     url = r.json()["url"]
-    assert url.startswith("/media/DEMO01/banner/")
+    assert url.startswith("/media/DEMO01_banner_") and url.count("/") == 2        # one flat segment under /media/
     g = c.get(url)
     assert g.status_code == 200 and g.headers["content-type"] == "image/jpeg"
     assert "immutable" in g.headers.get("cache-control", "") and len(g.content) < 60_000

@@ -23,12 +23,12 @@ suites on every push to `dev`.
 | — API | 200 |
 | — Portal | 78 |
 | — Android app | 36 |
-| Automated sub-cases inside them | 371 |
+| Automated sub-cases inside them | 372 |
 | Smoke | 36 |
 | Sanity | 121 |
 | Regression | 314 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **692** |
+| **Total cases in this list** | **693** |
 
 ## API (backend, pytest)
 
@@ -446,9 +446,10 @@ suites on every push to `dev`.
 | TC-P-037.4 | ↳ A closed poll takes no more answers | Sanity, Regression | Automated (in TC-P-037) | ″ |
 | TC-P-037.5 | ↳ The poll is removed | Sanity, Regression | Automated (in TC-P-037) | ″ |
 | **TC-P-038** | **Banners: checks, preview, live and remove** | Regression | Automated | `portal/e2e/test_50_school_more.py::test_banner_lifecycle_with_preview_and_date_check` |
-| TC-P-038.1 | ↳ Title, https picture link and date order are checked | Regression | Automated (in TC-P-038) | ″ |
+| TC-P-038.1 | ↳ Title and date order are checked | Regression | Automated (in TC-P-038) | ″ |
+| TC-P-038.5 | ↳ The principal uploads a photo: a recommended-size hint shows and the image is stored under /media | Regression | Automated (in TC-P-038) | ″ |
 | TC-P-038.2 | ↳ The preview follows what is typed | Regression | Automated (in TC-P-038) | ″ |
-| TC-P-038.3 | ↳ A banner for parents with a pop-up is live and saved | Regression | Automated (in TC-P-038) | ″ |
+| TC-P-038.3 | ↳ A banner for parents with a pop-up is live and saved, with the uploaded image | Regression | Automated (in TC-P-038) | ″ |
 | TC-P-038.4 | ↳ The banner is removed | Regression | Automated (in TC-P-038) | ″ |
 | **TC-P-039** | **Settings: profile, working days, website listing, plan** | Sanity, Regression | Automated | `portal/e2e/test_50_school_more.py::test_settings_profile_working_days_listing_and_plan` |
 | TC-P-039.1 | ↳ The school name is required | Sanity, Regression | Automated (in TC-P-039) | ″ |
