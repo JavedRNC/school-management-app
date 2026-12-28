@@ -13,3 +13,4 @@ python-multipart==0.0.32
 cryptography==50.0.1
 
 boto3>=1.34  # Cloudflare R2 (S3-compatible) off-site backups
+Pillow>=10,<14  # resize/compress uploaded images so stored + served files stay small

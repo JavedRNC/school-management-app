@@ -4,6 +4,7 @@ import { Image, View, ViewStyle } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { Icon, PressScale } from '@/components/ui';
+import { getBaseUrl } from '@/lib/api';
 import { radius, space, useAppTheme } from '@/lib/theme';
 import type { Banner } from '@/lib/types';
 
@@ -13,6 +14,13 @@ type Previewable = Pick<Banner, 'title' | 'text' | 'image_url' | 'color'> & { pl
 
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
+/** Uploaded photos come back as a server-relative "/media/..." path; external ones are full https links. */
+function imageUri(url: string): string | null {
+  if (url.startsWith('https://')) return url;
+  if (url.startsWith('/media/')) return `${getBaseUrl().replace(/\/+$/, '')}${url}`;
+  return null;
+}
+
 /** One banner: a colour gradient (or an image behind a readable scrim) with a soft sheen, a single
  *  outlined-ring motif, and a clear title/caption hierarchy. */
 export function BannerCard({ banner, onPress, height = 150, style }: {
@@ -20,7 +28,8 @@ export function BannerCard({ banner, onPress, height = 150, style }: {
 }) {
   const t = useAppTheme();
   const [imgFailed, setImgFailed] = useState(false);
-  const showImage = !!banner.image_url && banner.image_url.startsWith('https://') && !imgFailed;
+  const uri = banner.image_url ? imageUri(banner.image_url) : null;
+  const showImage = !!uri && !imgFailed;
   const [c1, c2] = bannerGradient(t, banner.color);
   return (
     <PressScale onPress={onPress} style={style}>
@@ -30,7 +39,7 @@ export function BannerCard({ banner, onPress, height = 150, style }: {
         <LinearGradient colors={[c1, c2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={FILL} />
         {showImage ? (
           <>
-            <Image source={{ uri: banner.image_url }} onError={() => setImgFailed(true)} resizeMode="cover" style={FILL} />
+            <Image source={{ uri: uri! }} onError={() => setImgFailed(true)} resizeMode="cover" style={FILL} />
             {/* bottom-weighted scrim keeps the title legible over any photo */}
             <LinearGradient colors={['rgba(0,0,0,0.04)', 'rgba(0,0,0,0.34)', 'rgba(0,0,0,0.74)']} locations={[0, 0.5, 1]} style={FILL} />
           </>

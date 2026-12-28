@@ -20,13 +20,13 @@ from app.main import app  # noqa: E402
 # Open to anyone (no sign-in).
 # "POST /ops/backup/run" and "POST /ops/retention/run" are not behind a user sign-in on purpose: the daily scheduler fires them with a secret key
 # (BACKUP_TRIGGER_KEY), so it returns 403 to anyone without that key rather than 401.
-PUBLIC = {"POST /auth/login", "GET /app/version", "GET /public/schools", "GET /public/schools/search", "POST /public/onboarding", "POST /public/onboarding/status", "GET /", "POST /ops/backup/run", "POST /ops/retention/run"}
+PUBLIC = {"POST /auth/login", "GET /app/version", "GET /public/schools", "GET /public/schools/search", "POST /public/onboarding", "POST /public/onboarding/status", "GET /", "POST /ops/backup/run", "POST /ops/retention/run", "GET /media/{key}"}
 
 # What each role may read (GET endpoints without an id in the path). Changing this list is a product decision.
 COMMON = {"/assignments", "/auth/me", "/banners/active", "/classes", "/exams", "/holidays", "/leaves", "/leaves/balance", "/notifications", "/polls", "/posts",
           "/school/bell", "/school/leave-quotas", "/school/me", "/staff-attendance/settings", "/subjects", "/timetable"}
-# F56: any staff member reads the school's biometric source and their own device; only a manager reads the device list.
-BIO_STAFF = {"/biometric/settings", "/biometric/devices/me"}
+# Reads any teacher-and-above may do: F56 biometric source + own device, and the image-upload dimensions hint.
+BIO_STAFF = {"/biometric/settings", "/biometric/devices/me", "/uploads/hint"}
 READS = {
     "student": COMMON | {"/fees/me", "/me/attendance", "/me/marks", "/transport/me"},
     "parent": COMMON | {"/fees/me", "/me/attendance", "/me/children", "/me/marks", "/transport/me"},
@@ -42,7 +42,8 @@ READS = {
 ANYONE_SIGNED_IN = {"POST /auth/consent", "POST /auth/password", "POST /leaves", "POST /leaves/{lid}/cancel", "POST /leaves/{lid}/decide",
                     "POST /notifications/read", "POST /polls/{pid}/respond", "POST /push/register", "POST /push/unregister"}
 STAFF_WRITES = {"POST /attendance", "POST /marks", "POST /posts", "PUT /posts/{pid}", "DELETE /posts/{pid}",
-                "POST /staff-attendance/check-in", "POST /staff-attendance/check-out", "POST /biometric/devices"}
+                "POST /staff-attendance/check-in", "POST /staff-attendance/check-out", "POST /biometric/devices",
+                "POST /uploads/image"}
 WRITES = {
     "student": ANYONE_SIGNED_IN | {"POST /fees/me/claim"},
     "parent": ANYONE_SIGNED_IN | {"POST /fees/me/claim"},

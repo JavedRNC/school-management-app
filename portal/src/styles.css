@@ -89,6 +89,7 @@ a.stat:hover { border-color: var(--ink); }
 .btn svg { width: 18px; height: 18px; } .btn .spin { width: 16px; height: 16px; }
 .field { display: grid; gap: 5px; align-content: start; } .field > span { font-weight: 600; font-size: .92rem; } .field small { color: var(--muted); }
 .field .err { color: var(--bad); font-size: .85rem; }
+.img-preview { max-width: 100%; max-height: 160px; width: auto; border-radius: 8px; border: 1px solid var(--line); object-fit: contain; background: var(--sunk, #0001); }
 .input, select.input, textarea.input { width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 select.input { height: 44px; padding-top: 0; padding-bottom: 0; } textarea.input { min-height: 96px; resize: vertical; } .input:hover { border-color: var(--muted); } .input[aria-invalid="true"] { border-color: var(--bad); }
 .check { display: flex; gap: 10px; align-items: flex-start; } .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: #16307a; flex: none; }

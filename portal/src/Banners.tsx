@@ -1,7 +1,7 @@
 // Banners shown at the top of the app. The same screen serves a school (its own banners) and the platform admin (banners for every school).
 import { useState } from 'react';
 import { api } from './api';
-import { Chips, Drawer, IconButton, RowActions, Switch, TextArea, today, useAct, useConfirm } from './kit';
+import { Chips, Drawer, IconButton, ImageUpload, RowActions, Switch, TextArea, today, useAct, useConfirm } from './kit';
 import { Badge, Button, Empty, ErrorBox, fmtDate, Loading, PageHead, Select, Text, useLoad } from './ui';
 
 type Banner = { id: number; title: string; text: string; image_url: string; color: string; roles: string[]; class_ids: number[]; start_date: string | null; end_date: string | null; popup: boolean; sort: number; platform?: boolean };
@@ -47,7 +47,7 @@ function BannerForm({ base, b, classes, images, onClose, onSaved }: { base: stri
     e.preventDefault();
     const bad: Record<string, string> = {};
     if (!f.title.trim()) bad.title = 'Add a title';
-    if (images && f.image_url && !f.image_url.trim().startsWith('https://')) bad.image = 'The picture link must start with https://';
+    if (images && f.image_url && !(f.image_url.startsWith('/media/') || f.image_url.trim().startsWith('https://'))) bad.image = 'Upload a photo, or use a link that starts with https://';
     if (f.start_date && f.end_date && f.end_date < f.start_date) bad.end = 'The last day is before the first day';
     setErr(bad);
     if (Object.keys(bad).length) return;
@@ -62,7 +62,7 @@ function BannerForm({ base, b, classes, images, onClose, onSaved }: { base: stri
         <TextArea label="Message (optional)" value={f.text} onChange={(v) => set('text', v)} maxLength={600} />
         <div className="cols"><Select label="Colour" value={f.color} onChange={(v) => set('color', v)} options={COLORS} />
           {!images && b?.image_url ? <p className="small muted wide">This banner has a picture, but pictures are not part of your plan now. Saving removes the picture.</p> : null}
-          {images ? <Text label="Picture link (optional)" value={f.image_url} onChange={(v) => set('image_url', v)} error={err.image} maxLength={500} placeholder="https://…" /> : null}
+          {images ? <div className="wide"><ImageUpload kind="banner" value={f.image_url} onChange={(v) => set('image_url', v)} label="Banner picture (optional)" />{err.image ? <span className="err" role="alert">{err.image}</span> : null}</div> : null}
           <Text label="Show from (optional)" type="date" value={f.start_date} onChange={(v) => set('start_date', v)} /><Text label="Show until (optional)" type="date" value={f.end_date} onChange={(v) => set('end_date', v)} error={err.end} /></div>
         <Chips label="Who sees it (none selected = everyone)" options={ROLES} value={f.roles} onChange={(v) => set('roles', v)} />
         {classes?.length ? <Chips label="Only these classes (none selected = all)" options={classes.map((c) => ({ id: c.id, label: c.name }))} value={f.class_ids} onChange={(v) => set('class_ids', v)} /> : null}

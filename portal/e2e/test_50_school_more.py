@@ -3,8 +3,21 @@ import pytest
 import datetime as dt
 import re
 
-from conftest import SCHOOL_CODE, TAG, TEACHER_PW, TODAY, call, login, ok
+import struct
+import urllib.request
+import zlib
+
+from conftest import API, SCHOOL_CODE, TAG, TEACHER_PW, TODAY, call, login, ok
 from helpers import confirm, dialog, go, heading, tab, toast
+
+
+def _png(w=1400, h=500):
+    """A tiny but real PNG the server can open and auto-fit (built with the standard library, no image lib needed)."""
+    raw = b"".join(b"\x00" + bytes((30, 90, 200)) * w for _ in range(h))
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
 
 
 
@@ -262,14 +275,17 @@ def test_banner_lifecycle_with_preview_and_date_check(principal_page, school):
     heading(page, "Banners")
     page.get_by_role("button", name="New banner").click()
     form = dialog(page)
-    form.get_by_label("Picture link (optional)").fill("http://insecure.example/pic.png")
     form.get_by_label("Show from (optional)").fill("2030-05-10")
     form.get_by_label("Show until (optional)").fill("2030-05-01")
     form.get_by_role("button", name="Show banner").click()
-    # TC-P-038.1 — Title, https picture link and date order are checked
-    for message in ("Add a title", "The picture link must start with https://", "The last day is before the first day"):
+    # TC-P-038.1 — Title and date order are checked
+    for message in ("Add a title", "The last day is before the first day"):
         form.get_by_role("alert").filter(has_text=message).wait_for()
-    form.get_by_label("Picture link (optional)").fill("")
+    # TC-P-038.5 — The principal uploads a photo: a recommended-size hint shows and the image is stored under /media
+    form.get_by_text("about 1200×400", exact=False).wait_for()        # the dimensions hint is shown before uploading
+    form.locator('input[type="file"]').set_input_files(files=[{"name": "annual.png", "mimeType": "image/png", "buffer": _png()}])
+    toast(page, "Photo added and auto-fitted to size")
+    form.locator("img.img-preview").wait_for()
     form.get_by_label("Show from (optional)").fill("")
     form.get_by_label("Show until (optional)").fill((TODAY + dt.timedelta(days=5)).isoformat())
     form.get_by_label("Title").fill(f"Annual day {TAG}")
@@ -279,13 +295,16 @@ def test_banner_lifecycle_with_preview_and_date_check(principal_page, school):
     form.get_by_role("button", name="Parents").click()
     form.get_by_role("switch", name="Also show as a pop-up").click()
     form.get_by_role("button", name="Show banner").click()
-    # TC-P-038.3 — A banner for parents with a pop-up is live and saved
+    # TC-P-038.3 — A banner for parents with a pop-up is live and saved, with the uploaded image
     toast(page, "Banner is live")
     card = page.locator(".tile", has_text=f"Annual day {TAG}")
     card.get_by_text("Showing now").wait_for()
     card.get_by_text("Pop-up").wait_for()
     saved = [b for b in ok(call("GET", "/banners", school["principal"]["token"])) if b["title"] == f"Annual day {TAG}"][0]
     assert saved["color"] == "green" and saved["roles"] == ["parent"] and saved["popup"] is True
+    assert saved["image_url"].startswith("/media/"), saved["image_url"]
+    with urllib.request.urlopen(API + saved["image_url"], timeout=30) as r:        # the stored image is served publicly
+        assert r.status == 200 and r.headers.get("Content-Type", "").startswith("image/")
     # TC-P-038.4 — The banner is removed
     card.get_by_role("button", name=f"Remove Annual day {TAG}").click()
     confirm(page, "Remove")

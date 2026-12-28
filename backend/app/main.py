@@ -8,8 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .migrate import migrate
-from .routers import (academics, admin, appversion, auth, backups, bell, biometric, comms, dashboard, data, fees, leaves, notifications, onboarding, payroll, portal, public,
-                      school, settings, staff_attendance, student_access, transport)
+from .routers import (academics, admin, appversion, auth, backups, bell, biometric, comms, dashboard, data, fees, leaves, media, notifications, onboarding, payroll, portal, public,
+                      school, settings, staff_attendance, student_access, transport, uploads)
 
 
 @asynccontextmanager
@@ -176,7 +176,7 @@ async def security_headers(request, call_next):
 
 
 for r in (auth.router, school.router, academics.router, dashboard.router, settings.router, admin.router,
-          leaves.router, comms.router, comms.poll_router, staff_attendance.router, biometric.router, biometric.station_router, transport.router, fees.router, bell.router, data.router, appversion.router, public.router, onboarding.router, portal.router, payroll.router, student_access.router, notifications.router, backups.router):
+          leaves.router, comms.router, comms.poll_router, staff_attendance.router, biometric.router, biometric.station_router, transport.router, fees.router, bell.router, data.router, appversion.router, public.router, onboarding.router, portal.router, payroll.router, student_access.router, notifications.router, backups.router, media.router, uploads.router):
     app.include_router(r)
 
 

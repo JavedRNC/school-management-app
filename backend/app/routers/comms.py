@@ -43,8 +43,8 @@ def _banner_out(b: Banner) -> dict:
 def _clean_banner(body: BannerIn, allow_images: bool) -> dict:
     if body.end_date and body.start_date and body.end_date < body.start_date:
         raise HTTPException(400, "End date is before the start date")
-    if body.image_url and not body.image_url.startswith("https://"):
-        raise HTTPException(400, "Image link must start with https://")
+    if body.image_url and not (body.image_url.startswith("https://") or body.image_url.startswith("/media/")):
+        raise HTTPException(400, "Image must be an uploaded photo or an https:// link")
     if body.image_url and not allow_images:
         raise HTTPException(403, "MODULE_NOT_ENABLED:communication")
     bad = set(body.roles) - set(AUDIENCE_ROLES)

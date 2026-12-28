@@ -2,6 +2,7 @@
 // chips, avatars, animated numbers and the "run an action with feedback" helper.
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Icon, Modal, useLayer, useToast } from './ui';
+import { api, API_URL, ApiError } from './api';
 
 // ---------------------------------------------------------------- run an action: busy state + toast on success/failure
 export function useAct() {
@@ -123,6 +124,53 @@ export function TextArea({ label, value, onChange, hint, error, ...rest }: { lab
     <div className="field"><label htmlFor={id}><span>{label}</span></label>
       <textarea id={id} className="input" value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} {...rest} />
       {error ? <span className="err" role="alert">{error}</span> : hint ? <small>{hint}</small> : null}
+    </div>
+  );
+}
+
+/** Upload a photo for a banner, profile, logo, etc. The server resizes every upload to the kind's own size, so the
+ * stored file stays small and the app loads fast on phones; we only show the recommended dimensions as a hint. */
+export function ImageUpload({ kind, value, onChange, label = 'Picture (optional)' }:
+  { kind: string; value: string; onChange: (url: string) => void; label?: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [hint, setHint] = useState('');
+  useEffect(() => {
+    let on = true;
+    api<{ recommended: string }>('/uploads/hint', { query: { kind } }).then((r) => { if (on) setHint(r.recommended); }).catch(() => { /* hint is optional */ });
+    return () => { on = false; };
+  }, [kind]);
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { toast('Choose an image file (JPG or PNG).', true); return; }
+    if (file.size > 10 * 1024 * 1024) { toast('That image is over 10 MB — pick a smaller one.', true); return; }
+    const form = new FormData();
+    form.append('kind', kind);
+    form.append('file', file);
+    setBusy(true);
+    try {
+      const r = await api<{ url: string }>('/uploads/image', { form });
+      onChange(r.url);
+      toast('Photo added and auto-fitted to size.');
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Could not upload that photo.', true);
+    } finally {
+      setBusy(false);
+      if (ref.current) ref.current.value = '';
+    }
+  }
+  const src = value ? (value.startsWith('/') ? `${API_URL}${value}` : value) : '';
+  return (
+    <div className="field">
+      <label><span>{label}</span></label>
+      {src ? <img src={src} alt="Current picture" className="img-preview" /> : null}
+      <div className="row">
+        <input ref={ref} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
+        <Button type="button" busy={busy} onClick={() => ref.current?.click()}>{src ? 'Change photo' : 'Upload photo'}</Button>
+        {src ? <Button type="button" onClick={() => onChange('')}>Remove</Button> : null}
+      </div>
+      {hint ? <small>{hint}</small> : null}
     </div>
   );
 }

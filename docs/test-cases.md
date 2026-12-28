@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 311 |
-| — API | 197 |
+| Automated test cases | 314 |
+| — API | 200 |
 | — Portal | 78 |
 | — Android app | 36 |
 | Automated sub-cases inside them | 371 |
 | Smoke | 36 |
 | Sanity | 121 |
-| Regression | 311 |
+| Regression | 314 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **689** |
+| **Total cases in this list** | **692** |
 
 ## API (backend, pytest)
 
@@ -267,6 +267,9 @@ suites on every push to `dev`.
 | **TC-B-196** | **Station scan marks a check-in then a check-out for the enrolled staff member** | Regression | Automated | `backend/tests/test_biometric_station.py::test_station_scan_marks_attendance` |
 | **TC-B-197** | **Station scan rejects a bad key, an unknown fingerprint, and non-scanner schools** | Regression | Automated | `backend/tests/test_biometric_station.py::test_station_scan_guards` |
 | **TC-B-198** | **A station key only reaches its own school's staff** | Regression | Automated | `backend/tests/test_biometric_station.py::test_station_tenant_isolation` |
+| **TC-B-199** | **Uploads are resized small and auto-fitted to each kind's size** | Regression | Automated | `backend/tests/test_uploads.py::test_resize` |
+| **TC-B-200** | **Upload stores a resized image and /media serves it with a long cache** | Regression | Automated | `backend/tests/test_uploads.py::test_upload_and_serve` |
+| **TC-B-201** | **A banner accepts an uploaded /media image, not just an https link** | Regression | Automated | `backend/tests/test_uploads.py::test_banner_accepts_uploaded_image` |
 
 ## Portal (web, Admin + Principal — Playwright)
 
@@ -741,7 +744,7 @@ suites on every push to `dev`.
 
 ## API endpoints
 
-All 220 endpoints. Every one is called successfully by at least one API test, and every one is also called by
+All 223 endpoints. Every one is called successfully by at least one API test, and every one is also called by
 every kind of user (signed out, student, parent, teacher, coordinator, vice principal, another school's principal,
 admin) in TC-B-128…137, which check that nobody gets in where they shouldn't and that nothing crashes. The API suite
 fails in CI if an endpoint has no successful call (`API_ROUTE_GATE=1`).
@@ -879,92 +882,95 @@ fails in CI if an endpoint has no successful call (`API_ROUTE_GATE=1`).
 | 129 | GET | `/me/attendance` | Covered by API tests |
 | 130 | GET | `/me/children` | Covered by API tests |
 | 131 | GET | `/me/marks` | Covered by API tests |
-| 132 | GET | `/my-students` | Covered by API tests |
-| 133 | POST | `/my-students` | Covered by API tests |
-| 134 | PUT | `/my-students/parents/{pid}` | Covered by API tests |
-| 135 | PUT | `/my-students/{sid}` | Covered by API tests |
-| 136 | POST | `/my-students/{sid}/parents` | Covered by API tests |
-| 137 | GET | `/notifications` | Covered by API tests |
-| 138 | POST | `/notifications/read` | Covered by API tests |
-| 139 | POST | `/ops/backup/run` | Covered by API tests |
-| 140 | POST | `/ops/retention/run` | Covered by API tests |
-| 141 | GET | `/payroll/config` | Covered by API tests |
-| 142 | PUT | `/payroll/config` | Covered by API tests |
-| 143 | GET | `/payroll/me` | Covered by API tests |
-| 144 | GET | `/payroll/payslips/{slip_id}` | Covered by API tests |
-| 145 | PUT | `/payroll/payslips/{slip_id}` | Covered by API tests |
-| 146 | POST | `/payroll/payslips/{slip_id}/pay` | Covered by API tests |
-| 147 | POST | `/payroll/payslips/{slip_id}/undo-payment` | Covered by API tests |
-| 148 | GET | `/payroll/runs` | Covered by API tests |
-| 149 | POST | `/payroll/runs` | Covered by API tests |
-| 150 | DELETE | `/payroll/runs/{run_id}` | Covered by API tests |
-| 151 | GET | `/payroll/runs/{run_id}` | Covered by API tests |
-| 152 | POST | `/payroll/runs/{run_id}/finalize` | Covered by API tests |
-| 153 | POST | `/payroll/runs/{run_id}/pay` | Covered by API tests |
-| 154 | POST | `/payroll/runs/{run_id}/recalculate` | Covered by API tests |
-| 155 | POST | `/payroll/runs/{run_id}/reopen` | Covered by API tests |
-| 156 | GET | `/payroll/staff` | Covered by API tests |
-| 157 | PUT | `/payroll/staff/{user_id}` | Covered by API tests |
-| 158 | GET | `/polls` | Covered by API tests |
-| 159 | POST | `/polls` | Covered by API tests |
-| 160 | DELETE | `/polls/{pid}` | Covered by API tests |
-| 161 | POST | `/polls/{pid}/close` | Covered by API tests |
-| 162 | POST | `/polls/{pid}/respond` | Covered by API tests |
-| 163 | GET | `/polls/{pid}/results` | Covered by API tests |
-| 164 | GET | `/posts` | Covered by API tests |
-| 165 | POST | `/posts` | Covered by API tests |
-| 166 | DELETE | `/posts/{pid}` | Covered by API tests |
-| 167 | PUT | `/posts/{pid}` | Covered by API tests |
-| 168 | POST | `/public/onboarding` | Covered by API tests |
-| 169 | POST | `/public/onboarding/status` | Covered by API tests |
-| 170 | GET | `/public/schools` | Covered by API tests |
-| 171 | GET | `/public/schools/search` | Covered by API tests |
-| 172 | POST | `/push/register` | Covered by API tests |
-| 173 | POST | `/push/unregister` | Covered by API tests |
-| 174 | GET | `/school/audit` | Covered by API tests |
-| 175 | GET | `/school/bell` | Covered by API tests |
-| 176 | PUT | `/school/bell` | Covered by API tests |
-| 177 | DELETE | `/school/bell/{day}` | Covered by API tests |
-| 178 | GET | `/school/leave-quotas` | Covered by API tests |
-| 179 | PUT | `/school/leave-quotas` | Covered by API tests |
-| 180 | GET | `/school/me` | Covered by API tests |
-| 181 | PUT | `/school/settings` | Covered by API tests |
-| 182 | GET | `/school/showcase` | Covered by API tests |
-| 183 | PUT | `/school/showcase` | Covered by API tests |
-| 184 | DELETE | `/school/support-access` | Covered by API tests |
-| 185 | POST | `/school/support-access` | Covered by API tests |
-| 186 | POST | `/staff-attendance/check-in` | Covered by API tests |
-| 187 | POST | `/staff-attendance/check-out` | Covered by API tests |
-| 188 | GET | `/staff-attendance/day` | Covered by API tests |
-| 189 | POST | `/staff-attendance/manual` | Covered by API tests |
-| 190 | GET | `/staff-attendance/me` | Covered by API tests |
-| 191 | GET | `/staff-attendance/report` | Covered by API tests |
-| 192 | GET | `/staff-attendance/settings` | Covered by API tests |
-| 193 | PUT | `/staff-attendance/settings` | Covered by API tests |
-| 194 | GET | `/student-access` | Covered by API tests |
-| 195 | PUT | `/student-access/policy` | Covered by API tests |
-| 196 | DELETE | `/student-access/teachers/{tid}` | Covered by API tests |
-| 197 | PUT | `/student-access/teachers/{tid}` | Covered by API tests |
-| 198 | GET | `/subjects` | Covered by API tests |
-| 199 | POST | `/subjects` | Covered by API tests |
-| 200 | DELETE | `/subjects/{subject_id}` | Covered by API tests |
-| 201 | PUT | `/subjects/{subject_id}` | Covered by API tests |
-| 202 | GET | `/subjects/{subject_id}/usage` | Covered by API tests |
-| 203 | GET | `/timetable` | Covered by API tests |
-| 204 | PUT | `/timetable` | Covered by API tests |
-| 205 | DELETE | `/timetable/{eid}` | Covered by API tests |
-| 206 | GET | `/transport/me` | Covered by API tests |
-| 207 | GET | `/transport/overview` | Covered by API tests |
-| 208 | POST | `/transport/routes` | Covered by API tests |
-| 209 | DELETE | `/transport/routes/{rid}` | Covered by API tests |
-| 210 | PUT | `/transport/routes/{rid}` | Covered by API tests |
-| 211 | GET | `/transport/students` | Covered by API tests |
-| 212 | PUT | `/transport/students` | Covered by API tests |
-| 213 | POST | `/transport/vehicles` | Covered by API tests |
-| 214 | DELETE | `/transport/vehicles/{vid}` | Covered by API tests |
-| 215 | PUT | `/transport/vehicles/{vid}` | Covered by API tests |
-| 216 | GET | `/users` | Covered by API tests |
-| 217 | POST | `/users` | Covered by API tests |
-| 218 | POST | `/users/bulk` | Covered by API tests |
-| 219 | DELETE | `/users/{user_id}` | Covered by API tests |
-| 220 | PUT | `/users/{user_id}` | Covered by API tests |
+| 132 | GET | `/media/{key}` | Covered by API tests |
+| 133 | GET | `/my-students` | Covered by API tests |
+| 134 | POST | `/my-students` | Covered by API tests |
+| 135 | PUT | `/my-students/parents/{pid}` | Covered by API tests |
+| 136 | PUT | `/my-students/{sid}` | Covered by API tests |
+| 137 | POST | `/my-students/{sid}/parents` | Covered by API tests |
+| 138 | GET | `/notifications` | Covered by API tests |
+| 139 | POST | `/notifications/read` | Covered by API tests |
+| 140 | POST | `/ops/backup/run` | Covered by API tests |
+| 141 | POST | `/ops/retention/run` | Covered by API tests |
+| 142 | GET | `/payroll/config` | Covered by API tests |
+| 143 | PUT | `/payroll/config` | Covered by API tests |
+| 144 | GET | `/payroll/me` | Covered by API tests |
+| 145 | GET | `/payroll/payslips/{slip_id}` | Covered by API tests |
+| 146 | PUT | `/payroll/payslips/{slip_id}` | Covered by API tests |
+| 147 | POST | `/payroll/payslips/{slip_id}/pay` | Covered by API tests |
+| 148 | POST | `/payroll/payslips/{slip_id}/undo-payment` | Covered by API tests |
+| 149 | GET | `/payroll/runs` | Covered by API tests |
+| 150 | POST | `/payroll/runs` | Covered by API tests |
+| 151 | DELETE | `/payroll/runs/{run_id}` | Covered by API tests |
+| 152 | GET | `/payroll/runs/{run_id}` | Covered by API tests |
+| 153 | POST | `/payroll/runs/{run_id}/finalize` | Covered by API tests |
+| 154 | POST | `/payroll/runs/{run_id}/pay` | Covered by API tests |
+| 155 | POST | `/payroll/runs/{run_id}/recalculate` | Covered by API tests |
+| 156 | POST | `/payroll/runs/{run_id}/reopen` | Covered by API tests |
+| 157 | GET | `/payroll/staff` | Covered by API tests |
+| 158 | PUT | `/payroll/staff/{user_id}` | Covered by API tests |
+| 159 | GET | `/polls` | Covered by API tests |
+| 160 | POST | `/polls` | Covered by API tests |
+| 161 | DELETE | `/polls/{pid}` | Covered by API tests |
+| 162 | POST | `/polls/{pid}/close` | Covered by API tests |
+| 163 | POST | `/polls/{pid}/respond` | Covered by API tests |
+| 164 | GET | `/polls/{pid}/results` | Covered by API tests |
+| 165 | GET | `/posts` | Covered by API tests |
+| 166 | POST | `/posts` | Covered by API tests |
+| 167 | DELETE | `/posts/{pid}` | Covered by API tests |
+| 168 | PUT | `/posts/{pid}` | Covered by API tests |
+| 169 | POST | `/public/onboarding` | Covered by API tests |
+| 170 | POST | `/public/onboarding/status` | Covered by API tests |
+| 171 | GET | `/public/schools` | Covered by API tests |
+| 172 | GET | `/public/schools/search` | Covered by API tests |
+| 173 | POST | `/push/register` | Covered by API tests |
+| 174 | POST | `/push/unregister` | Covered by API tests |
+| 175 | GET | `/school/audit` | Covered by API tests |
+| 176 | GET | `/school/bell` | Covered by API tests |
+| 177 | PUT | `/school/bell` | Covered by API tests |
+| 178 | DELETE | `/school/bell/{day}` | Covered by API tests |
+| 179 | GET | `/school/leave-quotas` | Covered by API tests |
+| 180 | PUT | `/school/leave-quotas` | Covered by API tests |
+| 181 | GET | `/school/me` | Covered by API tests |
+| 182 | PUT | `/school/settings` | Covered by API tests |
+| 183 | GET | `/school/showcase` | Covered by API tests |
+| 184 | PUT | `/school/showcase` | Covered by API tests |
+| 185 | DELETE | `/school/support-access` | Covered by API tests |
+| 186 | POST | `/school/support-access` | Covered by API tests |
+| 187 | POST | `/staff-attendance/check-in` | Covered by API tests |
+| 188 | POST | `/staff-attendance/check-out` | Covered by API tests |
+| 189 | GET | `/staff-attendance/day` | Covered by API tests |
+| 190 | POST | `/staff-attendance/manual` | Covered by API tests |
+| 191 | GET | `/staff-attendance/me` | Covered by API tests |
+| 192 | GET | `/staff-attendance/report` | Covered by API tests |
+| 193 | GET | `/staff-attendance/settings` | Covered by API tests |
+| 194 | PUT | `/staff-attendance/settings` | Covered by API tests |
+| 195 | GET | `/student-access` | Covered by API tests |
+| 196 | PUT | `/student-access/policy` | Covered by API tests |
+| 197 | DELETE | `/student-access/teachers/{tid}` | Covered by API tests |
+| 198 | PUT | `/student-access/teachers/{tid}` | Covered by API tests |
+| 199 | GET | `/subjects` | Covered by API tests |
+| 200 | POST | `/subjects` | Covered by API tests |
+| 201 | DELETE | `/subjects/{subject_id}` | Covered by API tests |
+| 202 | PUT | `/subjects/{subject_id}` | Covered by API tests |
+| 203 | GET | `/subjects/{subject_id}/usage` | Covered by API tests |
+| 204 | GET | `/timetable` | Covered by API tests |
+| 205 | PUT | `/timetable` | Covered by API tests |
+| 206 | DELETE | `/timetable/{eid}` | Covered by API tests |
+| 207 | GET | `/transport/me` | Covered by API tests |
+| 208 | GET | `/transport/overview` | Covered by API tests |
+| 209 | POST | `/transport/routes` | Covered by API tests |
+| 210 | DELETE | `/transport/routes/{rid}` | Covered by API tests |
+| 211 | PUT | `/transport/routes/{rid}` | Covered by API tests |
+| 212 | GET | `/transport/students` | Covered by API tests |
+| 213 | PUT | `/transport/students` | Covered by API tests |
+| 214 | POST | `/transport/vehicles` | Covered by API tests |
+| 215 | DELETE | `/transport/vehicles/{vid}` | Covered by API tests |
+| 216 | PUT | `/transport/vehicles/{vid}` | Covered by API tests |
+| 217 | GET | `/uploads/hint` | Covered by API tests |
+| 218 | POST | `/uploads/image` | Covered by API tests |
+| 219 | GET | `/users` | Covered by API tests |
+| 220 | POST | `/users` | Covered by API tests |
+| 221 | POST | `/users/bulk` | Covered by API tests |
+| 222 | DELETE | `/users/{user_id}` | Covered by API tests |
+| 223 | PUT | `/users/{user_id}` | Covered by API tests |
