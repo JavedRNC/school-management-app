@@ -5,7 +5,7 @@ import { Button, Dialog, Text } from 'react-native-paper';
 
 import { TextInput } from '@/components/Field';
 import { LinesEditor, NotInPlan, PayslipCard } from '@/components/payroll/parts';
-import { savePayslip, sharePayslip } from '@/components/payroll/payslipHtml';
+import { downloadPayslip } from '@/components/payroll/payslipHtml';
 import { PaySheet } from '@/components/payroll/PaySheet';
 import { StatusBanner } from '@/components/StatusBanner';
 import { ErrorState, FadeIn, Hero, LoadingCards, Screen, Sheet, TopLayer } from '@/components/ui';
@@ -30,7 +30,7 @@ function Slip() {
   const { user, school } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, loading, reload, refresh, refreshing } = useLoad(() => api<{ school: SlipSchool; payslip: Payslip }>(`/payroll/payslips/${id}`), [id]);
-  const [busy, setBusy] = useState<'share' | 'save' | 'undo' | 'edit' | null>(null);
+  const [busy, setBusy] = useState<'save' | 'undo' | 'edit' | null>(null);
   const [edit, setEdit] = useState(false);
   const [pay, setPay] = useState(false);
   const [undo, setUndo] = useState(false);
@@ -39,16 +39,12 @@ function Slip() {
   const manage = user?.role === 'principal' && school?.can_write !== false;
   const draft = p?.run_status === 'draft';
 
-  async function file(kind: 'share' | 'save') {
+  async function download() {
     if (!data) return;
-    setBusy(kind);
+    setBusy('save');
     try {
-      if (kind === 'save') {
-        const saved = await savePayslip(data.payslip, data.school);
-        toast(saved?.folder ? `Payslip saved in ${saved.folder}` : 'Payslip PDF ready');
-      } else {
-        await sharePayslip(data.payslip, data.school);
-      }
+      const saved = await downloadPayslip(data.payslip, data.school);
+      toast(saved?.folder ? `Payslip saved in ${saved.folder}` : 'Payslip downloaded');
     } catch (e) {
       toast((e as Error).message || 'Could not create the PDF', { error: true });
     } finally {
@@ -88,10 +84,7 @@ function Slip() {
               <Button mode="contained" icon="cash-check" style={{ marginTop: space.lg }} contentStyle={{ paddingVertical: 6 }} onPress={() => setPay(true)}>Mark as paid</Button>
             ) : null}
             {!draft ? (
-              <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
-                <Button mode="contained-tonal" icon="download" style={{ flex: 1 }} contentStyle={{ paddingVertical: 6 }} loading={busy === 'save'} disabled={!!busy} onPress={() => file('save')}>Save PDF</Button>
-                <Button mode="contained-tonal" icon="share-variant" style={{ flex: 1 }} contentStyle={{ paddingVertical: 6 }} loading={busy === 'share'} disabled={!!busy} onPress={() => file('share')}>Share PDF</Button>
-              </View>
+              <Button mode="contained-tonal" icon="download" style={{ marginTop: space.sm }} contentStyle={{ paddingVertical: 6 }} loading={busy === 'save'} disabled={!!busy} onPress={download}>Download PDF</Button>
             ) : null}
             {manage && p.status === 'paid' ? (
               <Button mode="text" textColor={t.custom.danger} style={{ marginTop: space.sm }} onPress={() => { setReason(''); setUndo(true); }}>Undo payment</Button>

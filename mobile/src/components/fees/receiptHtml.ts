@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { PDF_FILE, saveToPhone, type Saved } from '@/lib/saveFile';
 
 import { getBaseUrl } from '@/lib/api';
+import { downloadBlob, htmlToPdf, printHtml, sharePdf } from '@/lib/webPdf';
 import { fmtDate, inr, MODE_LABEL } from '@/lib/fees';
 import type { FeeReceipt } from '@/lib/types';
 
@@ -82,11 +83,13 @@ export function buildReceiptHtml(r: FeeReceipt): string {
 </div></body></html>`;
 }
 
-/** PDF → system share sheet (WhatsApp, Drive, print…). Web falls back to the print dialog. */
+const receiptFile = (r: FeeReceipt) => `Receipt-${String(r.receipt_no).replace(/[^A-Za-z0-9._-]+/g, '-')}.pdf`;
+
+/** PDF → system share sheet (WhatsApp, Drive…). Web uses the Web Share API, else downloads. */
 export async function shareReceipt(r: FeeReceipt): Promise<void> {
   const html = buildReceiptHtml(r);
   if (Platform.OS === 'web') {
-    await Print.printAsync({ html });
+    await sharePdf(await htmlToPdf(html), receiptFile(r), `Receipt ${r.receipt_no}`);
     return;
   }
   const { uri } = await Print.printToFileAsync({ html });
@@ -95,17 +98,25 @@ export async function shareReceipt(r: FeeReceipt): Promise<void> {
 }
 
 export async function printReceipt(r: FeeReceipt): Promise<void> {
-  await Print.printAsync({ html: buildReceiptHtml(r) });
-}
-
-/** PDF saved into the phone's chosen folder (Android); share sheet on iPhone. */
-export async function saveReceipt(r: FeeReceipt): Promise<Saved | null> {
   const html = buildReceiptHtml(r);
   if (Platform.OS === 'web') {
-    await Print.printAsync({ html });
+    await printHtml(html); // prints the receipt itself, not the whole app
+    return;
+  }
+  await Print.printAsync({ html });
+}
+
+/**
+ * Save the receipt as a PDF.
+ * Web: build a real PDF in the browser and download it. Android: the phone's chosen folder. iPhone app: "Save to Files".
+ */
+export async function saveReceipt(r: FeeReceipt): Promise<Saved | null> {
+  const html = buildReceiptHtml(r);
+  const name = receiptFile(r);
+  if (Platform.OS === 'web') {
+    downloadBlob(await htmlToPdf(html), name);
     return null;
   }
   const { uri } = await Print.printToFileAsync({ html });
-  const name = `Receipt-${String(r.receipt_no).replace(/[^A-Za-z0-9._-]+/g, '-')}.pdf`;
   return saveToPhone(uri, name, PDF_FILE, `Receipt ${r.receipt_no}`);
 }

@@ -1,5 +1,4 @@
 import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 import { ROLE_LABEL } from '@/lib/auth';
@@ -7,6 +6,7 @@ import { fmtDate, inr } from '@/lib/fees';
 import { salaryModeLabel, type PayLine, type Payslip, type SlipSchool } from '@/lib/payroll';
 import { PDF_FILE, saveToPhone, type Saved } from '@/lib/saveFile';
 import type { Role } from '@/lib/types';
+import { downloadBlob, htmlToPdf } from '@/lib/webPdf';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
@@ -32,7 +32,9 @@ export function buildPayslipHtml(p: Payslip, school: SlipSchool): string {
   @page { size: A5; margin: 12mm; }
   * { box-sizing: border-box; }
   body { font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1a1c1e; margin: 0; font-size: 12px; }
-  .wrap { border: 1.5px solid #123A6E; border-radius: 10px; padding: 18px 20px; }
+  .wrap { position: relative; overflow: hidden; border: 1.5px solid #123A6E; border-radius: 10px; padding: 18px 20px; }
+  .stamp { position: absolute; right: 20px; top: 84px; border: 3px solid #1E7A46; color: #1E7A46; font-weight: 900; font-size: 20px;
+           padding: 4px 14px; border-radius: 8px; transform: rotate(-12deg); opacity: .75; letter-spacing: 3px; }
   .head { text-align: center; border-bottom: 2px solid #123A6E; padding-bottom: 10px; margin-bottom: 12px; }
   .head h1 { margin: 0; font-size: 20px; color: #123A6E; }
   .head .sub { color: #555; font-size: 10.5px; margin-top: 4px; }
@@ -47,6 +49,7 @@ export function buildPayslipHtml(p: Payslip, school: SlipSchool): string {
   .net { background: #FFF6E5; border-left: 4px solid #F5A623; padding: 10px 12px; border-radius: 4px; font-size: 15px; font-weight: 800; margin-bottom: 10px; }
   .foot { margin-top: 14px; font-size: 10px; color: #666; text-align: center; }
 </style></head><body><div class="wrap">
+  ${p.status === 'paid' ? '<div class="stamp">PAID</div>' : ''}
   <div class="head"><h1>${esc(school.name)}</h1>${school.address ? `<div class="sub">${esc(school.address)}</div>` : ''}
     <div class="title">Payslip for ${esc(p.month_label)}</div></div>
   <div class="meta">
@@ -63,26 +66,19 @@ export function buildPayslipHtml(p: Payslip, school: SlipSchool): string {
 </div></body></html>`;
 }
 
-/** PDF → system share sheet. Web falls back to the print dialog. */
-export async function sharePayslip(p: Payslip, school: SlipSchool): Promise<void> {
+/**
+ * Download the payslip as a PDF.
+ * Web: build a real PDF in the browser and download it (expo-print can't make a file on web).
+ * Android: PDF saved into the phone's chosen folder. iPhone app: the "Save to Files" sheet.
+ */
+export async function downloadPayslip(p: Payslip, school: SlipSchool): Promise<Saved | null> {
   const html = buildPayslipHtml(p, school);
+  const name = `Payslip-${p.month}-${String(p.login_id).replace(/[^A-Za-z0-9._-]+/g, '-')}.pdf`;
   if (Platform.OS === 'web') {
-    await Print.printAsync({ html });
-    return;
-  }
-  const { uri } = await Print.printToFileAsync({ html });
-  if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device');
-  await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: `Payslip ${p.month_label}`, UTI: 'com.adobe.pdf' });
-}
-
-/** PDF saved into the phone's chosen folder (Android); share sheet on iPhone. */
-export async function savePayslip(p: Payslip, school: SlipSchool): Promise<Saved | null> {
-  const html = buildPayslipHtml(p, school);
-  if (Platform.OS === 'web') {
-    await Print.printAsync({ html });
+    const blob = await htmlToPdf(html);
+    downloadBlob(blob, name);
     return null;
   }
   const { uri } = await Print.printToFileAsync({ html });
-  const name = `Payslip-${p.month}-${String(p.login_id).replace(/[^A-Za-z0-9._-]+/g, '-')}.pdf`;
   return saveToPhone(uri, name, PDF_FILE, `Payslip ${p.month_label}`);
 }
