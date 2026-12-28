@@ -680,6 +680,18 @@ class PushToken(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class WebPushSubscription(Base):
+    """A browser (the installed PWA) that should get Web Push notifications for a user, via VAPID — the web counterpart
+    of PushToken. The endpoint is the browser's push service URL; p256dh + auth are the subscription's encryption keys."""
+    __tablename__ = "web_push_subscriptions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(600), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 # ================================================================ Payroll (F36)
 class PayrollConfig(Base):
     """Per-school payroll settings."""

@@ -68,6 +68,9 @@ def _send_one(acc: dict, access: str, token: str, title: str, body: str, data: d
 
 
 def _deliver(user_ids: list[int], title: str, body: str, data: dict) -> None:
+    from . import webpush
+    webpush.deliver(user_ids, title, body, data)       # the installed PWA, over Web Push (its own no-op when unconfigured)
+
     from .db import SessionLocal
     from .models import PushToken
 
@@ -90,7 +93,8 @@ def _deliver(user_ids: list[int], title: str, body: str, data: dict) -> None:
 
 
 def notify(user_ids: list[int], title: str, body: str, data: dict | None = None) -> None:
-    """Send in the background; returns at once."""
-    if not user_ids or not configured():
+    """Send in the background; returns at once. Fires if FCM (phones) or Web Push (installed PWA) is configured."""
+    from . import webpush
+    if not user_ids or not (configured() or webpush.configured()):
         return
     threading.Thread(target=_deliver, args=(list(user_ids), title, body, data or {}), daemon=True).start()

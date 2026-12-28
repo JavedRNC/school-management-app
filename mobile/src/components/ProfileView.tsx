@@ -14,6 +14,7 @@ import type { User } from '@/lib/types';
 import { AppearanceSheet, themeName } from './AppearanceSheet';
 import { useOps } from './OpsGrid';
 import { APP_NAME_LABEL } from './UpdateGate';
+import { NotificationSetup } from './NotificationSetup';
 import { StatusBanner } from './StatusBanner';
 import { FadeIn, Hero, IconBadge, IconName, Panel, Row, Screen, Sheet, ToneChip, UserAvatar, TopLayer } from './ui';
 
@@ -129,6 +130,7 @@ export function ProfileView({ extra }: { extra?: string }) {
     }>
       <View style={{ height: space.lg }} />
       <StatusBanner />
+      <NotificationSetup />
       {links.length ? (
         <FadeIn index={1}>
           <Panel style={{ paddingVertical: 0 }}>

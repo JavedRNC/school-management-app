@@ -103,15 +103,15 @@ c.execute("ALTER TABLE schools DROP COLUMN logo_url")                   # simula
 c.execute("ALTER TABLE users DROP COLUMN photo_url")
 c.execute("INSERT INTO meta(key,value) VALUES('schema_version','17')")
 c.commit(); c.close()
-from app.migrate import migrate, _current_version
+from app.migrate import migrate, _current_version, SCHEMA_VERSION
 migrate()
 c = sqlite3.connect(path)
 scols = [r[1] for r in c.execute("PRAGMA table_info(schools)")]
 ucols = [r[1] for r in c.execute("PRAGMA table_info(users)")]
 number = c.execute("SELECT number FROM schools WHERE code='UPGRD'").fetchone()[0]
 c.close()
-print("RESULT" + json.dumps({"version": _current_version(), "logo": "logo_url" in scols,
-                             "photo": "photo_url" in ucols, "number": number}))
+print("RESULT" + json.dumps({"version": _current_version(), "at_latest": _current_version() == SCHEMA_VERSION,
+                             "logo": "logo_url" in scols, "photo": "photo_url" in ucols, "number": number}))
 """
 
 
@@ -124,7 +124,7 @@ def test_upgrade_from_older_schema():
     out = subprocess.run([sys.executable, "-c", UPGRADE_SCRIPT], cwd=BACKEND, env=env, capture_output=True, text=True, timeout=300)
     assert out.returncode == 0, out.stderr[-2000:]
     r = json.loads(out.stdout.split("RESULT", 1)[1])
-    assert r["version"] == 18 and r["logo"] and r["photo"], r          # columns added, schema advanced, no crash
+    assert r["at_latest"] and r["logo"] and r["photo"], r              # columns added, schema advanced to latest, no crash
     assert r["number"] is not None                                     # the older row was still backfilled
 
 

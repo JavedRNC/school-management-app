@@ -14,3 +14,4 @@ cryptography==50.0.1
 
 boto3>=1.34  # Cloudflare R2 (S3-compatible) off-site backups
 Pillow>=10,<14  # resize/compress uploaded images so stored + served files stay small
+pywebpush>=1.14,<3  # Web Push (VAPID) notifications to the installed PWA

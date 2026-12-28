@@ -293,6 +293,31 @@ def test_push_tokens(c):
     push.notify([1], "t", "b")            # not configured: a quiet no-op
 
 
+@pytest.mark.tc("TC-B-205", "Web Push subscriptions for the installed PWA")
+@pytest.mark.regression
+def test_web_push_subscriptions(c):
+    p = principal_h(c)
+    assert c.get("/push/web/key").status_code == 401
+    assert "key" in c.get("/push/web/key", headers=p).json()          # empty string when VAPID isn't configured
+    sub = {"endpoint": "https://push.example/ep/" + "a" * 30, "keys": {"p256dh": "k" * 40, "auth": "s" * 16}}
+    assert c.post("/push/web/subscribe", json=sub).status_code == 401
+    assert c.post("/push/web/subscribe", json={"endpoint": "x", "keys": {}}, headers=p).status_code == 422
+    assert c.post("/push/web/subscribe", json=sub, headers=p).json() == {"ok": True}
+    # the same browser signing in as someone else moves the subscription; the first user can no longer remove it
+    h2 = principal_h(c, "DEMO02")
+    assert c.post("/push/web/subscribe", json=sub, headers=h2).status_code == 200
+    c.post("/push/web/unsubscribe", json={"endpoint": sub["endpoint"]}, headers=p)
+    from sqlalchemy import func, select
+
+    from app.db import SessionLocal
+    from app.models import WebPushSubscription
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(WebPushSubscription).where(WebPushSubscription.endpoint == sub["endpoint"])) == 1
+    from app import webpush
+    assert webpush.configured() is False and webpush.public_key() == ""
+    webpush.deliver([1], "t", "b", {})            # not configured: a quiet no-op
+
+
 @pytest.mark.tc("TC-B-059", "Review fixes")
 @pytest.mark.regression
 def test_review_fixes(c):

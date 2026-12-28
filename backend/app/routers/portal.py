@@ -13,7 +13,7 @@ from ..auth import admin_only, audit, current_user, require
 from ..databook import safe
 from ..db import get_db
 from ..deps import get_school
-from ..models import AuditLog, OnboardingRequest, PushToken, Role, School, SchoolDetails, User, utcnow
+from ..models import AuditLog, OnboardingRequest, PushToken, Role, School, SchoolDetails, User, WebPushSubscription, utcnow
 from ..subscription import school_status
 from .admin import _school_row
 from .data import XLSX, _admin_school
@@ -197,6 +197,54 @@ def push_register(body: PushIn, me: User = Depends(current_user), db: Session = 
 @router.post("/push/unregister")
 def push_unregister(body: PushIn, me: User = Depends(current_user), db: Session = Depends(get_db)):
     row = db.scalar(select(PushToken).where(PushToken.token == body.token, PushToken.user_id == me.id))
+    if row:
+        db.delete(row)
+        db.commit()
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- Web Push (installed PWA)
+class WebKeys(BaseModel):
+    p256dh: str = Field(min_length=20, max_length=200)
+    auth: str = Field(min_length=10, max_length=100)
+
+
+class WebPushIn(BaseModel):
+    endpoint: str = Field(min_length=20, max_length=600)
+    keys: WebKeys
+
+
+class WebPushOut(BaseModel):
+    endpoint: str = Field(min_length=20, max_length=600)
+
+
+@router.get("/push/web/key")
+def web_push_key(me: User = Depends(current_user)):
+    """The VAPID application-server key the PWA needs to subscribe. Empty when Web Push isn't configured on the server."""
+    from .. import webpush
+    return {"key": webpush.public_key()}
+
+
+@router.post("/push/web/subscribe")
+def web_push_subscribe(body: WebPushIn, me: User = Depends(current_user), db: Session = Depends(get_db)):
+    """This browser (the installed PWA) should get this user's notifications. One endpoint belongs to one user."""
+    row = db.scalar(select(WebPushSubscription).where(WebPushSubscription.endpoint == body.endpoint))
+    if row:
+        row.user_id, row.p256dh, row.auth, row.updated_at = me.id, body.keys.p256dh, body.keys.auth, utcnow()
+    else:
+        old = list(db.scalars(select(WebPushSubscription).where(WebPushSubscription.user_id == me.id)
+                              .order_by(WebPushSubscription.updated_at.desc()).offset(4)))
+        for o in old:                 # keep at most 5 browsers per user
+            db.delete(o)
+        db.add(WebPushSubscription(user_id=me.id, endpoint=body.endpoint, p256dh=body.keys.p256dh, auth=body.keys.auth))
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/push/web/unsubscribe")
+def web_push_unsubscribe(body: WebPushOut, me: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = db.scalar(select(WebPushSubscription).where(WebPushSubscription.endpoint == body.endpoint,
+                                                      WebPushSubscription.user_id == me.id))
     if row:
         db.delete(row)
         db.commit()
