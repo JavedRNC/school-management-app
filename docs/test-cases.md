@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 321 |
-| — API | 204 |
+| Automated test cases | 326 |
+| — API | 208 |
 | — Portal | 78 |
-| — Android app | 39 |
-| Automated sub-cases inside them | 379 |
+| — Android app | 40 |
+| Automated sub-cases inside them | 382 |
 | Smoke | 36 |
-| Sanity | 124 |
-| Regression | 321 |
+| Sanity | 125 |
+| Regression | 322 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **707** |
+| **Total cases in this list** | **715** |
 
 ## API (backend, pytest)
 
@@ -227,7 +227,7 @@ suites on every push to `dev`.
 | TC-B-161.1 | ↳ on TEST: one wipe per DATA_RESET id; schools and people go, admin (with its password) and plans stay | Regression | Automated (in TC-B-161) | ″ |
 | TC-B-161.2 | ↳ production (and an unset APP_ENV) never resets | Regression | Automated (in TC-B-161) | ″ |
 | **TC-B-162** | **DEV and TEST get a full-size demo school of over 500 people; tests and local runs keep the small one** | Regression | Automated | `backend/tests/test_reset.py::test_large_demo` |
-| TC-B-162.1 | ↳ DEMO_SIZE=large: 526 people in DEMO01 | Regression | Automated (in TC-B-162) | ″ |
+| TC-B-162.1 | ↳ DEMO_SIZE=large: 527 people in DEMO01 (incl. the demo accountant) | Regression | Automated (in TC-B-162) | ″ |
 | TC-B-162.2 | ↳ the default outside DEV/TEST is the small school | Regression | Automated (in TC-B-162) | ″ |
 | **TC-B-163** | **A caller can't pick the address its rate limit is counted under** | Sanity, Regression | Automated | `backend/tests/test_ratelimit.py::test_client_ip_cannot_be_spoofed` |
 | TC-B-163.1 | ↳ X-Forwarded-For: only the LAST entry (added by our proxy) is used; anything the caller prepends is ignored | Sanity, Regression | Automated (in TC-B-163) | ″ |
@@ -274,6 +274,10 @@ suites on every push to `dev`.
 | **TC-B-203** | **A staff member's profile photo is uploaded and saved on the user** | Regression | Automated | `backend/tests/test_uploads.py::test_profile_photo` |
 | **TC-B-204** | **migrate() upgrades an existing older database (new columns added before any ORM select)** | Regression | Automated | `backend/tests/test_reset.py::test_upgrade_from_older_schema` |
 | **TC-B-205** | **Web Push subscriptions for the installed PWA** | Regression | Automated | `backend/tests/test_portal.py::test_web_push_subscriptions` |
+| **TC-B-206** | **Accountant: default permissions are fees + payroll only** |  | Automated | `backend/tests/test_accountant.py::test_accountant_default_permissions` |
+| **TC-B-207** | **Accountant can use fees and payroll, but not other staff areas** |  | Automated | `backend/tests/test_accountant.py::test_accountant_access` |
+| **TC-B-208** | **Accountant can read any staff payslip (not just their own)** |  | Automated | `backend/tests/test_accountant.py::test_accountant_reads_payslips` |
+| **TC-B-209** | **Principal can re-scope an accountant (revoke payroll)** |  | Automated | `backend/tests/test_accountant.py::test_principal_rescopes_accountant` |
 
 ## Portal (web, Admin + Principal — Playwright)
 
@@ -744,6 +748,10 @@ suites on every push to `dev`.
 | **TC-A-040** | **Principal uploads a banner image in the browser** | Sanity, Regression | Automated | `mobile/e2e/test_91_banner_image_upload.py::test_banner_image_upload` |
 | TC-A-040.1 | ↳ The editor now shows an Upload photo button (not the old "paste a link" message) | Sanity, Regression | Automated (in TC-A-040) | ″ |
 | TC-A-040.2 | ↳ Picking a file uploads it and the editor shows the uploaded image (Change photo) | Sanity, Regression | Automated (in TC-A-040) | ″ |
+| **TC-A-041** | **Accountant sees only Fees + Payroll and can manage payroll** | Sanity, Regression | Automated | `mobile/e2e/test_92_accountant.py::test_accountant_scope` |
+| TC-A-041.1 | ↳ The operations (on the Me screen, where the accountant lands) show Fees and Payroll | Sanity, Regression | Automated (in TC-A-041) | ″ |
+| TC-A-041.2 | ↳ Opening Payroll lands on the management screen (salaries / prepare), not a redirect to own payslips | Sanity, Regression | Automated (in TC-A-041) | ″ |
+| TC-A-041.3 | ↳ A non-granted staff area (People) is not accessible to an accountant | Sanity, Regression | Automated (in TC-A-041) | ″ |
 
 ## Not automated yet
 

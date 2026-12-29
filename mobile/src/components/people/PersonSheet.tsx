@@ -14,7 +14,7 @@ import type { Area, Level, SchoolClass, User } from '@/lib/types';
 import { DateField } from '@/components/DateField';
 
 import { ChildrenPicker } from './ChildrenPicker';
-import { BLOOD, DEFAULT_PERMS, genPassword, isDate, LOGIN_HINT, PersonRole, RELATIONS } from './constants';
+import { ACCOUNTANT_AREAS, BLOOD, DEFAULT_PERMS, genPassword, isDate, LOGIN_HINT, PersonRole, RELATIONS } from './constants';
 import type { Credentials } from './CredentialsDialog';
 import { PermissionEditor } from './PermissionEditor';
 
@@ -57,24 +57,24 @@ export function PersonSheet({
     if (!visible) return;
     setTouched(false); setResetting(false); setBusy(false);
     if (person) {
-      setRole((['student', 'teacher', 'parent', 'vice_principal', 'coordinator'].includes(person.role) ? person.role : 'teacher') as PersonRole);
+      setRole((['student', 'teacher', 'parent', 'vice_principal', 'coordinator', 'accountant'].includes(person.role) ? person.role : 'teacher') as PersonRole);
       setName(person.name); setLoginId(person.login_id); setPhone(person.phone ?? ''); setEmail(person.email ?? '');
       setAddress(person.address ?? ''); setDob(person.dob ?? ''); setBlood(person.blood_group ?? '');
       setClassId(person.class_id ?? 0); setRoll(person.roll_no != null ? String(person.roll_no) : '');
       setKids(person.children_ids ?? []); setPassword('');
-      if (person.role === 'vice_principal' || person.role === 'coordinator') {
+      if (person.role === 'vice_principal' || person.role === 'coordinator' || person.role === 'accountant') {
         setPerms({ ...DEFAULT_PERMS[person.role], ...(person.permissions ?? {}) } as Record<Area, Level>);
         setScope(person.scope_class_ids ?? []);
       }
     } else {
       setRole(defaultRole); setName(''); setLoginId(''); setPhone(''); setEmail(''); setAddress(''); setDob(''); setBlood('');
       setClassId(classes[0]?.id ?? 0); setRoll(''); setKids([]); setRelation('Father'); setPassword(genPassword()); setScope([]);
-      setPerms({ ...DEFAULT_PERMS[defaultRole === 'coordinator' ? 'coordinator' : 'vice_principal'] });
+      setPerms({ ...DEFAULT_PERMS[defaultRole === 'coordinator' || defaultRole === 'accountant' ? defaultRole : 'vice_principal'] });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, person]);
 
-  const isStaffRole = role === 'vice_principal' || role === 'coordinator';
+  const isStaffRole = role === 'vice_principal' || role === 'coordinator' || role === 'accountant';
   const viewingPrincipal = person?.role === 'principal';
   const isMe = !!person && person.id === me?.id;
   const readOnly = !canEdit || (isStaffRole && !canManageStaff) || (viewingPrincipal && !isMe);
@@ -86,12 +86,13 @@ export function PersonSheet({
 
   const roleOptions: { label: string; value: PersonRole }[] = [
     { label: 'Student', value: 'student' }, { label: 'Teacher', value: 'teacher' }, { label: 'Parent', value: 'parent' },
-    ...(canManageStaff ? [{ label: 'Vice Principal', value: 'vice_principal' as const }, { label: 'Coordinator', value: 'coordinator' as const }] : []),
+    ...(canManageStaff ? [{ label: 'Vice Principal', value: 'vice_principal' as const }, { label: 'Coordinator', value: 'coordinator' as const },
+      { label: 'Accountant', value: 'accountant' as const }] : []),
   ];
 
   function pickRole(r: PersonRole) {
     setRole(r);
-    if (r === 'vice_principal' || r === 'coordinator') setPerms({ ...DEFAULT_PERMS[r] });
+    if (r === 'vice_principal' || r === 'coordinator' || r === 'accountant') setPerms({ ...DEFAULT_PERMS[r] });
   }
 
   async function save() {
@@ -208,7 +209,8 @@ export function PersonSheet({
 
         {isStaffRole ? (
           <>
-            <PermissionEditor role={role as 'vice_principal' | 'coordinator'} value={perms} onChange={setPerms} disabled={readOnly} />
+            <PermissionEditor role={role as 'vice_principal' | 'coordinator' | 'accountant'} value={perms} onChange={setPerms} disabled={readOnly}
+              areas={role === 'accountant' ? ACCOUNTANT_AREAS : undefined} />
             {role === 'coordinator' ? (
               <View style={{ marginBottom: space.md }}>
                 <Text variant="labelLarge" style={{ color: t.colors.onSurfaceVariant, marginBottom: 6 }}>

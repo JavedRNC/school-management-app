@@ -8,7 +8,7 @@ export default function PrincipalLayout() {
   const classes = useCan('classes', 'view');
   const notices = useCan('notices', 'view');
   return (
-    <RoleTabs roles={['principal', 'vice_principal', 'coordinator']} tabs={[
+    <RoleTabs roles={['principal', 'vice_principal', 'coordinator', 'accountant']} tabs={[
       { name: 'index', title: 'Insights', icon: 'chart-box-outline', iconActive: 'chart-box', visible: insights },
       { name: 'people', title: 'People', icon: 'account-group-outline', iconActive: 'account-group', visible: people },
       { name: 'classes', title: 'Classes', icon: 'google-classroom', iconActive: 'google-classroom', visible: classes },

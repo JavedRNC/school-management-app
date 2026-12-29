@@ -29,13 +29,13 @@ export function homeFor(u: Pick<User, 'role' | 'must_change_password' | 'consent
 }
 
 export function roleHome(role: Role): 'admin' | 'principal' | 'teacher' | 'student' | 'parent' {
-  if (role === 'vice_principal' || role === 'coordinator') return 'principal';
+  if (role === 'vice_principal' || role === 'coordinator' || role === 'accountant') return 'principal';
   return role;
 }
 
 export const ROLE_LABEL: Record<Role, string> = {
   admin: 'Platform admin', principal: 'Principal', vice_principal: 'Vice Principal', coordinator: 'Coordinator',
-  teacher: 'Teacher', student: 'Student', parent: 'Parent',
+  accountant: 'Accountant', teacher: 'Teacher', student: 'Student', parent: 'Parent',
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {

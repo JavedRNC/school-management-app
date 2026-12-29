@@ -14,6 +14,7 @@ AREAS = {
     "staff_attendance": "Staff attendance",
     "transport": "Transport",
     "fees": "Fees, payments & receipts",
+    "payroll": "Staff payroll & payslips",
     "settings": "School settings, privacy & plan",
 }
 LEVELS = ("none", "view", "edit")
@@ -26,6 +27,8 @@ DEFAULT_PERMISSIONS: dict[Role, dict[str, str]] = {
     Role.coordinator: {"insights": "view", "people": "view", "classes": "view", "attendance": "edit",
                        "exams": "edit", "notices": "edit", "calendar": "view", "settings": "none",
                        "leaves": "view", "staff_attendance": "none", "transport": "view", "fees": "none"},
+    # Accountant: finance only by default. The principal can grant more areas per accountant.
+    Role.accountant: {"fees": "edit", "payroll": "edit"},
 }
 
 
@@ -40,7 +43,7 @@ def clean_permissions(perms: dict | None, role: Role) -> dict[str, str]:
 def level_of(user, area: str) -> str:
     if user.role == Role.principal:
         return "edit"
-    if user.role in (Role.vice_principal, Role.coordinator):
+    if user.role in (Role.vice_principal, Role.coordinator, Role.accountant):
         return clean_permissions(user.permissions, user.role).get(area, "none")
     return "none"
 

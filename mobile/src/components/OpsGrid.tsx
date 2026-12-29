@@ -20,6 +20,7 @@ export function useOps(): Op[] {
   const fees = useModule('fees');
   const payroll = useModule('payroll');
   const canFees = useCan('fees', 'view');
+  const canPayroll = useCan('payroll', 'edit');
   const canLeaves = useCan('leaves', 'view');
   const canStaffAtt = useCan('staff_attendance', 'view');
   const canTransport = useCan('transport', 'view');
@@ -29,8 +30,8 @@ export function useOps(): Op[] {
     { key: 'fees', label: 'Fees', icon: 'cash-multiple', path: parentish ? '/more/fees/my' : '/more/fees', show: fees && (canFees || parentish) },
     { key: 'leaves', label: 'Leaves', icon: 'calendar-account-outline', path: '/more/leaves', show: leaves && (canLeaves || staff || user?.role === 'parent') },
     { key: 'staff', label: 'Staff attendance', icon: 'map-marker-check-outline', path: '/more/staff-attendance', show: staffAtt && (staff || canStaffAtt) },
-    { key: 'payroll', label: user?.role === 'principal' ? 'Payroll' : 'My payslips', icon: 'account-cash-outline',
-      path: user?.role === 'principal' ? '/more/payroll' : '/more/payroll/my', show: payroll && (staff || user?.role === 'principal') },
+    { key: 'payroll', label: canPayroll ? 'Payroll' : 'My payslips', icon: 'account-cash-outline',
+      path: canPayroll ? '/more/payroll' : '/more/payroll/my', show: payroll && (canPayroll || staff) },
     { key: 'transport', label: 'Transport', icon: 'bus-school', path: '/more/transport', show: transport && (canTransport || parentish) },
     { key: 'polls', label: 'Forms & polls', icon: 'clipboard-check-multiple-outline', path: '/more/polls', show: comms },
     { key: 'banners', label: 'Banners', icon: 'image-text', path: '/more/banners', show: canNotices },

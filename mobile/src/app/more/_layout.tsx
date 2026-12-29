@@ -10,7 +10,7 @@ import { StackedContext } from '@/components/ui';
  *  never disappears on a drill-down screen — see MoreTabBar. */
 export default function MoreLayout() {
   return (
-    <RoleGuard roles={['principal', 'vice_principal', 'coordinator', 'teacher', 'student', 'parent']}>
+    <RoleGuard roles={['principal', 'vice_principal', 'coordinator', 'accountant', 'teacher', 'student', 'parent']}>
       <StackedContext.Provider value>
         <View style={{ flex: 1 }}>
           <View style={{ flex: 1 }}>

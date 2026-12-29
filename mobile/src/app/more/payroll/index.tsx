@@ -8,7 +8,7 @@ import { LinesEditor, NotInPlan, roleName } from '@/components/payroll/parts';
 import { StatusBanner } from '@/components/StatusBanner';
 import { EmptyState, ErrorState, FadeIn, FilterChips, Hero, LoadingCards, Panel, Row, Screen, SectionTitle, Sheet, ToneChip, UserAvatar } from '@/components/ui';
 import { api } from '@/lib/api';
-import { useAuth, useModule } from '@/lib/auth';
+import { useAuth, useCan, useModule } from '@/lib/auth';
 import { haptic, useToast } from '@/lib/feedback';
 import { inr, shiftMonth } from '@/lib/fees';
 import { amount, cleanLines, draftTotal, linesError, toDraft, type LineDraft, type PayrollConfig, type PayrollRun, type RunDetail, type StaffSalaries, type StaffSalary } from '@/lib/payroll';
@@ -19,11 +19,12 @@ type Tab = 'months' | 'salaries' | 'setup';
 
 /** Payroll for the principal: monthly payroll, salaries and settings. Everyone else goes to their own payslips. */
 export default function PayrollScreen() {
-  const { user, school } = useAuth();
+  const { school } = useAuth();
   const enabled = useModule('payroll');
+  const canManage = useCan('payroll', 'edit');   // principal, or an accountant granted payroll
   const [tab, setTab] = useState<Tab>('months');
   if (!enabled) return <NotInPlan title="Payroll" />;
-  if (user?.role !== 'principal') return <Redirect href={'/more/payroll/my' as never} />;
+  if (!canManage) return <Redirect href={'/more/payroll/my' as never} />;
   const canWrite = school?.can_write !== false;
   return (
     <Screen header={<Hero title="Payroll" subtitle="Salaries and payslips for your staff" compact />}>

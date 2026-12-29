@@ -222,9 +222,9 @@ def list_users(role: Role | None = None, class_id: int | None = None, active: bo
 def _validate_role(db: Session, me: User, role: Role) -> None:
     if role in (Role.admin, Role.principal):
         raise HTTPException(403, "Only the platform admin can create or change principals")
-    if role in (Role.vice_principal, Role.coordinator):
+    if role in (Role.vice_principal, Role.coordinator, Role.accountant):
         if me.role != Role.principal:
-            raise HTTPException(403, "Only the principal can manage Vice Principals and Coordinators")
+            raise HTTPException(403, "Only the principal can manage Vice Principals, Coordinators and Accountants")
         if "extra_roles" not in school_modules(db, get_school(db, me)):
             raise HTTPException(403, "MODULE_NOT_ENABLED:extra_roles")
 
@@ -279,7 +279,7 @@ def create_user(body: UserCreate, me: User = Depends(require_area("people", "edi
              blood_group=body.blood_group.strip(),
              class_id=body.class_id if body.role == Role.student else None,
              roll_no=body.roll_no if body.role == Role.student else None,
-             permissions=clean_permissions(body.permissions, body.role) if body.role in (Role.vice_principal, Role.coordinator) else None,
+             permissions=clean_permissions(body.permissions, body.role) if body.role in (Role.vice_principal, Role.coordinator, Role.accountant) else None,
              scope_class_ids=body.scope_class_ids if body.role == Role.coordinator else None)
     db.add(u)
     try:
@@ -305,8 +305,8 @@ def bulk_create(body: BulkIn, response: Response, me: User = Depends(require_are
     """F29 · Add many people of one type. dry_run → only check. Nothing is saved if any row has a problem."""
     from ..people import Ctx, PeoplePlan, apply_plan, check_student_limit, plan_rows, summary
 
-    if body.role not in (Role.student, Role.teacher, Role.parent, Role.vice_principal, Role.coordinator):
-        raise HTTPException(400, "Pick students, teachers, parents, vice principals or coordinators")
+    if body.role not in (Role.student, Role.teacher, Role.parent, Role.vice_principal, Role.coordinator, Role.accountant):
+        raise HTTPException(400, "Pick students, teachers, parents, vice principals, coordinators or accountants")
     _validate_role(db, me, body.role)
     response.headers["Cache-Control"] = "no-store"
     school = get_school(db, me)
@@ -337,7 +337,7 @@ def update_user(user_id: int, body: UserUpdate, me: User = Depends(require_area(
         raise HTTPException(404, "User not found")
     if u.role == Role.principal and u.id != me.id:
         raise HTTPException(403, "The principal account can only be changed by the platform admin")
-    if u.role in (Role.vice_principal, Role.coordinator):
+    if u.role in (Role.vice_principal, Role.coordinator, Role.accountant):
         _validate_role(db, me, u.role)
     data = body.model_dump(exclude_unset=True)
     if data.get("active") is False and u.id == me.id:
@@ -364,7 +364,7 @@ def update_user(user_id: int, body: UserUpdate, me: User = Depends(require_area(
     else:
         data.pop("class_id", None)
         data.pop("roll_no", None)
-    if u.role in (Role.vice_principal, Role.coordinator):
+    if u.role in (Role.vice_principal, Role.coordinator, Role.accountant):
         if "permissions" in data:
             data["permissions"] = clean_permissions(data["permissions"], u.role)
     else:
@@ -404,7 +404,7 @@ def remove_user(user_id: int, me: User = Depends(require_area("people", "edit"))
         raise HTTPException(400, "You can't remove your own account")
     if u.role == Role.principal:
         raise HTTPException(403, "The principal account can only be changed by the platform admin")
-    if u.role in (Role.vice_principal, Role.coordinator):
+    if u.role in (Role.vice_principal, Role.coordinator, Role.accountant):
         _validate_role(db, me, u.role)
     u.active = False
     u.archived_at = utcnow()

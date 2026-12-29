@@ -192,7 +192,7 @@ def require_module(module: str):
 
 
 admin_only = require(Role.admin)
-school_user = require(Role.principal, Role.vice_principal, Role.coordinator, Role.teacher, Role.student, Role.parent)
+school_user = require(Role.principal, Role.vice_principal, Role.coordinator, Role.accountant, Role.teacher, Role.student, Role.parent)
 staff = require(Role.principal, Role.vice_principal, Role.coordinator, Role.teacher)
 managers = require(Role.principal, Role.vice_principal, Role.coordinator)
 student_only = require(Role.student)

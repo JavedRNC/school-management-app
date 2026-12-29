@@ -21,6 +21,7 @@ class Role(str, Enum):
     principal = "principal"
     vice_principal = "vice_principal"
     coordinator = "coordinator"
+    accountant = "accountant"          # finance staff: fees + payroll, per principal's permissions
     teacher = "teacher"
     student = "student"
     parent = "parent"

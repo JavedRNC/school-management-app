@@ -39,8 +39,8 @@ def text_issue(value, limit: int, label: str, *, required: bool = False) -> str 
     return None
 ROLE_WORDS = {"teacher": Role.teacher, "vice principal": Role.vice_principal, "vice_principal": Role.vice_principal,
               "vp": Role.vice_principal, "coordinator": Role.coordinator, "student": Role.student, "parent": Role.parent,
-              "principal": Role.principal}
-STAFF_ROLES = (Role.teacher, Role.vice_principal, Role.coordinator)
+              "accountant": Role.accountant, "principal": Role.principal}
+STAFF_ROLES = (Role.teacher, Role.vice_principal, Role.coordinator, Role.accountant)
 
 
 def temp_password() -> str:
@@ -246,8 +246,8 @@ def plan_rows(ctx: Ctx, plan: PeoplePlan, role: Role, rows: list[dict], sheet: s
                             if (m := text_issue(rr.get(fld), lim, lbl)):
                                 plan.err(n, fld, m, sheet)
                         parent_mob = pmob
-        if row_role in (Role.vice_principal, Role.coordinator) and me.role not in (Role.principal, Role.admin):
-            plan.err(n, "role", "only the principal can add Vice Principals and Coordinators", sheet)
+        if row_role in (Role.vice_principal, Role.coordinator, Role.accountant) and me.role not in (Role.principal, Role.admin):
+            plan.err(n, "role", "only the principal can add Vice Principals, Coordinators and Accountants", sheet)
 
         # ----- identity: resolve the login and decide whether the row can be saved at all -----
         login = as_login(rr.get("login_id"))
@@ -352,7 +352,7 @@ def apply_plan(ctx: Ctx, plan: PeoplePlan, vault: dict[str, dict] | None = None,
             pw = temp_password()
             pw_hash, must = hash_temp(pw), True
         perms = None
-        if d["role"] in (Role.vice_principal, Role.coordinator):
+        if d["role"] in (Role.vice_principal, Role.coordinator, Role.accountant):
             if known and isinstance(known.get("p"), dict):
                 perms = clean_permissions(known["p"], d["role"])
             elif locked_down_staff:

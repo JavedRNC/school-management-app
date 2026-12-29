@@ -129,6 +129,7 @@ def seed_demo(db) -> None:
         _u(s, "vp", "Ramesh Iyer", Role.vice_principal, pw, permissions=DEFAULT_PERMISSIONS[Role.vice_principal]),
         _u(s, "coord", "Kavita Joshi", Role.coordinator, pw, permissions=DEFAULT_PERMISSIONS[Role.coordinator],
            scope_class_ids=[classes[0].id, classes[1].id]),
+        _u(s, "accounts", "Faisal Khan", Role.accountant, pw, permissions=DEFAULT_PERMISSIONS[Role.accountant]),
     ])
 
     students: list[User] = []

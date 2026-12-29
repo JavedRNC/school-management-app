@@ -131,7 +131,7 @@ def test_upgrade_from_older_schema():
 @pytest.mark.tc("TC-B-162", "DEV and TEST get a full-size demo school of over 500 people; tests and local runs keep the small one")
 @pytest.mark.regression
 def test_large_demo():
-    # TC-B-162.1 — DEMO_SIZE=large: 526 people in DEMO01
-    assert run("dev", "large")["before"]["demo01"] == 526
+    # TC-B-162.1 — DEMO_SIZE=large: 527 people in DEMO01 (incl. the demo accountant)
+    assert run("dev", "large")["before"]["demo01"] == 527
     # TC-B-162.2 — the default outside DEV/TEST is the small school
     assert run("prod")["before"]["demo01"] < 60

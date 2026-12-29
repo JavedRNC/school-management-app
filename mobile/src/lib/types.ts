@@ -1,7 +1,7 @@
-export type Role = 'admin' | 'principal' | 'vice_principal' | 'coordinator' | 'teacher' | 'student' | 'parent';
+export type Role = 'admin' | 'principal' | 'vice_principal' | 'coordinator' | 'accountant' | 'teacher' | 'student' | 'parent';
 export type Level = 'none' | 'view' | 'edit';
 export type Area = 'insights' | 'people' | 'classes' | 'attendance' | 'exams' | 'notices' | 'calendar' | 'settings'
-  | 'leaves' | 'staff_attendance' | 'transport' | 'fees';
+  | 'leaves' | 'staff_attendance' | 'transport' | 'fees' | 'payroll';
 
 export interface User {
   id: number;

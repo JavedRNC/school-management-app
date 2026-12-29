@@ -7,11 +7,13 @@ import type { Area, Level } from '@/lib/types';
 
 import { AREAS, DEFAULT_PERMS } from './constants';
 
-/** Area × None/View/Edit switches for Vice Principals and Coordinators. */
-export function PermissionEditor({ role, value, onChange, disabled }: {
-  role: 'vice_principal' | 'coordinator'; value: Record<Area, Level>; onChange: (v: Record<Area, Level>) => void; disabled?: boolean;
+/** Area × None/View/Edit switches for Vice Principals, Coordinators and Accountants. */
+export function PermissionEditor({ role, value, onChange, disabled, areas }: {
+  role: 'vice_principal' | 'coordinator' | 'accountant'; value: Record<Area, Level>; onChange: (v: Record<Area, Level>) => void;
+  disabled?: boolean; areas?: Area[];
 }) {
   const t = useAppTheme();
+  const shown = areas ? AREAS.filter((a) => areas.includes(a.key)) : AREAS;
   return (
     <View style={{ marginBottom: space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.xs }}>
@@ -20,7 +22,7 @@ export function PermissionEditor({ role, value, onChange, disabled }: {
           <Button compact icon="restore" onPress={() => { haptic.tap(); onChange({ ...DEFAULT_PERMS[role] }); }}>Reset to defaults</Button>
         ) : null}
       </View>
-      {AREAS.map((a) => (
+      {shown.map((a) => (
         <View key={a.key} style={{ paddingVertical: space.sm, borderBottomWidth: 0.5, borderBottomColor: t.colors.outlineVariant }}>
           <Text variant="bodyMedium" style={{ fontWeight: '600', color: t.colors.onSurface }}>{a.label}</Text>
           <Text variant="bodySmall" style={{ color: t.colors.onSurfaceVariant, marginBottom: 6 }}>{a.desc}</Text>

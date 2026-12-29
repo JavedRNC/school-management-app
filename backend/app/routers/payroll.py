@@ -14,7 +14,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import push
-from ..auth import audit, require, require_module
+from ..auth import audit, require, require_area, require_module
+from ..perms import RANK, level_of
 from ..db import get_db
 from ..deps import get_school
 from ..models import Meta, PayrollConfig, PayrollRun, Payslip, Role, SalaryStructure, School, StaffAttendance, User, utcnow
@@ -25,8 +26,9 @@ from ..util import SCHOOL_TZ, school_days, today
 log = logging.getLogger("payroll")
 router = APIRouter(prefix="/payroll", tags=["payroll"], dependencies=[Depends(require_module("payroll"))])
 
-principal = require(Role.principal)
-PAID_ROLES = (Role.principal, Role.vice_principal, Role.coordinator, Role.teacher)
+# Payroll management: the principal always, plus any staff (e.g. an accountant) the principal grants the payroll area.
+manage = require_area("payroll", "edit")
+PAID_ROLES = (Role.principal, Role.vice_principal, Role.coordinator, Role.accountant, Role.teacher)
 ATTENDANCE_ROLES = (Role.teacher, Role.vice_principal, Role.coordinator)      # the people who check in
 MODES = ("cash", "bank", "upi", "cheque")
 MAX_AMOUNT = 10_000_000
@@ -311,12 +313,12 @@ def _build(db: Session, run: PayrollRun, school: School) -> None:
 
 # ---------------------------------------------------------------- settings and salaries
 @router.get("/config")
-def read_config(user: User = Depends(principal), db: Session = Depends(get_db)):
+def read_config(user: User = Depends(manage), db: Session = Depends(get_db)):
     return _config_out(db, get_school(db, user), get_config(db, user.school_id))
 
 
 @router.put("/config")
-def save_config(body: ConfigIn, user: User = Depends(principal), db: Session = Depends(get_db)):
+def save_config(body: ConfigIn, user: User = Depends(manage), db: Session = Depends(get_db)):
     school = get_school(db, user)
     if body.lop_enabled and "staff_attendance" not in school_modules(db, school):
         raise HTTPException(400, "Pay can be cut for absent days only when Staff attendance is part of your plan")
@@ -335,7 +337,7 @@ def save_config(body: ConfigIn, user: User = Depends(principal), db: Session = D
 
 
 @router.get("/staff")
-def staff_salaries(user: User = Depends(principal), db: Session = Depends(get_db)):
+def staff_salaries(user: User = Depends(manage), db: Session = Depends(get_db)):
     staff = list(db.scalars(select(User).where(User.school_id == user.school_id, User.role.in_(PAID_ROLES),
                                                User.active.is_(True)).order_by(User.name, User.id)))
     structures = {s.user_id: s for s in db.scalars(select(SalaryStructure).where(SalaryStructure.school_id == user.school_id))}
@@ -347,7 +349,7 @@ def staff_salaries(user: User = Depends(principal), db: Session = Depends(get_db
 
 
 @router.put("/staff/{user_id}")
-def set_salary(user_id: int, body: StructureIn, user: User = Depends(principal), db: Session = Depends(get_db)):
+def set_salary(user_id: int, body: StructureIn, user: User = Depends(manage), db: Session = Depends(get_db)):
     target = db.get(User, user_id)
     if not target or target.school_id != user.school_id or target.role not in PAID_ROLES or not target.active:
         raise HTTPException(404, "Staff member not found")
@@ -372,7 +374,7 @@ def set_salary(user_id: int, body: StructureIn, user: User = Depends(principal),
 
 # ---------------------------------------------------------------- monthly payroll
 @router.get("/runs")
-def list_runs(user: User = Depends(principal), db: Session = Depends(get_db)):
+def list_runs(user: User = Depends(manage), db: Session = Depends(get_db)):
     runs = list(db.scalars(select(PayrollRun).where(PayrollRun.school_id == user.school_id).order_by(PayrollRun.month.desc())))
     by_run: dict[int, list[Payslip]] = {}
     for p in db.scalars(select(Payslip).where(Payslip.school_id == user.school_id)):
@@ -382,7 +384,7 @@ def list_runs(user: User = Depends(principal), db: Session = Depends(get_db)):
 
 
 @router.post("/runs")
-def create_run(body: RunIn, user: User = Depends(principal), db: Session = Depends(get_db)):
+def create_run(body: RunIn, user: User = Depends(manage), db: Session = Depends(get_db)):
     t = today()
     start, _ = month_bounds(body.month)
     if start > t:
@@ -409,14 +411,14 @@ def create_run(body: RunIn, user: User = Depends(principal), db: Session = Depen
 
 
 @router.get("/runs/{run_id}")
-def read_run(run_id: int, user: User = Depends(principal), db: Session = Depends(get_db)):
+def read_run(run_id: int, user: User = Depends(manage), db: Session = Depends(get_db)):
     run = _own_run(db, run_id, user)
     slips = _slips(db, run.id)
     return {"run": _run_out(run, slips), "payslips": [_slip_out(p, run) for p in slips]}
 
 
 @router.post("/runs/{run_id}/recalculate")
-def recalculate(run_id: int, user: User = Depends(principal), db: Session = Depends(get_db)):
+def recalculate(run_id: int, user: User = Depends(manage), db: Session = Depends(get_db)):
     run = _own_run(db, run_id, user, lock=True)
     _draft(run)
     _build(db, run, get_school(db, user))
@@ -430,7 +432,7 @@ def recalculate(run_id: int, user: User = Depends(principal), db: Session = Depe
 
 
 @router.delete("/runs/{run_id}")
-def delete_run(run_id: int, user: User = Depends(principal), db: Session = Depends(get_db)):
+def delete_run(run_id: int, user: User = Depends(manage), db: Session = Depends(get_db)):
     run = _own_run(db, run_id, user, lock=True)
     _draft(run)
     for p in _slips(db, run.id):
@@ -446,7 +448,7 @@ def delete_run(run_id: int, user: User = Depends(principal), db: Session = Depen
 
 
 @router.post("/runs/{run_id}/finalize")
-def finalize(run_id: int, user: User = Depends(principal), db: Session = Depends(get_db)):
+def finalize(run_id: int, user: User = Depends(manage), db: Session = Depends(get_db)):
     run = _own_run(db, run_id, user, lock=True)
     _draft(run)
     _, end = month_bounds(run.month)
@@ -475,7 +477,7 @@ def finalize(run_id: int, user: User = Depends(principal), db: Session = Depends
 
 
 @router.post("/runs/{run_id}/reopen")
-def reopen(run_id: int, user: User = Depends(principal), db: Session = Depends(get_db)):
+def reopen(run_id: int, user: User = Depends(manage), db: Session = Depends(get_db)):
     run = _own_run(db, run_id, user, lock=True)
     if run.status != "final":
         raise HTTPException(409, "This payroll is already open")
@@ -490,7 +492,7 @@ def reopen(run_id: int, user: User = Depends(principal), db: Session = Depends(g
 
 # ---------------------------------------------------------------- payslips
 @router.put("/payslips/{slip_id}")
-def edit_slip(slip_id: int, body: SlipIn, user: User = Depends(principal), db: Session = Depends(get_db)):
+def edit_slip(slip_id: int, body: SlipIn, user: User = Depends(manage), db: Session = Depends(get_db)):
     p, run = _own_slip(db, slip_id, user, lock=True)
     _draft(run)
     p.extra_earnings, p.extra_deductions, p.note = _lines(body.extra_earnings), _lines(body.extra_deductions), body.note.strip()
@@ -533,7 +535,7 @@ def _check_pay(body: PayIn, run: PayrollRun) -> None:
 
 
 @router.post("/payslips/{slip_id}/pay")
-def pay_one(slip_id: int, body: PayIn, user: User = Depends(principal), db: Session = Depends(get_db)):
+def pay_one(slip_id: int, body: PayIn, user: User = Depends(manage), db: Session = Depends(get_db)):
     p, run = _own_slip(db, slip_id, user, lock=True)
     _check_pay(body, run)
     if p.status == "paid":
@@ -546,7 +548,7 @@ def pay_one(slip_id: int, body: PayIn, user: User = Depends(principal), db: Sess
 
 
 @router.post("/runs/{run_id}/pay")
-def pay_many(run_id: int, body: PayManyIn, user: User = Depends(principal), db: Session = Depends(get_db)):
+def pay_many(run_id: int, body: PayManyIn, user: User = Depends(manage), db: Session = Depends(get_db)):
     run = _own_run(db, run_id, user, lock=True)
     _check_pay(body, run)
     slips = [p for p in _slips(db, run.id) if p.status != "paid"]
@@ -565,7 +567,7 @@ def pay_many(run_id: int, body: PayManyIn, user: User = Depends(principal), db: 
 
 
 @router.post("/payslips/{slip_id}/undo-payment")
-def undo_payment(slip_id: int, body: UndoIn, user: User = Depends(principal), db: Session = Depends(get_db)):
+def undo_payment(slip_id: int, body: UndoIn, user: User = Depends(manage), db: Session = Depends(get_db)):
     p, run = _own_slip(db, slip_id, user, lock=True)
     if p.status != "paid":
         raise HTTPException(409, "This salary isn't marked paid")
@@ -588,7 +590,8 @@ def my_payslips(user: User = Depends(require(*PAID_ROLES)), db: Session = Depend
 @router.get("/payslips/{slip_id}")
 def read_slip(slip_id: int, user: User = Depends(require(*PAID_ROLES)), db: Session = Depends(get_db)):
     p, run = _own_slip(db, slip_id, user)
-    if user.role != Role.principal and (p.user_id != user.id or run.status != "final"):
+    can_manage = RANK[level_of(user, "payroll")] >= RANK["edit"]   # principal or an accountant granted payroll
+    if not can_manage and (p.user_id != user.id or run.status != "final"):
         raise HTTPException(404, "Payslip not found")
     school = get_school(db, user)
     return {"school": {"name": school.name, "address": school.address, "phone": school.phone}, "payslip": _slip_out(p, run)}

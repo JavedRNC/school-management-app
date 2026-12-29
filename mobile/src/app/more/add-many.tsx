@@ -21,10 +21,11 @@ const MAX_ROWS = 300;
 const ROLES: PersonRole[] = ['student', 'teacher', 'parent', 'vice_principal', 'coordinator'];
 const ROLE_ICON: Record<PersonRole, IconName> = {
   student: 'account-school-outline', teacher: 'human-male-board', parent: 'human-male-female-child',
-  vice_principal: 'account-tie-outline', coordinator: 'account-tie-voice-outline',
+  vice_principal: 'account-tie-outline', coordinator: 'account-tie-voice-outline', accountant: 'account-cash-outline',
 };
 const PLURAL: Record<PersonRole, string> = {
   student: 'students', teacher: 'teachers', parent: 'parents', vice_principal: 'vice principals', coordinator: 'coordinators',
+  accountant: 'accountants',
 };
 
 let seq = 0;

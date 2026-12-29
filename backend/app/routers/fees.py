@@ -334,7 +334,7 @@ def get_student(db: Session, user: User, sid: int) -> User:
 
 
 def can_view_student_fees(db: Session, user: User, student: User) -> bool:
-    if user.role in (Role.principal, Role.vice_principal, Role.coordinator):
+    if user.role in (Role.principal, Role.vice_principal, Role.coordinator, Role.accountant):
         return RANK[level_of(user, "fees")] >= RANK["view"]
     if user.role == Role.student:
         return user.id == student.id
