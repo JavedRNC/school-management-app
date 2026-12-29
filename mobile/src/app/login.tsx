@@ -20,6 +20,7 @@ const DEMO: { label: string; code: string; id: string; pw: string; icon: IconNam
   { label: 'Student', code: 'DEMO01', id: '2026001', pw: 'demo123', icon: 'account-school', desc: 'Results & homework' },
   { label: 'Parent', code: 'DEMO01', id: '9876500001', pw: 'demo123', icon: 'human-male-female-child', desc: 'Two children' },
   { label: 'Vice Principal', code: 'DEMO01', id: 'vp', pw: 'demo123', icon: 'account-tie', desc: 'Limited admin' },
+  { label: 'Accountant', code: 'DEMO01', id: 'accounts', pw: 'demo123', icon: 'account-cash', desc: 'Fees & payroll' },
   { label: 'Admin', code: 'ADMIN', id: 'admin', pw: 'admin123', icon: 'shield-crown', desc: 'All schools' },
 ];
 
@@ -219,6 +220,7 @@ export default function Login() {
           </Text>
         </FadeIn>
 
+        {IS_DEV_APP ? (
         <FadeIn index={2}>
           <Text variant="titleSmall" style={{ color: t.colors.onSurface, marginTop: space.xl + 8, marginBottom: space.sm }}>Try a demo account</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -249,6 +251,7 @@ export default function Login() {
             Demo school code DEMO01 · password demo123
           </Text>
         </FadeIn>
+        ) : null}
 
         {showServer ? (
           <FadeIn style={{ marginTop: space.xl }}>
