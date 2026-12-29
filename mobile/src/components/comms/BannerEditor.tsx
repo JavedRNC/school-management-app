@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Button, HelperText, Switch, Text } from 'react-native-paper';
 import { TextInput } from '@/components/Field';
 
+import { ImageUpload } from '@/components/ImageUpload';
 import { FilterChips, Icon, Sheet } from '@/components/ui';
 import { api } from '@/lib/api';
 import { haptic } from '@/lib/feedback';
@@ -58,7 +59,8 @@ export function BannerEditor({ visible, onDismiss, initial, allowImages, showCla
     if (showClasses) api<SchoolClass[]>('/classes').then(setClasses).catch(() => setClasses([]));
   }, [visible, initial, showClasses]);
 
-  const imageBad = !!image && !image.startsWith('https://');
+  // Uploaded images come back as a relative /media/… URL; legacy/external links must be https.
+  const imageBad = !!image && !image.startsWith('https://') && !image.startsWith('/');
   const startBad = !!start && !DATE_RE.test(start);
   const endBad = !!end && (!DATE_RE.test(end) || (!!start && DATE_RE.test(start) && end < start));
   const valid = title.trim() && !imageBad && !startBad && !endBad;
@@ -104,13 +106,7 @@ export function BannerEditor({ visible, onDismiss, initial, allowImages, showCla
       </View>
 
       {allowImages ? (
-        <>
-          <TextInput mode="outlined" label="Image link (optional)" value={image} onChangeText={setImage} autoCapitalize="none" autoCorrect={false}
-            placeholder="https://…" left={<TextInput.Icon icon="image-outline" />} error={imageBad} />
-          <HelperText type={imageBad ? 'error' : 'info'} visible>
-            {imageBad ? 'Link must start with https://' : 'Paste an https image link. Photo upload will come once image storage is connected.'}
-          </HelperText>
-        </>
+        <ImageUpload kind="banner" value={image} onChange={setImage} label="Banner image (optional)" />
       ) : (
         <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', backgroundColor: t.colors.surfaceVariant, borderRadius: radius.md,
           padding: space.md, marginBottom: space.md }}>

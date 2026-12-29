@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 320 |
+| Automated test cases | 321 |
 | — API | 204 |
 | — Portal | 78 |
-| — Android app | 38 |
-| Automated sub-cases inside them | 377 |
+| — Android app | 39 |
+| Automated sub-cases inside them | 379 |
 | Smoke | 36 |
-| Sanity | 123 |
-| Regression | 320 |
+| Sanity | 124 |
+| Regression | 321 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **704** |
+| **Total cases in this list** | **707** |
 
 ## API (backend, pytest)
 
@@ -741,6 +741,9 @@ suites on every push to `dev`.
 | **TC-A-039** | **Staff downloads a fee receipt PDF in the browser** | Sanity, Regression | Automated | `mobile/e2e/test_90_pdf_downloads.py::test_receipt_pdf_download` |
 | TC-A-039.1 | ↳ The receipt opens and offers Save PDF | Sanity, Regression | Automated (in TC-A-039) | ″ |
 | TC-A-039.2 | ↳ Saving downloads a real PDF built in the browser | Sanity, Regression | Automated (in TC-A-039) | ″ |
+| **TC-A-040** | **Principal uploads a banner image in the browser** | Sanity, Regression | Automated | `mobile/e2e/test_91_banner_image_upload.py::test_banner_image_upload` |
+| TC-A-040.1 | ↳ The editor now shows an Upload photo button (not the old "paste a link" message) | Sanity, Regression | Automated (in TC-A-040) | ″ |
+| TC-A-040.2 | ↳ Picking a file uploads it and the editor shows the uploaded image (Change photo) | Sanity, Regression | Automated (in TC-A-040) | ″ |
 
 ## Not automated yet
 
