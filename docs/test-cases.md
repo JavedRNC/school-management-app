@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 326 |
-| — API | 208 |
+| Automated test cases | 327 |
+| — API | 209 |
 | — Portal | 78 |
 | — Android app | 40 |
 | Automated sub-cases inside them | 382 |
 | Smoke | 36 |
 | Sanity | 125 |
-| Regression | 322 |
+| Regression | 323 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **715** |
+| **Total cases in this list** | **716** |
 
 ## API (backend, pytest)
 
@@ -278,6 +278,7 @@ suites on every push to `dev`.
 | **TC-B-207** | **Accountant can use fees and payroll, but not other staff areas** |  | Automated | `backend/tests/test_accountant.py::test_accountant_access` |
 | **TC-B-208** | **Accountant can read any staff payslip (not just their own)** |  | Automated | `backend/tests/test_accountant.py::test_accountant_reads_payslips` |
 | **TC-B-209** | **Principal can re-scope an accountant (revoke payroll)** |  | Automated | `backend/tests/test_accountant.py::test_principal_rescopes_accountant` |
+| **TC-B-210** | **Billing is allowed at most one month ahead, also at the end of a month** | Regression | Automated | `backend/tests/test_fees.py::test_billing_at_most_one_month_ahead` |
 
 ## Portal (web, Admin + Principal — Playwright)
 

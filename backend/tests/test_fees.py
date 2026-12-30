@@ -12,7 +12,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import app  # noqa: E402
-from app.routers.fees import academic_year, amount_in_words  # noqa: E402
+from app.routers.fees import academic_year, amount_in_words, latest_billable_period  # noqa: E402
 from app.util import today  # noqa: E402
 
 
@@ -36,6 +36,17 @@ def login(c, lid, code="DEMO01", pw="demo123"):
     if r.json()["user"]["role"] == "parent" and not r.json()["user"]["consent_at"]:
         c.post("/auth/consent", headers=h)
     return h
+
+
+@pytest.mark.tc("TC-B-210", "Billing is allowed at most one month ahead, also at the end of a month")
+@pytest.mark.regression
+def test_billing_at_most_one_month_ahead():
+    from datetime import date
+    assert latest_billable_period(date(2026, 12, 1)) == "2027-01"
+    assert latest_billable_period(date(2026, 12, 29)) == "2027-01"   # today + 62 days reached March here
+    assert latest_billable_period(date(2026, 12, 31)) == "2027-01"
+    assert latest_billable_period(date(2027, 1, 31)) == "2027-02"    # not March, even after a short February
+    assert latest_billable_period(date(2028, 2, 29)) == "2028-03"
 
 
 @pytest.mark.tc("TC-B-024", "Words and year")

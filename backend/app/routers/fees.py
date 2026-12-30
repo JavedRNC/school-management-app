@@ -440,6 +440,12 @@ def save_config(body: ConfigIn, user: User = Depends(require_area("fees", "edit"
     return config_out(db, school, cfg)
 
 
+def latest_billable_period(t: date) -> str:
+    """The furthest month a school may bill: next month. Counted from the 1st, so it never reaches two months ahead
+    (today + 62 days did, from about the 29th of a month)."""
+    return period_of(t.replace(day=1) + timedelta(days=32))
+
+
 class GenerateIn(BaseModel):
     period: str = Field(pattern=PERIOD)
     preview: bool = False
@@ -448,8 +454,7 @@ class GenerateIn(BaseModel):
 @router.post("/generate")
 def generate(body: GenerateIn, user: User = Depends(require_area("fees", "edit")), db: Session = Depends(get_db)):
     school = get_school(db, user)
-    t = today()
-    if body.period > period_of(t + timedelta(days=62)):
+    if body.period > latest_billable_period(today()):
         raise HTTPException(400, "You can bill at most one month ahead")
     out = generate_month(db, school, body.period, user, preview=body.preview, notify=True)
     db.commit()
