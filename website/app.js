@@ -9,46 +9,26 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
   };
 
-  // ------------------------------------------------------------ language
-  const EN = {};
-  $$("[data-i18n]").forEach((el) => { EN[el.dataset.i18n] = el.innerHTML; });
-  $$("[data-i18n-attr]").forEach((el) => {
-    const [attr, key] = el.dataset.i18nAttr.split(":");
-    EN[key] = el.getAttribute(attr) || "";
-  });
-  Object.assign(EN, window.EN_EXTRA || {});
-  let lang = store.get("lang") || ((navigator.language || "").toLowerCase().startsWith("hi") ? "hi" : "en");
+  // ------------------------------------------------------------ text (English only)
+  // Text lives in index.html; these strings only appear from JavaScript.
+  const EN = {
+
+  "sc.since": "Since {y}",
+  "sc.empty": "No schools are listed yet.",
+  "sc.error": "The list couldn't load right now. The server wakes up in a minute — open the page again shortly.",
+  "sc.waking": "Waking the server up, this can take a minute…",
+  "d.build": "Version {n}",
+  "now.before": "School starts at {t}",
+  "now.during": "Now: {s}",
+  "now.after": "School's over for today — see you tomorrow",
+  "now.sunday": "It's Sunday — school is closed"
+  };
 
   function t(key, vars) {
-    let s = (lang === "hi" && window.HI[key]) || EN[key] || key;
+    let s = EN[key] || key;
     if (vars) Object.keys(vars).forEach((k) => { s = s.replace("{" + k + "}", vars[k]); });
     return s;
   }
-
-  function applyLang(animate) {
-    const swap = () => {
-      document.documentElement.lang = lang;
-      $$("[data-i18n]").forEach((el) => { el.innerHTML = t(el.dataset.i18n); });
-      $$("[data-i18n-attr]").forEach((el) => {
-        const [attr, key] = el.dataset.i18nAttr.split(":");
-        el.setAttribute(attr, t(key));
-      });
-      $$(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
-      document.title = lang === "hi" ? "प्रांगण · भारतीय स्कूलों के लिए स्कूल मैनेजमेंट ऐप" : "Prangan · School management app for Indian schools";
-      renderNow();
-      renderSchools();
-      renderBuild();
-    };
-    if (!animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return swap();
-    document.body.classList.add("switching");
-    setTimeout(() => { swap(); document.body.classList.remove("switching"); }, 180);
-  }
-  $$(".lang button").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.lang === lang) return;
-    lang = b.dataset.lang;
-    store.set("lang", lang);
-    applyLang(true);
-  }));
 
   // ------------------------------------------------------------ the school day (India time)
   const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
@@ -139,7 +119,7 @@
     const st = schoolsData.stats || {};
     if (st.schools > 0) {
       $("#stats").hidden = false;
-      const fmt = new Intl.NumberFormat(lang === "hi" ? "hi-IN" : "en-IN");
+      const fmt = new Intl.NumberFormat("en-IN");
       ["schools", "students", "teachers", "parents"].forEach((k) => { $("#st-" + k).textContent = fmt.format(st[k] || 0); });
     }
   }
@@ -176,5 +156,7 @@
     })
     .catch(() => { /* keep the default link */ });
 
-  applyLang(false);
+  renderNow();
+  renderSchools();
+  renderBuild();
 })();

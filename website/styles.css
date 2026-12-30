@@ -68,12 +68,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 .nav-links { display: flex; gap: 22px; margin-left: auto; }
 .nav-links a { color: #D9E2FA; text-decoration: none; font-weight: 500; }
 .nav-links a:hover { color: #fff; }
-.lang { display: inline-flex; background: rgba(255, 255, 255, .12); border-radius: 999px; padding: 3px; }
-.lang button { border: 0; background: transparent; color: #D9E2FA; font: 600 .9rem/1 var(--font-text); padding: 9px 12px; border-radius: 999px; cursor: pointer; min-height: 36px; }
-.lang button[aria-pressed="true"] { background: #fff; color: var(--ink-deep); }
 @media (max-width: 860px) {
   .nav-links { display: none; }
-  .lang { margin-left: auto; }
   .nav-cta { display: none; }
 }
 
@@ -235,10 +231,6 @@ details p { padding: 0 22px 20px; color: var(--muted); }
 .brand-foot { font-size: 1rem; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .foot-links a { color: #D9E2FA; }
-
-/* language switch: crossfade the text, nothing else moves */
-body.switching [data-i18n] { opacity: .15; }
-[data-i18n] { transition: opacity .18s ease; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
