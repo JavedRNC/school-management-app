@@ -1,0 +1,70 @@
+# Uploads a Play bundle that the "Android APK" workflow built for the live app, and releases it on a closed
+# testing track. Runs when .github/play/ changes on dev (the run ID to upload is in build-run-id.txt, the notes in
+# whatsnew.txt), or by hand from the Actions page. Signs in to Google Play without a key,
+# through the "Prangan Play" Cloud project's keyless GitHub sign-in, which only this repository may use.
+name: Play upload
+
+on:
+  push:
+    branches: [dev]
+    paths: [".github/play/**"]
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: "Run ID of the Android APK run whose Prangan-play-bundle artifact to upload (blank = build-run-id.txt)"
+        required: false
+      track:
+        description: "Play closed testing track"
+        required: true
+        default: "Prangan App - Closed App Testing Track"
+
+concurrency:
+  group: play-upload
+  cancel-in-progress: false
+
+env:
+  TRACK: ${{ inputs.track || 'Prangan App - Closed App Testing Track' }}
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: run
+        env:
+          INPUT_ID: ${{ inputs.build_run_id }}
+        run: |
+          ID="${INPUT_ID:-$(tr -d '[:space:]' < .github/play/build-run-id.txt)}"
+          [[ "$ID" =~ ^[0-9]+$ ]] || { echo "::error::Not a run ID: $ID"; exit 1; }
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Prangan-play-bundle-*
+          merge-multiple: true
+          path: play
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/683072698572/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: play-publisher@prangan-play.iam.gserviceaccount.com
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Upload to Play and release on the closed track
+        run: |
+          pip install -q google-api-python-client google-auth
+          ls -lh play
+          AAB=$(ls play/*.aab | head -1)
+          python .github/scripts/play_upload.py com.javedrnc.prangan "$AAB" "$TRACK" .github/play/whatsnew.txt

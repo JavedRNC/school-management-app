@@ -1,0 +1,11 @@
+• Accountant role for fees and payroll
+• Staff attendance by fingerprint or face
+• Banner, school logo and profile photos
+• Notices and homework can expire and archive themselves
+• More notifications, with a live count on the bell
+• Payslip and fee receipt PDFs
+• Excel import marks every problem row
+• Add many classes at once; new date picker
+• Sign in with the school code only
+• Fixes: clear form errors, forms stay above the keyboard, bottom menu stays on More screens
+• Security improvements
