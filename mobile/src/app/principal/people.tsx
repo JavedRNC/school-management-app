@@ -154,7 +154,7 @@ export default function People() {
                 padding: space.lg, marginBottom: space.md }}>
                 <Icon name="lock-outline" size={24} color={t.colors.onSurfaceVariant} />
                 <Text variant="bodyMedium" style={{ flex: 1, color: t.colors.onSurfaceVariant }}>
-                  Vice Principal & Coordinator roles are available on higher plans.
+                  Vice Principal, Coordinator & Accountant roles are available on the Pro and Premium plans.
                 </Text>
               </View>
             </FadeIn>

@@ -10,7 +10,7 @@ from ..auth import audit, changes, require, require_area, school_user, snap
 from ..db import get_db
 from ..deps import get_school, owned
 from ..models import AuditLog, Banner, Exam, Holiday, Poll, Post, Role, Route, SchoolClass, Subject, User, Vehicle, utcnow
-from ..perms import AREAS, MODULES, level_of
+from ..perms import AREAS, SHOWN_MODULES, level_of
 from ..schemas import AuditOut, HolidayIn, HolidayOut, SchoolSettingsIn
 from ..subscription import subscription_summary
 from ..util import SCHOOL_TZ, day_status, today
@@ -30,7 +30,7 @@ def school_info(db: Session, user: User) -> dict:
         "support_access_until": s.support_access_until,
         "modules": sub["modules"], "status": sub["status"], "can_write": sub["can_write"],
         "permissions": {a: level_of(user, a) for a in AREAS},
-        "module_names": MODULES,
+        "module_names": SHOWN_MODULES,   # unbuilt modules are not listed
     }
     if user.role == Role.principal or level_of(user, "settings") != "none":
         info["subscription"] = sub

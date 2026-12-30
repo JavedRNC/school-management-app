@@ -12,7 +12,7 @@ from sqlalchemy import MetaData, inspect, select, text
 from .db import Base, SessionLocal, engine
 from .models import Meta
 
-SCHEMA_VERSION = 19  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access, v12 school login number, v13 in-app notifications, v14 align default plans to the website, v15 posts.expires_on, v16 school_prefs.biometric_source + staff_devices, v17 biometric_stations + biometric_enrolments, v18 schools.logo_url + users.photo_url, v19 web_push_subscriptions table (created by create_all) (all additive)
+SCHEMA_VERSION = 20  # v3 Phase 2, v4 fees, v5 bell, v6 snapshots, v7 app version, v8 showcase, v9 portal+onboarding+push, v10 payroll, v11 student edit access, v12 school login number, v13 in-app notifications, v14 align default plans to the website, v15 posts.expires_on, v16 school_prefs.biometric_source + staff_devices, v17 biometric_stations + biometric_enrolments, v18 schools.logo_url + users.photo_url, v19 web_push_subscriptions table (created by create_all), v20 new plan prices and modules (all additive)
 log = logging.getLogger("migrate")
 
 
@@ -77,6 +77,25 @@ def _align_default_plans(db) -> None:
         changed.append("Premium ₹40")
     if changed:
         log.warning("Default plans aligned with website: %s", ", ".join(changed))
+
+
+def _reprice_default_plans(db) -> None:
+    """v20 (30 Dec, Javed's decision): the three default plans get the new modules and prices — Basic ₹50, Pro ₹80,
+    Premium ₹100 per student a month. Unlike v14 this applies even if the Admin edited the plan, because the new prices
+    are meant for every school on these plans. The plan's minimum bill is left as it is. Plans with any other name (made
+    by the Admin) and a school's own hand-set price or modules are left as they are. Runs once, on the upgrade to v20."""
+    from .models import Plan
+    from .perms import DEFAULT_PLANS
+
+    by_name = {p.name: p for p in db.scalars(select(Plan))}
+    changed = []
+    for name, mods, pps, _minimum in DEFAULT_PLANS:
+        p = by_name.get(name)
+        if p:
+            p.modules, p.price_per_student = list(mods), pps
+            changed.append(f"{name} ₹{pps:g}")
+    if changed:
+        log.warning("Default plans repriced: %s", ", ".join(changed))
 
 
 def _ensure_school_number() -> None:
@@ -185,6 +204,8 @@ def migrate() -> None:
                 _add_module_to_top_plan(db, "payroll")
             if 0 < v < 14:
                 _align_default_plans(db)   # rename Standard→Pro and set prices on untouched default plans
+            if 0 < v < 20:
+                _reprice_default_plans(db)  # v20: new modules and prices on Basic / Pro / Premium
             row = db.get(Meta, "schema_version")
             if row:
                 row.value = str(SCHEMA_VERSION)

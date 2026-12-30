@@ -19,14 +19,14 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 327 |
-| — API | 209 |
+| Automated test cases | 329 |
+| — API | 211 |
 | — Portal | 78 |
 | — Android app | 40 |
-| Automated sub-cases inside them | 382 |
+| Automated sub-cases inside them | 380 |
 | Smoke | 36 |
 | Sanity | 125 |
-| Regression | 323 |
+| Regression | 325 |
 | Not automated yet | 7 |
 | **Total cases in this list** | **716** |
 
@@ -183,12 +183,10 @@ suites on every push to `dev`.
 | **TC-B-134** | **The admin has no school of their own** | Regression | Automated | `backend/tests/test_access_matrix.py::test_the_admin_has_no_school_of_their_own` |
 | **TC-B-135** | **Teachers cannot manage the school** | Regression | Automated | `backend/tests/test_access_matrix.py::test_teachers_cannot_manage_the_school` |
 | **TC-B-136** | **Paid modules are refused on a smaller plan** | Regression | Automated | `backend/tests/test_access_matrix.py::test_paid_modules_are_refused_on_a_smaller_plan` |
-| TC-B-136.1 | ↳ /polls (communication) | Regression | Automated (in TC-B-136) | ″ |
-| TC-B-136.2 | ↳ /fees/summary (fees) | Regression | Automated (in TC-B-136) | ″ |
-| TC-B-136.3 | ↳ /leaves (leaves) | Regression | Automated (in TC-B-136) | ″ |
-| TC-B-136.4 | ↳ /payroll/runs (payroll) | Regression | Automated (in TC-B-136) | ″ |
-| TC-B-136.5 | ↳ /staff-attendance/day (staff_attendance) | Regression | Automated (in TC-B-136) | ″ |
-| TC-B-136.6 | ↳ /transport/overview (transport) | Regression | Automated (in TC-B-136) | ″ |
+| TC-B-136.1 | ↳ /fees/summary (fees) | Regression | Automated (in TC-B-136) | ″ |
+| TC-B-136.2 | ↳ /payroll/runs (payroll) | Regression | Automated (in TC-B-136) | ″ |
+| TC-B-136.3 | ↳ /staff-attendance/day (staff_attendance) | Regression | Automated (in TC-B-136) | ″ |
+| TC-B-136.4 | ↳ /transport/overview (transport) | Regression | Automated (in TC-B-136) | ″ |
 | **TC-B-137** | **One school cannot touch another schools records** | Regression | Automated | `backend/tests/test_access_matrix.py::test_one_school_cannot_touch_another_schools_records` |
 | **TC-B-138** | **Defaults: class teachers may edit their class, not add, no parents** | Sanity, Regression | Automated | `backend/tests/test_teacher_people.py::test_defaults` |
 | **TC-B-139** | **Class teachers allowed to add: a new student gets a temporary password** | Smoke, Sanity, Regression | Automated | `backend/tests/test_teacher_people.py::test_class_teacher_adds_a_student` |
@@ -279,6 +277,8 @@ suites on every push to `dev`.
 | **TC-B-208** | **Accountant can read any staff payslip (not just their own)** |  | Automated | `backend/tests/test_accountant.py::test_accountant_reads_payslips` |
 | **TC-B-209** | **Principal can re-scope an accountant (revoke payroll)** |  | Automated | `backend/tests/test_accountant.py::test_principal_rescopes_accountant` |
 | **TC-B-210** | **Billing is allowed at most one month ahead, also at the end of a month** | Regression | Automated | `backend/tests/test_fees.py::test_billing_at_most_one_month_ahead` |
+| **TC-B-211** | **With biometric switched off (production), the school counts as off and the endpoints are hidden** | Regression | Automated | `backend/tests/test_biometric.py::test_switched_off` |
+| **TC-B-212** | **Upgrade to v20 reprices Basic, Pro and Premium even when edited; other plans and minimums stay** | Regression | Automated | `backend/tests/test_payroll.py::test_plans_repriced_on_v20` |
 
 ## Portal (web, Admin + Principal — Playwright)
 

@@ -26,6 +26,23 @@ from ..deps import get_prefs
 from ..models import BiometricEnrolment, BiometricStation, Role, School, StaffAttendance, StaffDevice, User, utcnow
 from ..util import SCHOOL_TZ, day_status, today
 
+
+def biometric_enabled() -> bool:
+    """Biometric attendance is switched off on production for now (Javed, 30 Dec): BIOMETRIC_ENABLED=1 turns it on,
+    =0 off; unset means on for DEV/TEST (APP_ENV dev|test) and off everywhere else. While off, every school counts as
+    source 'off', the settings read says so, and every other /biometric endpoint answers 404. Stored devices, stations
+    and each school's chosen source are kept untouched, so switching it back on restores them."""
+    v = os.getenv("BIOMETRIC_ENABLED")
+    if v is not None:
+        return v == "1"
+    return os.getenv("APP_ENV", "prod") in ("dev", "test")
+
+
+def _feature_on() -> None:
+    if not biometric_enabled():
+        raise HTTPException(404, "Not Found")
+
+
 router = APIRouter(prefix="/biometric", tags=["biometric"], dependencies=[Depends(require_module("staff_attendance"))])
 
 STAFF = (Role.teacher, Role.vice_principal, Role.coordinator)
@@ -75,7 +92,7 @@ def _active(db: Session, user_id: int) -> StaffDevice | None:
 def require_biometric(db: Session, user: User, signature: str | None) -> StaffDevice | None:
     """Enforce the school's biometric source at check-in/out. Returns the device used (phone mode) or None (off).
     Consumes the device's challenge (single-use) whatever the outcome, so a signature can't be replayed."""
-    src = get_prefs(db, user.school_id).biometric_source or "off"
+    src = (get_prefs(db, user.school_id).biometric_source or "off") if biometric_enabled() else "off"
     if src == "off":
         return None
     if src == "scanner":
@@ -118,10 +135,13 @@ class SourceIn(BaseModel):
 
 @router.get("/settings")
 def get_settings(user: User = Depends(require(*STAFF, *MANAGER)), db: Session = Depends(get_db)):
-    return {"source": get_prefs(db, user.school_id).biometric_source or "off"}
+    # Answered even while the feature is off, so older app builds read 'off' and hide their biometric cards.
+    if not biometric_enabled():
+        return {"source": "off", "enabled": False}
+    return {"source": get_prefs(db, user.school_id).biometric_source or "off", "enabled": True}
 
 
-@router.put("/settings")
+@router.put("/settings", dependencies=[Depends(_feature_on)])
 def set_settings(body: SourceIn, user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
     p = get_prefs(db, user.school_id)
     p.biometric_source = body.source
@@ -138,7 +158,7 @@ class DeviceIn(BaseModel):
     key_alg: str = Field(default="ed25519", pattern=r"^(ed25519|ecdsa-p256)$")
 
 
-@router.post("/devices")
+@router.post("/devices", dependencies=[Depends(_feature_on)])
 def register_device(body: DeviceIn, user: User = Depends(require(*STAFF)), db: Session = Depends(get_db)):
     if not _pub_ok(body.public_key, body.key_alg):
         raise HTTPException(400, "The device key is not valid.")
@@ -155,13 +175,13 @@ def register_device(body: DeviceIn, user: User = Depends(require(*STAFF)), db: S
     return _out(dev)
 
 
-@router.get("/devices/me")
+@router.get("/devices/me", dependencies=[Depends(_feature_on)])
 def my_device(user: User = Depends(require(*STAFF)), db: Session = Depends(get_db)):
     d = db.scalar(select(StaffDevice).where(StaffDevice.user_id == user.id, StaffDevice.status != "revoked").order_by(StaffDevice.id.desc()))
     return _out(d) if d else {"status": "none"}
 
 
-@router.post("/challenge")
+@router.post("/challenge", dependencies=[Depends(_feature_on)])
 def new_challenge(user: User = Depends(require(*STAFF)), db: Session = Depends(get_db)):
     dev = _active(db, user.id)
     if not dev:
@@ -172,7 +192,7 @@ def new_challenge(user: User = Depends(require(*STAFF)), db: Session = Depends(g
 
 
 # ---------------- device management (principal) ----------------
-@router.get("/devices")
+@router.get("/devices", dependencies=[Depends(_feature_on)])
 def list_devices(user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
     rows = db.scalars(select(StaffDevice).where(StaffDevice.school_id == user.school_id, StaffDevice.status != "revoked")
                       .order_by(StaffDevice.status, StaffDevice.id)).all()
@@ -180,7 +200,7 @@ def list_devices(user: User = Depends(require(*MANAGER)), db: Session = Depends(
     return [_out(r, staff=names.get(r.user_id, "")) for r in rows]
 
 
-@router.post("/devices/{device_id}/approve")
+@router.post("/devices/{device_id}/approve", dependencies=[Depends(_feature_on)])
 def approve_device(device_id: int, user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
     dev = db.get(StaffDevice, device_id)
     if not dev or dev.school_id != user.school_id:
@@ -197,7 +217,7 @@ def approve_device(device_id: int, user: User = Depends(require(*MANAGER)), db: 
     return _out(dev)
 
 
-@router.post("/devices/{device_id}/revoke")
+@router.post("/devices/{device_id}/revoke", dependencies=[Depends(_feature_on)])
 def revoke_device(device_id: int, user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
     dev = db.get(StaffDevice, device_id)
     if not dev or dev.school_id != user.school_id:
@@ -258,13 +278,13 @@ def _station_out(s: BiometricStation) -> dict:
     return {"id": s.id, "label": s.label, "active": s.active, "created_at": s.created_at, "last_seen_at": s.last_seen_at}
 
 
-@router.get("/stations")
+@router.get("/stations", dependencies=[Depends(_feature_on)])
 def list_stations(user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
     rows = db.scalars(select(BiometricStation).where(BiometricStation.school_id == user.school_id, BiometricStation.active.is_(True)).order_by(BiometricStation.id)).all()
     return [_station_out(s) for s in rows]
 
 
-@router.post("/stations")
+@router.post("/stations", dependencies=[Depends(_feature_on)])
 def create_station(body: StationIn, user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
     key = secrets.token_urlsafe(32)
     st = BiometricStation(school_id=user.school_id, label=body.label.strip(), key_hash=_key_hash(key), created_by=user.id)
@@ -274,7 +294,7 @@ def create_station(body: StationIn, user: User = Depends(require(*MANAGER)), db:
     return {**_station_out(st), "key": key}        # the key is shown once and never stored in the clear
 
 
-@router.post("/stations/{station_id}/revoke")
+@router.post("/stations/{station_id}/revoke", dependencies=[Depends(_feature_on)])
 def revoke_station(station_id: int, user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
     st = db.get(BiometricStation, station_id)
     if not st or st.school_id != user.school_id:
@@ -286,14 +306,14 @@ def revoke_station(station_id: int, user: User = Depends(require(*MANAGER)), db:
 
 
 # ---------------- enrolment list / removal (principal) ----------------
-@router.get("/enrolments")
+@router.get("/enrolments", dependencies=[Depends(_feature_on)])
 def list_enrolments(user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
     rows = db.scalars(select(BiometricEnrolment).where(BiometricEnrolment.school_id == user.school_id, BiometricEnrolment.status == "active").order_by(BiometricEnrolment.id)).all()
     names = {u.id: u.name for u in db.scalars(select(User).where(User.id.in_([r.user_id for r in rows] or [0])))}
     return [{"user_id": r.user_id, "staff": names.get(r.user_id, ""), "created_at": r.created_at, "last_used_at": r.last_used_at} for r in rows]
 
 
-@router.post("/enrolments/{user_id}/remove")
+@router.post("/enrolments/{user_id}/remove", dependencies=[Depends(_feature_on)])
 def remove_enrolment(user_id: int, user: User = Depends(require(*MANAGER)), db: Session = Depends(get_db)):
     enr = db.scalar(select(BiometricEnrolment).where(BiometricEnrolment.school_id == user.school_id, BiometricEnrolment.user_id == user_id, BiometricEnrolment.status == "active"))
     if not enr:
@@ -305,7 +325,7 @@ def remove_enrolment(user_id: int, user: User = Depends(require(*MANAGER)), db: 
 
 
 # ---------------- station client endpoints (station-key auth, no user token) ----------------
-station_router = APIRouter(prefix="/biometric/station", tags=["biometric"])
+station_router = APIRouter(prefix="/biometric/station", tags=["biometric"], dependencies=[Depends(_feature_on)])
 
 
 class StationEnrolIn(BaseModel):

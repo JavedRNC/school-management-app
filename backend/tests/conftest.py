@@ -3,6 +3,7 @@ import os
 
 os.environ.setdefault("ALLOW_DEFAULT_ADMIN_PASSWORD", "1")     # tests sign in as admin/admin123; real servers never get that default
 os.environ.setdefault("ALLOW_DEMO_IMPORT", "1")                # the import tests use the demo school
+os.environ.setdefault("BIOMETRIC_ENABLED", "1")                # biometric is off on prod by default; its tests need it on
 
 import pytest  # noqa: E402
 

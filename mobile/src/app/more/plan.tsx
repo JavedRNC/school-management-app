@@ -62,7 +62,7 @@ export default function PlanScreen() {
       <FadeIn index={1}>
         <View style={{ flexDirection: 'row', gap: space.sm, marginBottom: space.md }}>
           <StatTile icon="account-school-outline" label="Active students" value={est.students} hint={sub.max_students ? `of ${sub.max_students} allowed` : 'No limit'} />
-          <StatTile icon="puzzle-outline" label="Modules on" value={sub.modules.length} tone="success" hint={`of ${Object.keys(names).length}`} />
+          <StatTile icon="puzzle-outline" label="Modules on" value={sub.modules.filter((m) => m in names).length} tone="success" hint={`of ${Object.keys(names).length}`} />
         </View>
       </FadeIn>
       {sub.max_students ? (

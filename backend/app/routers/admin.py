@@ -12,7 +12,7 @@ from ..auth import admin_only, audit, check_password_rules, hash_password
 from ..db import get_db
 from ..deps import login_free
 from ..models import (AuditLog, ParentLink, Plan, PushToken, Role, School, SchoolClass, SubscriptionPayment, User, utcnow)
-from ..perms import MODULES, clean_permissions
+from ..perms import MODULES, SHOWN_MODULES, clean_permissions
 from ..schemas import (AuditOut, PaymentIn, PaymentOut, PlanIn, PlanOut, RetentionSettings, SchoolAdminUpdate,
                        SchoolCreate, UserCreate, UserOut, UserUpdate)
 from ..subscription import monthly_estimate, school_status, subscription_summary
@@ -73,7 +73,7 @@ def overview(me: User = Depends(admin_only), db: Session = Depends(get_db)):
 
 @router.get("/modules")
 def modules(me: User = Depends(admin_only)):
-    return MODULES
+    return SHOWN_MODULES   # unbuilt modules stay valid in stored plans but are not offered
 
 
 # ---------------------------------------------------------------- schools

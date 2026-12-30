@@ -11,7 +11,7 @@ from ..auth import audit, require, require_area, require_module, school_user
 from ..db import get_db
 from ..deps import get_prefs, get_school
 from ..models import Role, StaffAttendance, User, utcnow
-from .biometric import require_biometric
+from .biometric import biometric_enabled, require_biometric
 from ..routers.leaves import approved_leave_dates
 from ..util import SCHOOL_TZ, day_status, school_days, today
 
@@ -137,7 +137,9 @@ def get_geo(user: User = Depends(school_user), db: Session = Depends(get_db)):
     p = get_prefs(db, user.school_id)
     db.commit()
     return {"lat": p.geo_lat, "lng": p.geo_lng, "radius_m": p.geo_radius_m, "late_after": p.late_after,
-            "configured": p.geo_lat is not None, "biometric_source": p.biometric_source or "off"}
+            "configured": p.geo_lat is not None,
+            "biometric_source": (p.biometric_source or "off") if biometric_enabled() else "off",
+            "biometric_enabled": biometric_enabled()}
 
 
 @router.put("/settings")

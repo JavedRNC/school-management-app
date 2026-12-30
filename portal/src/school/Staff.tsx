@@ -7,7 +7,7 @@ import { ReadOnlyNote, ROLE_LABEL, useSchool } from './ctx';
 type DayRow = { user_id: number; name: string; role: string; login_id: string; status: string; check_in_at?: string | null; check_out_at?: string | null; manual?: boolean; note?: string };
 type Day = { date: string; is_school_day: boolean; reason: string; rows: DayRow[]; summary: { present: number; late: number; leave: number; absent: number } };
 type Report = { month: string; school_days: number; rows: { user_id: number; name: string; role: string; present: number; late: number; leave: number; absent: number; percent: number }[] };
-type Geo = { lat: number | null; lng: number | null; radius_m: number; late_after: string; configured: boolean };
+type Geo = { lat: number | null; lng: number | null; radius_m: number; late_after: string; configured: boolean; biometric_enabled?: boolean };
 const clock = (s: string) => parseTime(s)?.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) ?? '';
 const TONE: Record<string, string> = { present: 'active', late: 'trial', leave: 'free', absent: 'expired' };
 
@@ -15,12 +15,15 @@ export function Staff() {
   const { school } = useSchool();
   const canWrite = school?.can_write !== false;
   const [tab, setTab] = useState<'day' | 'month' | 'setup'>('day');
+  // Biometric attendance is switched off on some servers (production for now): then the tab is only about the location.
+  const geo = useLoad(() => api<Geo>('/staff-attendance/settings'), []);
+  const bio = geo.data?.biometric_enabled === true;
   return (
     <>
       <PageHead title="Staff attendance" sub="Staff check in from the app when they are inside the school. You can also mark someone by hand." />
       <ReadOnlyNote />
-      <Tabs label="Section" value={tab} onChange={setTab} tabs={[{ id: 'day', label: 'Day' }, { id: 'month', label: 'Monthly report' }, { id: 'setup', label: 'Location & biometric' }]} />
-      {tab === 'day' ? <DayView canWrite={canWrite} /> : tab === 'month' ? <Month /> : <Setup canWrite={canWrite} />}
+      <Tabs label="Section" value={tab} onChange={setTab} tabs={[{ id: 'day', label: 'Day' }, { id: 'month', label: 'Monthly report' }, { id: 'setup', label: bio ? 'Location & biometric' : 'Location' }]} />
+      {tab === 'day' ? <DayView canWrite={canWrite} /> : tab === 'month' ? <Month /> : <Setup canWrite={canWrite} biometric={bio} />}
     </>
   );
 }
@@ -75,7 +78,7 @@ function Month() {
   );
 }
 
-function Setup({ canWrite }: { canWrite: boolean }) {
+function Setup({ canWrite, biometric }: { canWrite: boolean; biometric: boolean }) {
   const g = useLoad(() => api<Geo>('/staff-attendance/settings'), []);
   const toast = useToast();
   const { act, busy } = useAct();
@@ -104,7 +107,7 @@ function Setup({ canWrite }: { canWrite: boolean }) {
       {canWrite ? <div className="row"><Button icon="pin" busy={finding} onClick={here}>Use my location</Button><Button kind="primary" type="submit" busy={busy === 'save'} disabled={!!bad}>Save location</Button>
         {lat && lng && !bad ? <a className="btn" href={`https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=17/${la}/${lo}`} target="_blank" rel="noreferrer noopener">Check on a map</a> : null}</div> : null}
     </form>
-    <Biometric canWrite={canWrite} />
+    {biometric ? <Biometric canWrite={canWrite} /> : null}
     </div>
   );
 }

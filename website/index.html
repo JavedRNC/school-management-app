@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Prangan · School management app for Indian schools</title>
-  <meta name="description" content="Attendance, marks, timetable with bell timings, fees with UPI receipts, notices, leaves and transport — one Android app for principals, teachers, parents and students. Available in English and Hindi on this site.">
+  <meta name="description" content="Attendance, marks, timetable with bell timings, fees with UPI and PDF receipts, payroll, notices, leaves and transport — one Android app for principals, teachers, accountants, parents and students. Plans from ₹50 per student a month.">
   <meta name="theme-color" content="#16307A">
   <meta property="og:title" content="Prangan — one app for the whole school">
   <meta property="og:description" content="Attendance, marks, fees with UPI receipts, timetable, notices and more for Indian schools.">
@@ -29,6 +29,7 @@
     <nav class="nav-links" aria-label="Sections">
       <a href="#roles" data-i18n="nav.roles">For everyone</a>
       <a href="#features" data-i18n="nav.features">Features</a>
+      <a href="#pricing" data-i18n="nav.pricing">Plans</a>
       <a href="#schools" data-i18n="nav.schools">Schools</a>
       <a href="#faq" data-i18n="nav.faq">Questions</a>
     </nav>
@@ -58,7 +59,7 @@
         <p class="meaning" data-i18n="hero.meaning"><b lang="hi">प्रांगण</b> (Prangan) is the school courtyard — the place where principals, teachers, parents and students all meet.</p>
       </div>
       <figure class="phone" aria-label="Prangan on a phone">
-        <img src="assets/principal.webp" width="300" height="649" alt="Principal's home screen: today's attendance, fees collected and leave requests" data-i18n-attr="alt:img.principal">
+        <img src="assets/principal.webp" width="300" height="649" alt="Principal's home screen: today's attendance by class, announcements and fees collected" data-i18n-attr="alt:img.principal">
       </figure>
     </div>
 
@@ -92,6 +93,7 @@
           <button role="tab" aria-selected="false" aria-controls="role-panel" data-role="teacher" id="tab-teacher" data-i18n="roles.teacher">Teacher</button>
           <button role="tab" aria-selected="false" aria-controls="role-panel" data-role="parent" id="tab-parent" data-i18n="roles.parent">Parent</button>
           <button role="tab" aria-selected="false" aria-controls="role-panel" data-role="student" id="tab-student" data-i18n="roles.student">Student</button>
+          <button role="tab" aria-selected="false" aria-controls="role-panel" data-role="accountant" id="tab-accountant" data-i18n="roles.accountant">Accountant</button>
         </div>
         <div class="role-panel" id="role-panel" role="tabpanel" aria-labelledby="tab-principal">
           <div class="role-shot"><img id="role-img" src="assets/principal.webp" width="300" height="649" alt=""></div>
@@ -101,7 +103,8 @@
               <li data-i18n="r.p2">Add students, teachers and parents one by one, many at once, or from one Excel file</li>
               <li data-i18n="r.p3">Set classes, subjects, period timings, timetable and the holiday calendar</li>
               <li data-i18n="r.p4">Collect fees at the counter or by UPI, with numbered receipts and a defaulters list</li>
-              <li data-i18n="r.p5">Give a Vice Principal or Coordinator exactly the access they need</li>
+              <li data-i18n="r.p5">Give a Vice Principal, Coordinator or Accountant exactly the access they need</li>
+              <li data-i18n="r.p6">Show your school's logo, add photo banners, and let notices end on their own date</li>
             </ul>
             <ul data-role-list="teacher" hidden>
               <li data-i18n="r.t1">Mark attendance for your class in a few taps — mark all present, then tap the absentees</li>
@@ -111,14 +114,21 @@
             </ul>
             <ul data-role-list="parent" hidden>
               <li data-i18n="r.pa1">One login for all your children — switch between them in a tap</li>
-              <li data-i18n="r.pa2">Attendance, homework, results and notices as soon as the school posts them</li>
-              <li data-i18n="r.pa3">Pay fees by UPI from your phone and keep the receipt as a PDF</li>
+              <li data-i18n="r.pa2">Attendance, homework, results and notices as soon as the school posts them, with an alert on your phone</li>
+              <li data-i18n="r.pa3">Pay fees by UPI from your phone and download the receipt as a PDF</li>
               <li data-i18n="r.pa4">Apply for leave, answer consent forms and see the school bus details</li>
             </ul>
             <ul data-role-list="student" hidden>
               <li data-i18n="r.s1">Today's timetable with period timings</li>
               <li data-i18n="r.s2">Homework with due dates, and results with grades for every exam</li>
               <li data-i18n="r.s3">Your own attendance record and school notices</li>
+              <li data-i18n="r.s4">A bell that shows what's new since you last looked</li>
+            </ul>
+            <ul data-role-list="accountant" hidden>
+              <li data-i18n="r.a1">Record fees at the counter, check UPI payments and give PDF receipts</li>
+              <li data-i18n="r.a2">See what is collected, overdue and pending for the month at a glance</li>
+              <li data-i18n="r.a3">Run the monthly payroll and give staff their payslips as PDF</li>
+              <li data-i18n="r.a4">Sees only the money side, unless the principal gives more access</li>
             </ul>
           </div>
         </div>
@@ -137,16 +147,18 @@
             <dt data-i18n="f.att">Attendance</dt><dd data-i18n="f.att.d">Class teacher marks it; holidays and approved leaves are counted correctly.</dd>
             <dt data-i18n="f.marks">Marks and results</dt><dd data-i18n="f.marks.d">Exam-wise marks, percentages and grades for students and parents.</dd>
             <dt data-i18n="f.tt">Timetable and bell timings</dt><dd data-i18n="f.tt.d">Periods with real start and end times, breaks, and a different Saturday if you need one.</dd>
-            <dt data-i18n="f.hw">Homework and notices</dt><dd data-i18n="f.hw.d">Post to one class or the whole school; image banners for big announcements.</dd>
+            <dt data-i18n="f.hw">Homework and notices</dt><dd data-i18n="f.hw.d">Post to one class or the whole school, with an end date after which it is put away; photo banners for big announcements.</dd>
+            <dt data-i18n="f.notify">Alerts on the phone</dt><dd data-i18n="f.notify.d">Parents and students hear about attendance, homework, notices, fees and leave decisions, and a bell counts what's new.</dd>
           </dl>
         </div>
         <div class="fcol">
           <h3 data-i18n="f.c2">In the office</h3>
           <dl>
-            <dt data-i18n="f.fees">Fees with UPI</dt><dd data-i18n="f.fees.d">Monthly and bus fees, extra fees for chosen classes, UPI QR payments and numbered receipts.</dd>
+            <dt data-i18n="f.fees">Fees with UPI</dt><dd data-i18n="f.fees.d">Monthly and bus fees, extra fees for chosen classes, UPI QR payments and numbered receipts as PDF.</dd>
+            <dt data-i18n="f.pay">Payroll and payslips</dt><dd data-i18n="f.pay.d">Salaries, monthly payroll and payslips as PDF, marked paid once the salary goes out.</dd>
             <dt data-i18n="f.leave">Leaves</dt><dd data-i18n="f.leave.d">Teachers and parents apply in the app; the principal approves with one tap.</dd>
             <dt data-i18n="f.bus">Transport</dt><dd data-i18n="f.bus.d">Buses, routes, stops and riders, with reminders before insurance and fitness expire.</dd>
-            <dt data-i18n="f.excel">Excel import and backup</dt><dd data-i18n="f.excel.d">Set up the whole school from one Excel file and download a full backup any time.</dd>
+            <dt data-i18n="f.excel">Excel import and backup</dt><dd data-i18n="f.excel.d">Set up the whole school from one Excel file. If some rows have problems, download your file with each problem marked, fix it and upload again.</dd>
           </dl>
         </div>
         <div class="fcol">
@@ -155,10 +167,58 @@
             <dt data-i18n="f.gps">Staff check-in</dt><dd data-i18n="f.gps.d">Teachers check in at the school gate; location is read only when they tap.</dd>
             <dt data-i18n="f.polls">Consent forms and polls</dt><dd data-i18n="f.polls.d">Trip permissions and PTM timings answered by parents in the app.</dd>
             <dt data-i18n="f.privacy">Privacy by design</dt><dd data-i18n="f.privacy.d">Passwords are never visible to anyone, every change is logged, and support sees details only when the school allows it.</dd>
-            <dt data-i18n="f.roles">Roles with limits</dt><dd data-i18n="f.roles.d">Vice Principals and Coordinators get only the sections the principal chooses.</dd>
+            <dt data-i18n="f.roles">Roles with limits</dt><dd data-i18n="f.roles.d">Vice Principals, Coordinators and Accountants get only the sections the principal chooses.</dd>
           </dl>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ plans -->
+  <section class="block" id="pricing">
+    <div class="wrap">
+      <h2 class="h2" data-i18n="p.title">Plans for every school</h2>
+      <p class="sub" data-i18n="p.sub">Each plan is priced per student a month. Start with the one you need and move up any time.</p>
+      <div class="plans">
+        <section class="plan" aria-labelledby="plan-basic">
+          <h3 id="plan-basic" data-i18n="p.basic">Basic</h3>
+          <p class="price"><b>₹50</b><span data-i18n="p.unit">per student a month</span></p>
+          <p class="plan-for" data-i18n="p.basic.for">The school day, for every class</p>
+          <ul>
+            <li data-i18n="p.b1">Logins for the principal, teachers, parents and students</li>
+            <li data-i18n="p.b2">Classes, timetable and bell timings</li>
+            <li data-i18n="p.b3">Attendance with alerts to parents</li>
+            <li data-i18n="p.b4">Marks, results and grades</li>
+            <li data-i18n="p.b5">Homework, notices and the school calendar</li>
+            <li data-i18n="p.b6">Photo banners, consent forms and polls</li>
+            <li data-i18n="p.b7">Leave requests for teachers and students</li>
+            <li data-i18n="p.b8">Excel import and full backup</li>
+          </ul>
+        </section>
+        <section class="plan plan-mid" aria-labelledby="plan-pro">
+          <h3 id="plan-pro" data-i18n="p.pro">Pro</h3>
+          <p class="price"><b>₹80</b><span data-i18n="p.unit">per student a month</span></p>
+          <p class="plan-for" data-i18n="p.pro.for">Adds the school office</p>
+          <ul>
+            <li data-i18n="p.r1">Everything in Basic</li>
+            <li data-i18n="p.r2">Fees with UPI, PDF receipts and the defaulters list</li>
+            <li data-i18n="p.r3">Transport: buses, routes, stops and riders</li>
+            <li data-i18n="p.r4">Staff check-in with location</li>
+            <li data-i18n="p.r5">Vice Principal, Coordinator and Accountant logins</li>
+          </ul>
+        </section>
+        <section class="plan" aria-labelledby="plan-premium">
+          <h3 id="plan-premium" data-i18n="p.premium">Premium</h3>
+          <p class="price"><b>₹100</b><span data-i18n="p.unit">per student a month</span></p>
+          <p class="plan-for" data-i18n="p.premium.for">The whole school, staff salaries too</p>
+          <ul>
+            <li data-i18n="p.m1">Everything in Pro</li>
+            <li data-i18n="p.m2">Staff payroll and payslips as PDF</li>
+            <li data-i18n="p.m3">Priority support from the Prangan team</li>
+          </ul>
+        </section>
+      </div>
+      <p class="fine plans-note" data-i18n="p.note">Try every feature in the demo school first. Your plan is set up when your school is added.</p>
     </div>
   </section>
 
@@ -243,7 +303,7 @@
       <details><summary data-i18n="q.1">Is our school's data safe?</summary><p data-i18n="q.1a">Each school's data is kept separate. Passwords are stored one-way, so nobody — not even support — can read them. Phone numbers and addresses stay hidden from support unless the principal allows access for 24 hours, and every change is recorded in an activity log.</p></details>
       <details><summary data-i18n="q.2">Do parents need a smartphone?</summary><p data-i18n="q.2a">Parents with an Android phone get everything in the app. One login covers all their children at the school.</p></details>
       <details><summary data-i18n="q.3">Is the app in Hindi?</summary><p data-i18n="q.3a">The app is in English today. This website is in Hindi and English, and Hindi in the app is planned.</p></details>
-      <details><summary data-i18n="q.4">What does it cost?</summary><p data-i18n="q.4a">Schools pay per student per month for the sections they use, with a small minimum. Some schools are sponsored and use it free. Try the demo school first; the plan is set up when your school is added.</p></details>
+      <details><summary data-i18n="q.4">What does it cost?</summary><p data-i18n="q.4a">Plans start at ₹50 per student a month: Basic ₹50, Pro ₹80 and Premium ₹100. Some schools are sponsored and use it free. Try the demo school first; the plan is set up when your school is added.</p></details>
       <details><summary data-i18n="q.5">Can we move our existing records?</summary><p data-i18n="q.5a">Yes. Download the Excel template from the app, fill in your classes, teachers and students, and upload it. The app checks every row before saving anything.</p></details>
       <details><summary data-i18n="q.6">Is there an iPhone app?</summary><p data-i18n="q.6a">Not yet. Prangan is available for Android phones.</p></details>
     </div>

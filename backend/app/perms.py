@@ -61,14 +61,23 @@ MODULES = {
     "id_cards": "ID cards",
     "admissions": "Admissions & enquiries",
     "gallery": "Photo gallery",
-    "extra_roles": "Vice Principal & Coordinator roles",
+    "extra_roles": "Vice Principal, Coordinator & Accountant roles",
 }
 
+# Modules that exist in the data model but are not built yet. They stay valid keys (stored plans and schools may name
+# them) but are left out of every list shown to people: plan cards, "Features in your plan", the Admin plan form.
+UNRELEASED = {"payments", "id_cards", "admissions", "gallery"}
+SHOWN_MODULES = {k: v for k, v in MODULES.items() if k not in UNRELEASED}
+
+BASIC_MODULES = ["core", "communication", "leaves"]
+PRO_MODULES = ["core", "communication", "leaves", "fees", "transport", "staff_attendance", "extra_roles"]
+
 DEFAULT_PLANS = [
-    # name, modules, ₹/student/month, minimum ₹/month — these match the three plans on the Prangan website.
-    # Parent attendance alerts are part of core (never module-gated), so Basic delivers them without "communication".
-    # Vice Principal & Coordinator (extra_roles) start at Pro; Premium unlocks every module.
-    ("Basic", ["core"], 15, 0),
-    ("Pro", ["core", "extra_roles", "communication", "leaves", "fees", "payments", "transport", "staff_attendance", "payroll", "admissions"], 25, 0),
-    ("Premium", list(MODULES), 40, 0),
+    # name, modules, ₹/student/month, minimum ₹/month — these match the three plans on the Prangan website (Dec 30).
+    # Parent attendance alerts are part of core (never module-gated), so Basic delivers them.
+    # Vice Principal, Coordinator & Accountant (extra_roles) start at Pro; Premium adds payroll and unlocks every module.
+    # No minimum bill (Javed, 30 Dec).
+    ("Basic", BASIC_MODULES, 50, 0),
+    ("Pro", PRO_MODULES, 80, 0),
+    ("Premium", list(MODULES), 100, 0),
 ]

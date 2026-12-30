@@ -50,13 +50,15 @@ def login(c, lid, code="DEMO01", pw="demo123"):
 @pytest.mark.regression
 def test_basic_plan_blocks_modules(c):
     h2 = login(c, "principal", "DEMO02")
-    for path in ("/leaves", "/polls", "/transport/overview", "/staff-attendance/day"):
+    for path in ("/transport/overview", "/staff-attendance/day", "/fees/summary"):
         r = c.get(path, headers=h2)
         assert r.status_code == 403 and "MODULE_NOT_ENABLED" in r.json()["detail"], path
-    # text banners are core; image banners need Communication
+    # since 30 Dec Basic includes Communication and Leaves: polls, leaves and image banners work
+    for path in ("/leaves", "/polls"):
+        assert c.get(path, headers=h2).status_code == 200, path
     assert c.post("/banners", json={"title": "Hello"}, headers=h2).status_code == 200
     r = c.post("/banners", json={"title": "Pic", "image_url": "https://x.org/a.png"}, headers=h2)
-    assert r.status_code == 403
+    assert r.status_code == 200
 
 
 # ---------------------------------------------------------------- leaves

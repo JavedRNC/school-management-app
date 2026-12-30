@@ -57,8 +57,8 @@ WRITES = {
 # Changes a student or parent can make with an empty request: the privacy notice, and marking their notifications read.
 STUDENT_WRITES_OK = {"POST /auth/consent", "POST /notifications/read"}
 # Paid modules that the Basic plan (DEMO02) does not have, and an endpoint of each.
-NOT_ON_BASIC = {"fees": "/fees/summary", "payroll": "/payroll/runs", "transport": "/transport/overview", "communication": "/polls",
-                "staff_attendance": "/staff-attendance/day", "leaves": "/leaves"}
+NOT_ON_BASIC = {"fees": "/fees/summary", "payroll": "/payroll/runs", "transport": "/transport/overview",
+                "staff_attendance": "/staff-attendance/day"}   # communication and leaves are on Basic since 30 Dec
 
 
 @pytest.fixture(scope="module")

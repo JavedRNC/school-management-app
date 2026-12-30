@@ -530,7 +530,39 @@ def test_default_plans_align_on_upgrade(tmp_path):
         "print(sorted(p), p.get('Pro'), p.get('Basic'), p.get('Premium'), p.get('Campus'), 'Standard' in p)")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                          env={**os.environ, "DATABASE_URL": f"sqlite:///{db}", "SEED_DEMO": "0"}, cwd=os.path.dirname(os.path.dirname(__file__)))
-    assert out.stdout.strip() == "['Basic', 'Campus', 'Premium', 'Pro'] (25.0, True) (15.0, False) (40.0, True) (99.0, False) False", out.stderr
+    # v14 renames Standard→Pro on the same row; v20 (run in the same upgrade) then sets the 30-Dec prices and modules
+    assert out.stdout.strip() == "['Basic', 'Campus', 'Premium', 'Pro'] (80.0, False) (50.0, False) (100.0, True) (99.0, False) False", out.stderr
+
+
+@pytest.mark.tc("TC-B-212", "Upgrade to v20 reprices Basic, Pro and Premium even when edited; other plans and minimums stay")
+@pytest.mark.regression
+def test_plans_repriced_on_v20(tmp_path):
+    """v20: the three default plans get ₹50 / ₹80 / ₹100 per student a month and the new modules, even if the Admin had
+    edited them (Javed's decision for every school on these plans). A plan's minimum bill and an Admin-made plan are
+    left as they are. It runs once: a later edit survives the next start."""
+    import subprocess
+    import sys
+
+    db = tmp_path / "plans20.db"
+    code = (
+        "from app.migrate import migrate; migrate();"
+        "from app.db import SessionLocal; from app.models import Plan, Meta; from app.perms import MODULES;"
+        "db=SessionLocal(); db.query(Plan).delete();"
+        "db.add(Plan(name='Basic', modules=['core'], price_per_student=15, min_monthly=700));"
+        "db.add(Plan(name='Pro', modules=['core','fees','payroll','admissions'], price_per_student=30));"
+        "db.add(Plan(name='Premium', modules=['core'], price_per_student=40));"
+        "db.add(Plan(name='Campus', modules=['core','fees'], price_per_student=99));"
+        "db.get(Meta,'schema_version').value='19'; db.commit(); db.close();"
+        "migrate(); db=SessionLocal(); b=db.query(Plan).filter_by(name='Basic').one(); b.price_per_student=55; db.commit(); db.close();"
+        "migrate(); db=SessionLocal();"                                                  # second start: v20 doesn't rerun
+        "p={x.name:(x.price_per_student, x.min_monthly, sorted(x.modules)) for x in db.query(Plan)};"
+        "print(p['Basic']); print(p['Pro']); print(p['Premium'][0], set(p['Premium'][2])==set(MODULES)); print(p['Campus'][0])")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         env={**os.environ, "DATABASE_URL": f"sqlite:///{db}", "SEED_DEMO": "0"}, cwd=os.path.dirname(os.path.dirname(__file__)))
+    assert out.stdout.strip().splitlines() == [
+        "(55.0, 700.0, ['communication', 'core', 'leaves'])",
+        "(80.0, 0.0, ['communication', 'core', 'extra_roles', 'fees', 'leaves', 'staff_attendance', 'transport'])",
+        "100.0 True", "99.0"], out.stderr
 
 
 

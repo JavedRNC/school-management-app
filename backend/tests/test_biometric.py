@@ -170,3 +170,39 @@ def test_off_and_scanner_modes(c):
     r = c.post("/staff-attendance/check-in", headers=h2, json=geo(c, h2))
     assert r.status_code == 400 and "station" in r.json()["detail"].lower()
     set_source(c, "off")   # leave the school as we found it for any later check
+
+
+@pytest.mark.tc("TC-B-211", "With biometric switched off (production), the school counts as off and the endpoints are hidden")
+@pytest.mark.regression
+def test_switched_off(c, monkeypatch):
+    set_source(c, "phone")                      # a school that chose phone mode while it was on
+    h, _sk, dev_id = enrol(c, "T001")
+    ph = login(c, "principal")
+    monkeypatch.setenv("BIOMETRIC_ENABLED", "0")
+    # the settings read still answers (older app builds hide their cards on 'off'), but says it's off
+    assert c.get("/biometric/settings", headers=h).json() == {"source": "off", "enabled": False}
+    s = c.get("/staff-attendance/settings", headers=ph).json()
+    assert s["biometric_source"] == "off" and s["biometric_enabled"] is False
+    # check-in needs no signature, although the school's stored source is still 'phone'
+    assert c.post("/staff-attendance/check-in", headers=h, json=geo(c, h)).status_code == 200
+    # every other biometric endpoint is gone
+    for method, path in [("put", "/biometric/settings"), ("post", "/biometric/devices"), ("get", "/biometric/devices/me"),
+                         ("post", "/biometric/challenge"), ("get", "/biometric/devices"),
+                         ("post", f"/biometric/devices/{dev_id}/approve"), ("post", f"/biometric/devices/{dev_id}/revoke"),
+                         ("get", "/biometric/stations"), ("post", "/biometric/stations"), ("post", "/biometric/stations/1/revoke"),
+                         ("get", "/biometric/enrolments"), ("post", "/biometric/enrolments/1/remove")]:
+        kw = {"json": {"source": "off"}} if path == "/biometric/settings" else {}
+        assert getattr(c, method)(path, headers=ph, **kw).status_code == 404, path
+    assert c.post("/biometric/station/scan", headers={"X-Station-Key": "x"}, json={"reference": "x"}).status_code == 404
+    # switching it back on brings back the school's own choice and its approved device
+    monkeypatch.setenv("BIOMETRIC_ENABLED", "1")
+    assert c.get("/biometric/settings", headers=h).json() == {"source": "phone", "enabled": True}
+    assert c.get("/biometric/devices/me", headers=h).json()["status"] == "active"
+    # unset: on only for DEV/TEST servers
+    monkeypatch.delenv("BIOMETRIC_ENABLED")
+    monkeypatch.setenv("APP_ENV", "prod")
+    assert c.get("/biometric/settings", headers=h).json()["enabled"] is False
+    monkeypatch.setenv("APP_ENV", "test")
+    assert c.get("/biometric/settings", headers=h).json()["enabled"] is True
+    monkeypatch.setenv("BIOMETRIC_ENABLED", "1")
+    set_source(c, "off")
