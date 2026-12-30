@@ -131,10 +131,10 @@
     if (schoolsState === "loading") return;
     if (schoolsState === "waking") { note.textContent = t("sc.waking"); return; }
     if (schoolsState === "error") { list.innerHTML = ""; note.textContent = t("sc.error"); return; }
-    const s = schoolsData.schools || [];
+    const s = (schoolsData.schools || []).filter((x) => !x.demo);   // demo schools are not shown on the website
     list.innerHTML = s.map((x) => '<li class="crest">' + crestSvg(x.crest || {}) + "<div><h3>" + esc(x.name) + "</h3><p>" +
       esc([x.city, x.board].filter(Boolean).join(", ")) + (x.since ? (x.city || x.board ? " — " : "") + esc(t("sc.since", { y: x.since })) : "") + "</p>" +
-      (x.demo ? '<span class="tag">' + esc(t("sc.demo")) + "</span>" : "") + "</div></li>").join("");
+      "</div></li>").join("");
     note.textContent = s.length ? "" : t("sc.empty");
     const st = schoolsData.stats || {};
     if (st.schools > 0) {
