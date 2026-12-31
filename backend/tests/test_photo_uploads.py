@@ -77,9 +77,16 @@ def test_original_kept_private(c):
     data = photo_of(2)
     r = up(c, h, data, kind="gallery").json()
     base = r["url"].removeprefix("/media/").rsplit(".", 1)[0]
-    orig = os.path.join(storage._LOCAL_DIR, "orig", base + ".jpg")
+    orig = os.path.join(storage._ORIG_DIR, base + ".jpg")
     assert os.path.isfile(orig) and open(orig, "rb").read() == data            # byte for byte as uploaded
-    assert c.get(f"/media/orig/{base}.jpg").status_code == 404                 # never served (it may hold the camera's location)
+    assert not os.path.exists(os.path.join(storage._LOCAL_DIR, base + ".jpg"))  # outside what /media serves
+    # never served (it may hold the camera's location), whatever path tricks are tried
+    rel = os.path.relpath(storage._ORIG_DIR, storage._LOCAL_DIR)
+    for path in (f"/media/orig/{base}.jpg", f"/media/./{base}.jpg", f"/media/{rel}/{base}.jpg", f"/media//{base}.webp",
+                 f"/media/./orig/{base}.jpg", f"/media/%2e%2e/{os.path.basename(storage._ORIG_DIR)}/{base}.jpg"):
+        assert c.get(path).status_code == 404, path
+    assert storage.get(f"../{os.path.basename(storage._ORIG_DIR)}/{base}.jpg") is None
+    assert storage.get(f"./{base}.webp") is None and storage.get(f"{base}.webp") is not None
     shown = Image.open(io.BytesIO(c.get(r["url"]).content))
     assert shown.format == "WEBP" and max(shown.size) <= 2048 and len(c.get(r["url"]).content) < len(data)
 
@@ -113,6 +120,13 @@ def test_memory_guards(c, monkeypatch):
     Image.new("1", (8000, 8000)).save(b, "PNG")                                  # 64 MP, but a tiny file
     r = up(c, h, b.getvalue(), name="huge.png", ct="image/png")
     assert r.status_code == 400 and "60 megapixels" in r.json()["detail"]
+    b = io.BytesIO()
+    Image.new("1", (6000, 6000)).save(b, "PNG")                                  # 36 MP PNG: can't be decoded at a reduced scale
+    r = up(c, h, b.getvalue(), name="big.png", ct="image/png")
+    assert r.status_code == 400 and "save it as JPEG" in r.json()["detail"]
+    big_jpeg = io.BytesIO()
+    Image.new("RGB", (6000, 6000), (10, 90, 160)).save(big_jpeg, "JPEG", quality=90)   # a 36 MP JPEG is fine: decoded small
+    assert up(c, h, big_jpeg.getvalue(), kind="gallery").status_code == 200
     import threading
     monkeypatch.setattr(storage, "_WORKERS", threading.BoundedSemaphore(1))
     monkeypatch.setattr(storage, "WAIT_SECONDS", 0.2)
@@ -123,6 +137,28 @@ def test_memory_guards(c, monkeypatch):
     finally:
         storage._WORKERS.release()
     assert up(c, h, photo_of(0.3)).status_code == 200                           # and goes through once it's free
+
+
+@pytest.mark.tc("TC-B-227", "Only a few photo uploads are let in at once; the rest are asked to try again straight away")
+@pytest.mark.regression
+def test_photo_gate(c, monkeypatch):
+    from app import main
+    h = H(c)
+    gate = next(m for m in _middlewares(app) if isinstance(m, main.BodyLimit))
+    monkeypatch.setattr(gate, "photos", main.MAX_PHOTOS_AT_ONCE)                 # as if 3 uploads were already in progress
+    r = up(c, h, photo_of(0.3))
+    assert r.status_code == 503 and r.headers.get("retry-after") == "5"
+    assert c.get("/auth/me", headers=h).status_code == 200                       # the rest of the API carries on
+    monkeypatch.setattr(gate, "photos", 0)
+    assert up(c, h, photo_of(0.3)).status_code == 200
+
+
+def _middlewares(asgi):
+    seen, node = [], asgi.middleware_stack
+    while node is not None and len(seen) < 30:
+        seen.append(node)
+        node = getattr(node, "app", None) or getattr(node, "inner", None)
+    return seen
 
 
 @pytest.mark.tc("TC-B-226", "A phone photo taken sideways is turned upright")

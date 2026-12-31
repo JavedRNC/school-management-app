@@ -66,6 +66,7 @@ PUBLIC_CACHEABLE = {"/", "/app/version", "/public/schools"}
 MAX_JSON_BODY = 1024 * 1024              # 1 MB is far above any real form or list this API accepts
 MAX_UPLOAD_BODY = 21 * 1024 * 1024       # the two Excel import routes (their own check is 20 MB)
 MAX_IMAGE_BODY = 10 * 1024 * 1024 + 256 * 1024   # a photo of up to 10 MB (storage.MAX_UPLOAD) plus the form around it
+MAX_PHOTOS_AT_ONCE = int(os.getenv("MAX_PHOTO_UPLOADS", "3"))   # more answer "try again in a moment" at once
 
 
 class BodyLimit:
@@ -74,6 +75,7 @@ class BodyLimit:
 
     def __init__(self, inner):
         self.inner = inner
+        self.photos = 0
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
@@ -85,6 +87,18 @@ class BodyLimit:
         declared = headers.get(b"content-length", b"")
         too_big = JSONResponse({"detail": "That photo is over 10 MB. Please choose a photo smaller than 10 MB." if photo
                                 else "That request is too large."}, status_code=413)
+        if photo:
+            if self.photos >= MAX_PHOTOS_AT_ONCE:          # each holds up to 10 MB and needs the photo worker
+                return await JSONResponse({"detail": "Many photos are being uploaded right now. Please try again in a moment."},
+                                          status_code=503, headers={"Retry-After": "5"})(scope, receive, send)
+            self.photos += 1
+            try:
+                return await self._limited(scope, receive, send, limit, declared, too_big)
+            finally:
+                self.photos -= 1
+        return await self._limited(scope, receive, send, limit, declared, too_big)
+
+    async def _limited(self, scope, receive, send, limit, declared, too_big):
         if declared.isdigit() and int(declared) > limit:
             return await too_big(scope, receive, send)
         seen = 0

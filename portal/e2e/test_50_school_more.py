@@ -373,7 +373,7 @@ def test_settings_profile_working_days_listing_and_plan(principal_page, school):
     toast(page, "School profile saved")
     assert ok(call("GET", "/school/me", t))["working_days"] == [0, 1, 2, 3, 4, 5, 6]
     # TC-P-039.5 — A school logo is uploaded (auto-fitted) and saved
-    page.get_by_text("400×400", exact=False).wait_for()                            # the logo dimensions hint is shown
+    page.get_by_text("800×800", exact=False).wait_for()                            # the logo dimensions hint is shown
     page.locator('input[type="file"]').set_input_files(files=[{"name": "logo.png", "mimeType": "image/png", "buffer": _png(600, 600)}])
     toast(page, "Photo added and auto-fitted to size")
     page.locator("img.img-preview").wait_for()

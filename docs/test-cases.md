@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 345 |
-| — API | 225 |
+| Automated test cases | 346 |
+| — API | 226 |
 | — Portal | 80 |
 | — Android app | 40 |
 | Automated sub-cases inside them | 392 |
 | Smoke | 36 |
 | Sanity | 130 |
-| Regression | 341 |
+| Regression | 342 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **744** |
+| **Total cases in this list** | **745** |
 
 ## API (backend, pytest)
 
@@ -293,6 +293,7 @@ suites on every push to `dev`.
 | **TC-B-224** | **A banner gets a whole-photo version (soft blurred edges, nothing cut) and a fill version** | Sanity, Regression | Automated | `backend/tests/test_photo_uploads.py::test_banner_fit_and_fill` |
 | **TC-B-225** | **A photo with too many pixels is refused before it fills memory, and photos are processed a few at a time** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_memory_guards` |
 | **TC-B-226** | **A phone photo taken sideways is turned upright** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_rotation_respected` |
+| **TC-B-227** | **Only a few photo uploads are let in at once; the rest are asked to try again straight away** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_photo_gate` |
 
 ## Portal (web, Admin + Principal — Playwright)
 

@@ -12,7 +12,7 @@ import secrets
 import threading
 from datetime import date
 
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageFilter, ImageOps, JpegImagePlugin
 
 # kind -> (width, height, fit) of the copy the app shows. Sizes are twice the on-screen size so photos stay sharp on
 # today's phone screens. fit: "cover" fills the box exactly (edges may be cut); "contain" keeps the whole picture
@@ -41,10 +41,14 @@ MAX_UPLOAD = 10 * 1024 * 1024          # the largest photo accepted, as uploaded
 MAX_PIXELS = 60_000_000                # 60 megapixels: far above any phone camera; stops "image bombs" filling memory
 TOO_BIG = "That photo is over 10 MB. Please choose a photo smaller than 10 MB."
 _LOCAL_DIR = os.getenv("MEDIA_DIR", "/tmp/prangan-media")
+# Photos as taken live OUTSIDE what /media can reach: their own R2 prefix and their own local folder.
+_ORIG_DIR = os.getenv("ORIGINALS_DIR", _LOCAL_DIR.rstrip("/") + "-originals")
+MAX_DECODED = 90 * 1024 * 1024           # a non-JPEG may not need more than this much memory once decoded (~30 MP RGB)
 # At most this many photos are decoded and resized at once: a 10 MB phone photo needs ~100 MB of memory while it is
-# worked on, and the server is small. Others wait their turn (a few seconds at most).
-_WORKERS = threading.BoundedSemaphore(int(os.getenv("IMAGE_WORKERS", "2")))
-WAIT_SECONDS = 30
+# worked on, and the server is small. Others wait a few seconds, then are asked to try again (main.BodyLimit also lets
+# only a few uploads in at once, so waiting photos never crowd out the rest of the API).
+_WORKERS = threading.BoundedSemaphore(int(os.getenv("IMAGE_WORKERS", "1")))
+WAIT_SECONDS = 8
 
 
 class Busy(Exception):
@@ -68,14 +72,19 @@ def _open(data: bytes, box: tuple[int, int]) -> Image.Image:
         w, h = im.size
     except Exception as e:  # noqa: BLE001
         raise ValueError("That file isn't a valid image.") from e
+    too_many = "That photo has too many pixels (over 60 megapixels). Please use a smaller one."
     if w * h > MAX_PIXELS:
-        raise ValueError("That photo has too many pixels (over 60 megapixels). Please use a smaller one.")
+        raise ValueError(too_many)
+    jpeg = isinstance(im, JpegImagePlugin.JpegImageFile)    # includes MPO, the JPEG many phones write
+    if not jpeg and w * h * max(3, len(im.getbands())) > MAX_DECODED:     # decoded and made RGB(A)
+        # PNG/WebP/GIF can't be decoded at a reduced scale, so they get a lower cap than JPEG
+        raise ValueError("That photo has too many pixels for a PNG or WebP (over about 30 megapixels). Please save it as JPEG or use a smaller one.")
     try:
-        if im.format == "JPEG":
+        if jpeg:
             side = max(box)
             im.draft("RGB", (side, side))              # decode at a reduced scale: far less memory, same result
-        im = ImageOps.exif_transpose(im)               # respect the phone camera's rotation
         im.load()
+        ImageOps.exif_transpose(im, in_place=True)     # respect the phone camera's rotation, without another copy
     except Exception as e:  # noqa: BLE001
         raise ValueError("That file isn't a valid image.") from e
     return im
@@ -123,15 +132,16 @@ def process_all(data: bytes, kind: str) -> dict:
             im = im.convert("RGBA")
             im.thumbnail((w, h), Image.LANCZOS)
             return {"main": (_webp(im, lossless=True), "webp", "image/webp"), "size": size}
-        im = im.convert("RGB")
+        if im.mode != "RGB":
+            im = im.convert("RGB")
         if fit == "banner":
             return {"main": (_webp(_fit_on_blur(im, (w, h))), "webp", "image/webp"),
                     "fill": (_webp(ImageOps.fit(im, (w, h), Image.LANCZOS)), "webp", "image/webp"), "size": size}
         if fit == "cover":
             out = ImageOps.fit(im, (w, h), Image.LANCZOS)            # fill the box exactly (edges may be cut)
         else:
-            out = im.copy()
-            out.thumbnail((w, h), Image.LANCZOS)                     # shrink to fit within the box, keep aspect
+            out = im
+            out.thumbnail((w, h), Image.LANCZOS)                     # shrink to fit within the box, keep aspect (in place)
         return {"main": (_webp(out), "webp", "image/webp"), "size": size}
     finally:
         _WORKERS.release()
@@ -153,12 +163,13 @@ def _r2():
     return None, None
 
 
-def _put(key: str, data: bytes, content_type: str) -> None:
+def _put(key: str, data: bytes, content_type: str, private: bool = False) -> None:
+    """Store under media/ (served by /media) or, private=True, under originals/ (never served)."""
     client, bucket = _r2()
     if client:
-        client.put_object(Bucket=bucket, Key=f"media/{key}", Body=data, ContentType=content_type)
+        client.put_object(Bucket=bucket, Key=f"{'originals' if private else 'media'}/{key}", Body=data, ContentType=content_type)
         return
-    path = os.path.join(_LOCAL_DIR, key)
+    path = os.path.join(_ORIG_DIR if private else _LOCAL_DIR, key)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as f:
         f.write(data)
@@ -166,8 +177,9 @@ def _put(key: str, data: bytes, content_type: str) -> None:
 
 def get(key: str) -> tuple[bytes, str] | None:
     """Fetch stored bytes + content-type for /media serving, or None if missing."""
-    if ".." in key or key.startswith("/") or key.startswith("orig/"):
-        return None                              # originals are kept, never served (they can hold the camera's location)
+    parts = key.split("/")
+    if any(p in ("", ".", "..") for p in parts) or "\\" in key or "\x00" in key:
+        return None                              # one clean path only: no "./", "//" or "..", which could reach elsewhere
     client, bucket = _r2()
     if client:
         try:
@@ -194,7 +206,8 @@ def store_image(school_code: str, kind: str, data: bytes) -> dict:
     # One flat path segment (so /media/{key} is a single segment): the school code stays as a prefix for lifecycle/clean-up.
     base = f"{school_code}_{kind}_{date.today():%Y%m}_{secrets.token_hex(8)}"
     fmt = (Image.open(io.BytesIO(data)).format or "").upper()
-    _put(f"orig/{base}.{_ORIGINAL_EXT.get(fmt, 'bin')}", data, Image.MIME.get(fmt, "application/octet-stream"))
+    # the photo as taken, untouched, kept where /media can't reach it (it can hold the camera's location)
+    _put(f"{base}.{_ORIGINAL_EXT.get(fmt, 'bin')}", data, Image.MIME.get(fmt, "application/octet-stream"), private=True)
     small, ext, ct = out["main"]
     _put(f"{base}.{ext}", small, ct)
     res = {"url": f"/media/{base}.{ext}", "width": out["size"][0], "height": out["size"][1]}
