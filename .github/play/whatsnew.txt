@@ -1,5 +1,4 @@
 • Accountant role for fees and payroll
-• Staff attendance by fingerprint or face
 • Banner, school logo and profile photos
 • Notices and homework can expire and archive themselves
 • More notifications, with a live count on the bell
