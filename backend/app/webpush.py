@@ -10,6 +10,8 @@ import os
 from sqlalchemy import delete, select
 
 log = logging.getLogger("webpush")
+# A push service that stops answering must not hold the sending thread forever (the same idea as push.py's 8 s for FCM).
+PUSH_TIMEOUT_S = 10
 
 
 def public_key() -> str:
@@ -41,7 +43,8 @@ def deliver(user_ids: list[int], title: str, body: str, data: dict) -> None:
         for s in subs:
             try:
                 webpush(subscription_info={"endpoint": s.endpoint, "keys": {"p256dh": s.p256dh, "auth": s.auth}},
-                        data=payload, vapid_private_key=priv, vapid_claims=dict(claims), ttl=3600)
+                        data=payload, vapid_private_key=priv, vapid_claims=dict(claims), ttl=3600,
+                        timeout=PUSH_TIMEOUT_S)
             except WebPushException as e:
                 if getattr(e.response, "status_code", None) in (404, 410):      # subscription no longer exists
                     gone.append(s.id)

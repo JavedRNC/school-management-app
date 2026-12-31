@@ -49,21 +49,26 @@ def process(data: bytes, kind: str) -> tuple[bytes, str, str]:
         im = ImageOps.exif_transpose(im)        # respect the phone camera's rotation
     except Exception as e:  # noqa: BLE001
         raise ValueError("That file isn't a valid image.") from e
-    # Logos keep transparency as PNG; everything else becomes a compact progressive JPEG.
+    # WebP: about 25-35% smaller than the same picture as JPEG/PNG at the same look, and shown natively by Android, the
+    # app's web build and every current browser. Logos keep their transparency and sharp edges (lossless WebP, still
+    # smaller than PNG); everything else is lossy WebP. Images stored earlier as .jpg/.png keep working unchanged.
     if kind == "logo" and im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA")
         im.thumbnail((w, h), Image.LANCZOS)
         buf = io.BytesIO()
-        im.save(buf, "PNG", optimize=True)
-        return buf.getvalue(), "png", "image/png"
+        im.save(buf, "WEBP", lossless=True, method=4)
+        return buf.getvalue(), "webp", "image/webp"
     im = im.convert("RGB")
     if fit == "cover":
         im = ImageOps.fit(im, (w, h), Image.LANCZOS)     # crop to fill the box exactly (auto-fit)
     else:
         im.thumbnail((w, h), Image.LANCZOS)              # shrink to fit within the box, keep aspect
     buf = io.BytesIO()
-    im.save(buf, "JPEG", quality=82, optimize=True, progressive=True)
-    return buf.getvalue(), "jpg", "image/jpeg"
+    im.save(buf, "WEBP", quality=80, method=4)
+    return buf.getvalue(), "webp", "image/webp"
+
+
+_TYPES = {".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 
 
 def _r2():
@@ -99,7 +104,7 @@ def get(key: str) -> tuple[bytes, str] | None:
     if not os.path.isfile(path):
         return None
     with open(path, "rb") as f:
-        return f.read(), ("image/png" if key.endswith(".png") else "image/jpeg")
+        return f.read(), _TYPES.get(os.path.splitext(key)[1].lower(), "image/jpeg")
 
 
 def store_image(school_code: str, kind: str, data: bytes) -> str:

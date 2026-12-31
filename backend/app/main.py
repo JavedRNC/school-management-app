@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from .migrate import migrate
@@ -147,7 +148,36 @@ class RequestGate:
             self.sem.release()
 
 
+# Compress JSON/text replies (gzip) when the caller accepts it: lists of students, fees or marks shrink by 70-90%, which
+# matters most on slow mobile data. Images (already compressed) and Excel files (already zip) are sent as they are.
+# Safe with this API's sign-in: tokens travel in the Authorization header, never in cookies, so the BREACH attack
+# (guessing secrets from compressed sizes of cross-site requests) has nothing to work with.
+GZIP_MIN_BYTES = 1000
+app.add_middleware(GZipMiddleware, minimum_size=GZIP_MIN_BYTES, compresslevel=5,
+                   exclude_content_types=DEFAULT_EXCLUDED_CONTENT_TYPES + (
+                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/pdf"))
+class SessionLimit:
+    """Per-session request limit (auth.session_wait), checked before a request may queue in RequestGate, so one runaway
+    session gets "wait a moment" at once instead of filling the queue for everyone. Sits inside CORS so a 429 still
+    carries the CORS headers the portal needs to read it."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] != "OPTIONS":
+            auth_h = dict(scope.get("headers") or []).get(b"authorization", b"")
+            if auth_h[:7].lower() == b"bearer ":
+                from .auth import session_wait
+                wait = session_wait(auth_h[7:].decode("latin-1").strip())
+                if wait:
+                    return await JSONResponse({"detail": "Too many requests from this device. Please wait a moment."}, status_code=429,
+                                              headers={"Retry-After": str(int(wait + 0.999))})(scope, receive, send)
+        return await self.inner(scope, receive, send)
+
+
 app.add_middleware(RequestGate)
+app.add_middleware(SessionLimit)
 app.add_middleware(BodyLimit)
 app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_origin_regex=_origin_re, allow_credentials=False,
                    allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Authorization", "Content-Type"],

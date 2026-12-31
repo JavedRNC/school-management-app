@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 329 |
-| — API | 211 |
-| — Portal | 78 |
+| Automated test cases | 340 |
+| — API | 220 |
+| — Portal | 80 |
 | — Android app | 40 |
-| Automated sub-cases inside them | 380 |
+| Automated sub-cases inside them | 385 |
 | Smoke | 36 |
-| Sanity | 125 |
-| Regression | 325 |
+| Sanity | 128 |
+| Regression | 336 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **716** |
+| **Total cases in this list** | **732** |
 
 ## API (backend, pytest)
 
@@ -279,6 +279,15 @@ suites on every push to `dev`.
 | **TC-B-210** | **Billing is allowed at most one month ahead, also at the end of a month** | Regression | Automated | `backend/tests/test_fees.py::test_billing_at_most_one_month_ahead` |
 | **TC-B-211** | **With biometric switched off (production), the school counts as off and the endpoints are hidden** | Regression | Automated | `backend/tests/test_biometric.py::test_switched_off` |
 | **TC-B-212** | **Upgrade to v20 reprices Basic, Pro and Premium even when edited; other plans and minimums stay** | Regression | Automated | `backend/tests/test_payroll.py::test_plans_repriced_on_v20` |
+| **TC-B-213** | **Images are stored as WebP, smaller than JPEG; a transparent logo keeps its transparency** | Regression | Automated | `backend/tests/test_uploads.py::test_webp_smaller_and_logo_alpha` |
+| **TC-B-214** | **Images uploaded before the WebP switch (.jpg/.png) are still served with the right type** | Regression | Automated | `backend/tests/test_uploads.py::test_old_jpeg_png_still_served` |
+| **TC-B-215** | **JSON replies are gzip-compressed when the app accepts it; images and tiny replies are not** | Sanity, Regression | Automated | `backend/tests/test_speed_safety.py::test_gzip` |
+| **TC-B-216** | **Three people sharing one principal account each get their own session and allowance** | Sanity, Regression | Automated | `backend/tests/test_speed_safety.py::test_shared_account_sessions` |
+| **TC-B-217** | **A session over its request limit is asked to wait (429), others on the same account carry on, and nobody is signed out** | Regression | Automated | `backend/tests/test_speed_safety.py::test_session_limit` |
+| **TC-B-218** | **The session counter keeps two numbers per session, and the table never grows without bound** | Regression | Automated | `backend/tests/test_speed_safety.py::test_window_counter_memory` |
+| **TC-B-219** | **A Web Push send has a time limit, so a push service that hangs can't hold the sender** | Regression | Automated | `backend/tests/test_speed_safety.py::test_webpush_timeout` |
+| **TC-B-220** | **Matching a new school against existing ones by name + PIN uses one query** | Regression | Automated | `backend/tests/test_speed_safety.py::test_existing_school_by_pin_one_query` |
+| **TC-B-221** | **Two sign-ins to one account in the same second still get two separate sessions** | Regression | Automated | `backend/tests/test_speed_safety.py::test_same_second_sessions_differ` |
 
 ## Portal (web, Admin + Principal — Playwright)
 
@@ -459,6 +468,7 @@ suites on every push to `dev`.
 | TC-P-038.5 | ↳ The principal uploads a photo: a recommended-size hint shows and the image is stored under /media | Regression | Automated (in TC-P-038) | ″ |
 | TC-P-038.2 | ↳ The preview follows what is typed | Regression | Automated (in TC-P-038) | ″ |
 | TC-P-038.3 | ↳ A banner for parents with a pop-up is live and saved, with the uploaded image | Regression | Automated (in TC-P-038) | ″ |
+| TC-P-038.6 | ↳ The uploaded photo is stored as a small WebP image, and the browser shows it | Regression | Automated (in TC-P-038) | ″ |
 | TC-P-038.4 | ↳ The banner is removed | Regression | Automated (in TC-P-038) | ″ |
 | **TC-P-039** | **Settings: profile, working days, website listing, plan** | Sanity, Regression | Automated | `portal/e2e/test_50_school_more.py::test_settings_profile_working_days_listing_and_plan` |
 | TC-P-039.1 | ↳ The school name is required | Sanity, Regression | Automated (in TC-P-039) | ″ |
@@ -616,6 +626,12 @@ suites on every push to `dev`.
 | TC-P-073.5 | ↳ The new password is saved; the temporary one works only once | Sanity, Regression | Automated (in TC-P-073) | ″ |
 | **TC-P-074** | **Changing your own password keeps this tab signed in** | Regression | Automated | `portal/e2e/test_90_passwords.py::test_changing_your_own_password_keeps_this_tab_signed_in` |
 | TC-P-074.1 | ↳ Wrong current password changes nothing; the change keeps this tab signed in and ends old sessions | Regression | Automated (in TC-P-074) | ″ |
+| **TC-P-075** | **Three people signed in to one principal account at the same time all keep working** | Sanity, Regression | Automated | `portal/e2e/test_75_speed_and_sessions.py::test_shared_principal_account` |
+| TC-P-075.1 | ↳ All three sign in with the same login ID and password | Sanity, Regression | Automated (in TC-P-075) | ″ |
+| TC-P-075.2 | ↳ All three work side by side, and the first is not signed out by the later sign-ins | Sanity, Regression | Automated (in TC-P-075) | ″ |
+| **TC-P-076** | **The portal's data comes compressed from the server** | Regression | Automated | `portal/e2e/test_75_speed_and_sessions.py::test_replies_are_compressed` |
+| TC-P-076.1 | ↳ A list reply is gzip (or brotli, if the host's edge re-packs it) and still reads correctly | Regression | Automated (in TC-P-076) | ″ |
+| TC-P-076.2 | ↳ Personal data is still never stored in caches along the way | Regression | Automated (in TC-P-076) | ″ |
 
 ## Android app (web build — Playwright)
 

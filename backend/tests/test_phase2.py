@@ -130,7 +130,9 @@ def test_student_leave_by_parent(c):
     assert after["total_days"] == before["total_days"] - (1 if had_today else 0)   # leave day not counted
     assert after["recent"][0]["leave"] is True
     today_list = c.get("/leaves/today", headers=th).json()
-    assert any(s["user_id"] == kid["id"] for s in today_list["students"])
+    mine = [s for s in today_list["students"] if s["user_id"] == kid["id"]]
+    classes = {x["id"]: x["name"] for x in c.get("/classes", headers=th).json()}
+    assert mine and mine[0]["class_name"] == classes.get(kid["class_id"])     # class comes from the one batched lookup
     assert c.post("/leaves", json={"leave_type": "sick", "start_date": d.isoformat()}, headers=login(c, "2026001")).status_code == 403
 
 

@@ -55,20 +55,32 @@ local_only = pytest.mark.skipif(REMOTE, reason="would leave permanent data on a 
 
 
 def call(method, path, token=None, body=None, query=None, timeout=60):
-    """A direct API call, for arranging data and checking what the browser did. Returns (status, json)."""
+    """A direct API call, for arranging data and checking what the browser did. Returns (status, json).
+    A 429 from the per-session request limit is waited out (Retry-After) and retried, as the apps would; a 429 from a
+    sign-in or form limit is returned, because tests check those."""
+    for _ in range(3):
+        status, data, wait = _call(method, path, token, body, query, timeout)
+        if status != 429 or not token or "from this device" not in str(data):
+            break
+        time.sleep(min(wait, 65))
+    return status, data
+
+
+def _call(method, path, token, body, query, timeout):
     url = API + path + ("?" + urllib.parse.urlencode(query) if query else "")
     req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body is not None else None,
                                  headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {token}"} if token else {})})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             raw = r.read()
-            return r.status, (json.loads(raw) if raw[:1] in (b"{", b"[", b'"') or raw in (b"null", b"true", b"false") else raw)
+            return r.status, (json.loads(raw) if raw[:1] in (b"{", b"[", b'"') or raw in (b"null", b"true", b"false") else raw), 0
     except urllib.error.HTTPError as e:
         raw = e.read()
+        wait = float(e.headers.get("Retry-After") or 5) if e.code == 429 else 0
         try:
-            return e.code, json.loads(raw or b"null")
+            return e.code, json.loads(raw or b"null"), wait
         except ValueError:
-            return e.code, raw
+            return e.code, raw, wait
 
 
 def ok(result):

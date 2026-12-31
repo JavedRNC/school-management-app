@@ -305,6 +305,13 @@ def test_banner_lifecycle_with_preview_and_date_check(principal_page, school):
     assert saved["image_url"].startswith("/media/"), saved["image_url"]
     with urllib.request.urlopen(API + saved["image_url"], timeout=30) as r:        # the stored image is served publicly
         assert r.status == 200 and r.headers.get("Content-Type", "").startswith("image/")
+    # TC-P-038.6 — The uploaded photo is stored as a small WebP image, and the browser shows it
+    assert saved["image_url"].endswith(".webp"), saved["image_url"]
+    with urllib.request.urlopen(API + saved["image_url"], timeout=30) as r:
+        assert r.headers.get("Content-Type") == "image/webp" and r.read()[8:12] == b"WEBP"
+    shown = page.evaluate("""async (src) => { const i = new Image(); i.src = src; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }""",
+                          API + saved["image_url"])
+    assert shown == [1200, 400], shown                                             # decoded and auto-fitted to the banner size
     # TC-P-038.4 — The banner is removed
     card.get_by_role("button", name=f"Remove Annual day {TAG}").click()
     confirm(page, "Remove")
@@ -344,7 +351,9 @@ def test_settings_profile_working_days_listing_and_plan(principal_page, school):
     page.locator("img.img-preview").wait_for()
     page.get_by_role("button", name="Save profile").click()
     toast(page, "School profile saved")
-    assert ok(call("GET", "/school/me", t))["logo_url"].startswith("/media/")
+    logo = ok(call("GET", "/school/me", t))["logo_url"]
+    assert logo.startswith("/media/") and logo.endswith(".webp"), logo
+    page.wait_for_function("(img) => img.complete && img.naturalWidth > 0", arg=page.locator("img.img-preview").element_handle())   # the logo shows
     # TC-P-039.3 — Website listing can be switched off
     tab(page, "Website listing")
     page.get_by_label("City or town shown").fill("Ranchi")

@@ -224,11 +224,14 @@ def on_leave_today(user: User = Depends(school_user), db: Session = Depends(get_
         raise HTTPException(403, "Not allowed")
     names, classes, _ = name_maps(db, user.school_id)
     out = {"staff": [], "students": []}
-    for lr in db.scalars(q):
-        u = db.get(User, lr.user_id)
+    rows = list(db.scalars(q))
+    # one query for everyone's class, not one per person on leave
+    class_of = dict(db.execute(select(User.id, User.class_id).where(User.id.in_({lr.user_id for lr in rows} or {0}))).all())
+    for lr in rows:
+        cid = class_of.get(lr.user_id)
         out["staff" if lr.kind == "staff" else "students"].append(
             {"user_id": lr.user_id, "name": names.get(lr.user_id, ""), "leave_type": lr.leave_type, "half_day": lr.half_day,
-             "class_name": classes.get(u.class_id) if u and u.class_id else None, "until": lr.end_date})
+             "class_name": classes.get(cid) if cid else None, "until": lr.end_date})
     return out
 
 

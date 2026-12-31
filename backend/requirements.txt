@@ -1,5 +1,6 @@
 # Exact versions, so what is tested is what is deployed. Raise them deliberately, then run the tests.
 fastapi==0.162.5
+starlette==1.11.2  # GZipMiddleware's exclude_content_types (main.py) needs this version
 uvicorn[standard]==0.54.0
 SQLAlchemy==2.1.8
 PyJWT==2.15.0

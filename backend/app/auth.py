@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import os
 from datetime import datetime, timedelta, timezone
@@ -97,7 +98,9 @@ def make_token(user: User, web: bool = False) -> str:
     The platform admin always gets a short session; portal (web) sessions are short for everyone."""
     short = web or user.role.value == "admin"
     exp = datetime.now(timezone.utc) + (timedelta(hours=WEB_TOKEN_HOURS) if short else timedelta(days=TOKEN_DAYS))
-    claims = {"sub": str(user.id), "role": user.role.value, "sid": user.school_id, "pw": pw_stamp(user), "exp": exp}
+    # jti: a random id, so two sign-ins in the same second (two people sharing an account) still get different sessions
+    claims = {"sub": str(user.id), "role": user.role.value, "sid": user.school_id, "pw": pw_stamp(user), "exp": exp,
+              "jti": os.urandom(8).hex()}
     if web:
         claims["web"] = True
     return jwt.encode(claims, secret(), algorithm="HS256")
@@ -131,6 +134,27 @@ def changes(before: dict, after: dict | object, labels: dict | None = None) -> s
         if _show(old) != _show(new):
             out.append(f"{(labels or {}).get(k, k.replace('_', ' '))}: {_show(old)} → {_show(new)}")
     return "; ".join(out)
+
+
+# Requests one signed-in SESSION (one login on one phone or browser) may make per minute. Counted per session, never per
+# account: several people sharing one principal account each have their own session and their own allowance, and
+# going over only answers "wait a moment" (429) — it never signs anyone out. Far above real use (a busy screen makes a
+# few requests); it stops one runaway script or stolen token from hogging the small server. Enforced by
+# main.SessionLimit before a request may queue for the server, so a flood can't crowd everyone else out.
+SESSION_LIMIT_PER_MIN = int(os.getenv("SESSION_LIMIT_PER_MIN", "600"))
+
+
+def session_wait(token: str) -> float:
+    """0 when this session may go ahead; otherwise the seconds to wait. Only a genuine (signed, unexpired) token is
+    counted, so made-up tokens can't fill the counter table — they are refused by current_user as usual."""
+    if SESSION_LIMIT_PER_MIN <= 0 or not SECRET:
+        return 0.0
+    try:
+        jwt.decode(token, SECRET, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        return 0.0
+    from . import ratelimit
+    return ratelimit.window_wait("session:" + hashlib.sha256(token.encode()).hexdigest()[:32], SESSION_LIMIT_PER_MIN, 60)
 
 
 ALLOW_DURING_PW_CHANGE ={"/auth/me", "/auth/password", "/auth/consent", "/school/me"}

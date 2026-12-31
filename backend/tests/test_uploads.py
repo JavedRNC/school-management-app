@@ -46,7 +46,8 @@ def login(c, lid, pw="demo123", code="DEMO01"):
 def test_resize(c):
     raw = _img()
     small, ext, ct = storage.process(raw, "banner")
-    assert Image.open(io.BytesIO(small)).size == (1200, 400) and ext == "jpg"
+    im = Image.open(io.BytesIO(small))
+    assert im.size == (1200, 400) and im.format == "WEBP" and ext == "webp" and ct == "image/webp"
     assert len(small) < len(raw) and len(small) < 60_000          # much smaller than the original
     assert Image.open(io.BytesIO(storage.process(raw, "avatar")[0])).size == (320, 320)
     with pytest.raises(ValueError):
@@ -61,9 +62,9 @@ def test_upload_and_serve(c):
     r = c.post("/uploads/image", headers=h, data={"kind": "banner"}, files={"file": ("p.jpg", _img(), "image/jpeg")})
     assert r.status_code == 200
     url = r.json()["url"]
-    assert url.startswith("/media/DEMO01_banner_") and url.count("/") == 2        # one flat segment under /media/
+    assert url.startswith("/media/DEMO01_banner_") and url.endswith(".webp") and url.count("/") == 2        # one flat segment under /media/
     g = c.get(url)
-    assert g.status_code == 200 and g.headers["content-type"] == "image/jpeg"
+    assert g.status_code == 200 and g.headers["content-type"] == "image/webp"
     assert "immutable" in g.headers.get("cache-control", "") and len(g.content) < 60_000
     assert c.get("/media/DEMO01/banner/nope.jpg").status_code == 404
     # a non-image is rejected
@@ -104,3 +105,36 @@ def test_profile_photo(c):
     assert c.put(f"/users/{teacher['id']}", headers=h, json={"photo_url": url}).status_code == 200
     assert next(u for u in c.get("/users", headers=h).json() if u["id"] == teacher["id"])["photo_url"] == url
     assert c.put(f"/users/{teacher['id']}", headers=h, json={"photo_url": "data:x"}).status_code == 422
+
+
+@pytest.mark.tc("TC-B-213", "Images are stored as WebP, smaller than JPEG; a transparent logo keeps its transparency")
+@pytest.mark.regression
+def test_webp_smaller_and_logo_alpha(c):
+    raw = _img()
+    small, ext, ct = storage.process(raw, "gallery")
+    jpeg = io.BytesIO()
+    Image.open(io.BytesIO(raw)).convert("RGB").resize(Image.open(io.BytesIO(small)).size).save(jpeg, "JPEG", quality=82, optimize=True, progressive=True)
+    assert ext == "webp" and len(small) < len(jpeg.getvalue())
+    logo = Image.new("RGBA", (600, 600), (0, 0, 0, 0))
+    logo.paste((200, 30, 30, 255), (100, 100, 500, 500))
+    buf = io.BytesIO()
+    logo.save(buf, "PNG")
+    out, ext, ct = storage.process(buf.getvalue(), "logo")
+    im = Image.open(io.BytesIO(out))
+    assert ext == "webp" and ct == "image/webp" and im.mode == "RGBA" and im.getpixel((5, 5))[3] == 0
+    assert im.getpixel((300, 300))[:3] == (200, 30, 30)            # lossless: the colour is exact
+
+
+@pytest.mark.tc("TC-B-214", "Images uploaded before the WebP switch (.jpg/.png) are still served with the right type")
+@pytest.mark.regression
+def test_old_jpeg_png_still_served(c):
+    import os
+    for name, fmt, ct in (("DEMO01_banner_202612_aaaa.jpg", "JPEG", "image/jpeg"), ("DEMO01_logo_202612_bbbb.png", "PNG", "image/png")):
+        b = io.BytesIO()
+        Image.new("RGB", (10, 10)).save(b, fmt)
+        path = os.path.join(storage._LOCAL_DIR, name)
+        os.makedirs(storage._LOCAL_DIR, exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(b.getvalue())
+        g = c.get(f"/media/{name}")
+        assert g.status_code == 200 and g.headers["content-type"] == ct

@@ -136,9 +136,9 @@ def existing_school(db: Session, reg_no: str, name: str, pin: str) -> School | N
         if d:
             return db.get(School, d.school_id)
     if pin:
-        for d in db.scalars(select(SchoolDetails).where(SchoolDetails.pin == pin)):
-            s = db.get(School, d.school_id)
-            if s and _norm_name(s.name) == _norm_name(name):
+        # one query (schools joined to their details), not one per school with this PIN
+        for s in db.scalars(select(School).join(SchoolDetails, SchoolDetails.school_id == School.id).where(SchoolDetails.pin == pin)):
+            if _norm_name(s.name) == _norm_name(name):
                 return s
     return None
 

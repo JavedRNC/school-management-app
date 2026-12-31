@@ -32,8 +32,18 @@ def password() -> str:
     return "Pw#" + secrets.token_urlsafe(9) + "7a"
 
 
-def call(method, path, token=None, body=None, query=None, timeout=120, files=None):
-    """Returns (status, json). Network errors come back as status 0."""
+def call(method, path, token=None, body=None, query=None, timeout=120, files=None, _retries=3):
+    """Returns (status, json). Network errors come back as status 0. A 429 (this session's per-minute request limit, or
+    a sign-in limit) is waited out as the server asks (Retry-After) and retried a few times, as a real phone would."""
+    status, data, wait = _call(method, path, token, body, query, timeout, files)
+    while status == 429 and _retries > 0:
+        time.sleep(min(wait, 65))
+        _retries -= 1
+        status, data, wait = _call(method, path, token, body, query, timeout, files)
+    return status, data
+
+
+def _call(method, path, token, body, query, timeout, files):
     url = API + path + ("?" + urllib.parse.urlencode(query) if query else "")
     headers = {**({"Authorization": f"Bearer {token}"} if token else {})}
     data = None
@@ -54,15 +64,16 @@ def call(method, path, token=None, body=None, query=None, timeout=120, files=Non
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             raw = r.read()
-            return r.status, (json.loads(raw) if raw[:1] in (b"{", b"[") else raw)
+            return r.status, (json.loads(raw) if raw[:1] in (b"{", b"[") else raw), 0
     except urllib.error.HTTPError as e:
         raw = e.read()
+        wait = float(e.headers.get("Retry-After") or 5) if e.code == 429 else 0
         try:
-            return e.code, json.loads(raw or b"null")
+            return e.code, json.loads(raw or b"null"), wait
         except ValueError:
-            return e.code, raw[:300]
+            return e.code, raw[:300], wait
     except Exception as e:  # noqa: BLE001
-        return 0, str(e)
+        return 0, str(e), 0
 
 
 def ok(result, what=""):

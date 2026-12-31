@@ -65,6 +65,32 @@ def hit(key: str, limit: int, per_seconds: int) -> bool:
         return True
 
 
+_windows: dict[str, list] = {}          # key -> [window start, count]; two numbers per key, however busy the key is
+
+
+def window_wait(key: str, limit: int, per_seconds: int) -> float:
+    """Fixed-window counter for high limits (hundreds a minute): constant memory per key, unlike hit()'s list of
+    timestamps. Records one event and returns 0; when the key has used up this window, records nothing and returns the
+    seconds until the window resets."""
+    now = time.monotonic()
+    with _lock:
+        if len(_windows) > MAX_KEYS:                    # never grow without bound
+            stale = [k for k, w in _windows.items() if now - w[0] >= per_seconds]
+            if len(stale) > MAX_KEYS // 4:
+                for k in stale:
+                    del _windows[k]
+            else:                                       # mostly live keys: start every count afresh (cheap, and rare)
+                _windows.clear()
+        w = _windows.get(key)
+        if w is None or now - w[0] >= per_seconds:
+            _windows[key] = [now, 1]
+            return 0.0
+        if w[1] >= limit:
+            return max(1.0, per_seconds - (now - w[0]))
+        w[1] += 1
+        return 0.0
+
+
 def over(key: str, limit: int, per_seconds: int) -> bool:
     """True when the key has already used up its limit (does not record anything)."""
     now = time.monotonic()
@@ -95,3 +121,4 @@ def reset() -> None:
     """For tests."""
     with _lock:
         _hits.clear()
+        _windows.clear()
