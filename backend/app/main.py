@@ -100,8 +100,11 @@ class BodyLimit:
             from .auth import genuine_token
             if auth_h[:7].lower() != b"bearer " or not genuine_token(auth_h[7:].decode("latin-1").strip()):
                 return await JSONResponse({"detail": "Not logged in"}, status_code=401)(scope, receive, send)
-            who = hashlib.sha256(auth_h).hexdigest()
-            if self.photos >= MAX_PHOTOS_AT_ONCE or who in self.uploading:   # each holds up to 10 MB; one at a time per session
+            who = hashlib.sha256(auth_h[7:].strip()).hexdigest()          # the token itself, however the header is written
+            if who in self.uploading:                                      # one at a time per session
+                return await JSONResponse({"detail": "Your other photo is still uploading. Please wait for it to finish."},
+                                          status_code=503, headers={"Retry-After": "5"})(scope, receive, send)
+            if self.photos >= MAX_PHOTOS_AT_ONCE:                          # each holds up to 10 MB and needs the photo worker
                 return await JSONResponse({"detail": "Many photos are being uploaded right now. Please try again in a moment."},
                                           status_code=503, headers={"Retry-After": "5"})(scope, receive, send)
             self.photos += 1

@@ -216,9 +216,12 @@ def test_slow_upload_frees_its_place(c, monkeypatch):
     assert gate.photos == 0 and not gate.uploading                              # the place is free again
     # one photo at a time per session: a second upload from the same session while one is in progress waits its turn
     import hashlib
-    gate.uploading.add(hashlib.sha256(h["Authorization"].encode()).hexdigest())
+    token = h["Authorization"].split(" ", 1)[1]
+    gate.uploading.add(hashlib.sha256(token.encode()).hexdigest())
     try:
-        assert up(c, h, photo_of(0.2)).status_code == 503
+        r = up(c, h, photo_of(0.2))
+        assert r.status_code == 503 and "other photo is still uploading" in r.json()["detail"]
+        assert up(c, {"Authorization": f"bearer   {token}"}, photo_of(0.2)).status_code == 503     # same token, written differently
         assert up(c, H(c), photo_of(0.2)).status_code == 200                     # another session (same account) is fine
     finally:
         gate.uploading.clear()
