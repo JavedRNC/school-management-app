@@ -1,3 +1,5 @@
+import hashlib
+import json
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -7,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .migrate import migrate
 from .routers import (academics, admin, appversion, auth, backups, bell, biometric, comms, dashboard, data, fees, leaves, media, notifications, onboarding, payroll, portal, public,
@@ -67,7 +70,8 @@ MAX_JSON_BODY = 1024 * 1024              # 1 MB is far above any real form or li
 MAX_UPLOAD_BODY = 21 * 1024 * 1024       # the two Excel import routes (their own check is 20 MB)
 MAX_IMAGE_BODY = 10 * 1024 * 1024 + 256 * 1024   # a photo of up to 10 MB (storage.MAX_UPLOAD) plus the form around it
 MAX_PHOTOS_AT_ONCE = int(os.getenv("MAX_PHOTO_UPLOADS", "3"))   # more answer "try again in a moment" at once
-PHOTO_SECONDS = float(os.getenv("PHOTO_UPLOAD_SECONDS", "120"))  # 10 MB on a slow 2G-ish line still fits in this
+PHOTO_IDLE_SECONDS = float(os.getenv("PHOTO_IDLE_SECONDS", "30"))     # an upload that sends nothing for this long gives up
+PHOTO_SECONDS = float(os.getenv("PHOTO_UPLOAD_SECONDS", "600"))        # overall cap: 10 MB even at ~150 kbps fits in this
 
 
 class BodyLimit:
@@ -77,6 +81,7 @@ class BodyLimit:
     def __init__(self, inner):
         self.inner = inner
         self.photos = 0
+        self.uploading: set[str] = set()
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
@@ -86,8 +91,8 @@ class BodyLimit:
         limit = MAX_UPLOAD_BODY if path.endswith("/data/import") else MAX_IMAGE_BODY if photo else MAX_JSON_BODY
         headers = dict(scope.get("headers") or [])
         declared = headers.get(b"content-length", b"")
-        too_big = JSONResponse({"detail": "That photo is over 10 MB. Please choose a photo smaller than 10 MB." if photo
-                                else "That request is too large."}, status_code=413)
+        big_msg = "That photo is over 10 MB. Please choose a photo smaller than 10 MB." if photo else "That request is too large."
+        too_big = JSONResponse({"detail": big_msg}, status_code=413)
         if photo:
             # Only a signed-in person's upload takes one of the few photo places (so nobody can hold them all with
             # anonymous slow connections), and an upload that hasn't finished sending in PHOTO_SECONDS gives its place up.
@@ -95,14 +100,17 @@ class BodyLimit:
             from .auth import genuine_token
             if auth_h[:7].lower() != b"bearer " or not genuine_token(auth_h[7:].decode("latin-1").strip()):
                 return await JSONResponse({"detail": "Not logged in"}, status_code=401)(scope, receive, send)
-            if self.photos >= MAX_PHOTOS_AT_ONCE:          # each holds up to 10 MB and needs the photo worker
+            who = hashlib.sha256(auth_h).hexdigest()
+            if self.photos >= MAX_PHOTOS_AT_ONCE or who in self.uploading:   # each holds up to 10 MB; one at a time per session
                 return await JSONResponse({"detail": "Many photos are being uploaded right now. Please try again in a moment."},
                                           status_code=503, headers={"Retry-After": "5"})(scope, receive, send)
             self.photos += 1
+            self.uploading.add(who)
             try:
                 return await self._limited(scope, receive, send, limit, declared, too_big, deadline=PHOTO_SECONDS)
             finally:
                 self.photos -= 1
+                self.uploading.discard(who)
         return await self._limited(scope, receive, send, limit, declared, too_big)
 
     async def _limited(self, scope, receive, send, limit, declared, too_big, deadline: float | None = None):
@@ -119,29 +127,34 @@ class BodyLimit:
                 msg = await receive()
             else:                                       # the body must arrive within the deadline (no slow trickling)
                 try:
-                    msg = await asyncio.wait_for(receive(), max(0.1, ends - _time.monotonic()))
+                    msg = await asyncio.wait_for(receive(), max(0.1, min(PHOTO_IDLE_SECONDS, ends - _time.monotonic())))
                 except TimeoutError:
-                    raise _TooSlow
+                    raise _TooSlow from None
             if msg["type"] == "http.request":
                 seen += len(msg.get("body") or b"")
                 if seen > limit:
-                    raise _TooLarge
+                    raise _TooLarge(json.loads(too_big.body)["detail"])
             return msg
 
         try:
             await self.inner(scope, limited, send)
         except _TooLarge:
             await too_big(scope, receive, send)
-        except _TooSlow:
-            await JSONResponse({"detail": "The photo took too long to arrive. Please try again."}, status_code=408)(scope, receive, send)
+        except _TooSlow as e:
+            await JSONResponse({"detail": e.detail}, status_code=408)(scope, receive, send)
 
 
-class _TooLarge(Exception):
-    pass
+class _TooLarge(StarletteHTTPException):
+    """Raised while the body is read. An HTTPException, so FastAPI's form reader passes it on unchanged (it turns other
+    errors into a vague 400)."""
+
+    def __init__(self, detail: str = "That request is too large."):
+        super().__init__(413, detail)
 
 
-class _TooSlow(Exception):
-    pass
+class _TooSlow(StarletteHTTPException):
+    def __init__(self):
+        super().__init__(408, "The photo is arriving too slowly. Please try again on a better connection.")
 
 
 MAX_ACTIVE = int(os.getenv("MAX_ACTIVE_REQUESTS", "8"))     # requests worked on at once; the rest wait their turn

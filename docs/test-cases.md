@@ -294,7 +294,7 @@ suites on every push to `dev`.
 | **TC-B-225** | **A photo with too many pixels is refused before it fills memory, and photos are processed a few at a time** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_memory_guards` |
 | **TC-B-226** | **A phone photo taken sideways is turned upright** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_rotation_respected` |
 | **TC-B-227** | **Only a few photo uploads are let in at once; the rest are asked to try again straight away** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_photo_gate` |
-| **TC-B-228** | **An upload that trickles in too slowly gives its photo place up** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_slow_upload_frees_its_place` |
+| **TC-B-228** | **An upload that stops sending gives its photo place up (408); a session uploads one photo at a time** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_slow_upload_frees_its_place` |
 
 ## Portal (web, Admin + Principal — Playwright)
 

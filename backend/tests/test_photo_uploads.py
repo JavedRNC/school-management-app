@@ -65,6 +65,13 @@ def test_sizes(c):
     assert len(big) > storage.MAX_UPLOAD
     r = up(c, h, big)
     assert r.status_code == 413 and "smaller than 10 MB" in r.json()["detail"]
+    # the same when the size isn't announced up front (sent in chunks)
+    def chunks():
+        yield b"--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"p.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n"
+        for _ in range(11):
+            yield b"\0" * (1024 * 1024)
+    r = c.post("/uploads/image", headers={**h, "Content-Type": "multipart/form-data; boundary=b"}, content=chunks())
+    assert r.status_code == 413 and "smaller than 10 MB" in r.json()["detail"], (r.status_code, r.text[:200])
     # every other API keeps its 1 MB limit
     r = c.post("/posts", headers={**h, "Content-Type": "application/json"}, content=b'{"title": "' + b"x" * (1100 * 1024) + b'"}')
     assert r.status_code == 413 and r.json()["detail"] == "That request is too large."
@@ -164,40 +171,57 @@ def test_photo_gate(c, monkeypatch):
     assert gate.photos == 0
 
 
-@pytest.mark.tc("TC-B-228", "An upload that trickles in too slowly gives its photo place up")
-@pytest.mark.regression
-def test_slow_upload_frees_its_place(c, monkeypatch):
-    import asyncio
-
-    from app import main
-    h = H(c)
-    sent = []
-
-    async def reader(scope, receive, send):                     # stands for the app reading the form
-        while True:
-            msg = await receive()
-            if not msg.get("more_body"):
-                break
-
-    async def never():
-        await asyncio.sleep(3600)
-
-    async def send(msg):
-        sent.append(msg)
-    monkeypatch.setattr(main, "PHOTO_SECONDS", 0.3)
-    gate = main.BodyLimit(reader)
-    scope = {"type": "http", "method": "POST", "path": "/uploads/image",
-             "headers": [(b"authorization", h["Authorization"].encode())]}
-    asyncio.run(gate(scope, never, send))
-    assert sent[0]["status"] == 408 and gate.photos == 0
-
-
 def _middlewares(asgi):
     seen, node = [], asgi.middleware_stack
     while node is not None and len(seen) < 30:
         seen.append(node)
         node = getattr(node, "app", None) or getattr(node, "inner", None)
     return seen
+
+
+@pytest.mark.tc("TC-B-228", "An upload that stops sending gives its photo place up (408); a session uploads one photo at a time")
+@pytest.mark.regression
+def test_slow_upload_frees_its_place(c, monkeypatch):
+    import asyncio
+
+    from app import main
+    h = H(c)
+    gate = next(m for m in _middlewares(app) if isinstance(m, main.BodyLimit))
+    monkeypatch.setattr(main, "PHOTO_IDLE_SECONDS", 0.3)
+    boundary = "xyz"
+    first = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"kind\"\r\n\r\nbanner\r\n"
+             f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"p.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").encode()
+    sent = []
+
+    async def run():
+        msgs = [{"type": "http.request", "body": first, "more_body": True}]
+
+        async def receive():
+            if msgs:
+                return msgs.pop(0)
+            await asyncio.sleep(3600)                                           # the phone stops sending
+
+        async def send(m):
+            sent.append(m)
+        scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "scheme": "http",
+                 "path": "/uploads/image", "raw_path": b"/uploads/image", "query_string": b"", "root_path": "",
+                 "server": ("test", 80), "client": ("127.0.0.1", 5000),
+                 "headers": [(b"authorization", h["Authorization"].encode()), (b"host", b"test"),
+                             (b"content-type", f"multipart/form-data; boundary={boundary}".encode())]}
+        await app(scope, receive, send)
+    asyncio.run(run())
+    start = next(m for m in sent if m["type"] == "http.response.start")
+    body = b"".join(m.get("body", b"") for m in sent if m["type"] == "http.response.body")
+    assert start["status"] == 408 and b"too slowly" in body, (start, body)
+    assert gate.photos == 0 and not gate.uploading                              # the place is free again
+    # one photo at a time per session: a second upload from the same session while one is in progress waits its turn
+    import hashlib
+    gate.uploading.add(hashlib.sha256(h["Authorization"].encode()).hexdigest())
+    try:
+        assert up(c, h, photo_of(0.2)).status_code == 503
+        assert up(c, H(c), photo_of(0.2)).status_code == 200                     # another session (same account) is fine
+    finally:
+        gate.uploading.clear()
 
 
 @pytest.mark.tc("TC-B-226", "A phone photo taken sideways is turned upright")
