@@ -55,3 +55,36 @@ def test_replies_are_compressed(principal_page, school, seeded):
     # TC-P-076.2 — Personal data is still never stored in caches along the way
     assert "no-store" in r.all_headers().get("cache-control", "")
     assert ok(call("GET", "/auth/me", t))["role"] == "principal"
+
+
+def _big_png(w, h):
+    """A real PNG of about w×h×3 bytes: random pixels don't compress, like a camera photo."""
+    import os
+    import struct
+    import zlib
+    raw = b"".join(b"\x00" + os.urandom(w * 3) for _ in range(h))
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 1)) + chunk(b"IEND", b"")
+
+
+@pytest.mark.tc("TC-P-077", "A 5 MB phone photo uploads in the portal (photos up to 10 MB)")
+@pytest.mark.regression
+def test_big_photo_uploads(principal_page, school):
+    from helpers import confirm, dialog, toast
+    page = principal_page
+    go(page, "/school/banners")
+    heading(page, "Banners")
+    page.get_by_role("button", name="New banner").click()
+    form = dialog(page)
+    photo = _big_png(1600, 1100)
+    assert 4.5 * 1024 * 1024 < len(photo) < 10 * 1024 * 1024, len(photo)
+    # TC-P-077.1 — The photo of about 5 MB goes through (it used to be refused over 1 MB) and shows in the preview
+    form.locator('input[type="file"]').set_input_files(files=[{"name": "camera.png", "mimeType": "image/png", "buffer": photo}])
+    confirm(page, "Upload anyway")                                                # a 16:11 photo isn't banner-shaped
+    toast(page, "Photo added and auto-fitted to size")
+    img = form.get_by_test_id("banner-card").locator("img")
+    img.wait_for()
+    page.wait_for_function("(img) => img.complete && img.naturalWidth === 2400", arg=img.element_handle())
+    form.get_by_role("button", name="Cancel").click()                             # nothing is published

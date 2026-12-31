@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 347 |
+| Automated test cases | 348 |
 | — API | 227 |
-| — Portal | 80 |
+| — Portal | 81 |
 | — Android app | 40 |
-| Automated sub-cases inside them | 392 |
+| Automated sub-cases inside them | 393 |
 | Smoke | 36 |
 | Sanity | 130 |
-| Regression | 343 |
+| Regression | 344 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **746** |
+| **Total cases in this list** | **748** |
 
 ## API (backend, pytest)
 
@@ -643,6 +643,8 @@ suites on every push to `dev`.
 | **TC-P-076** | **The portal's data comes compressed from the server** | Regression | Automated | `portal/e2e/test_75_speed_and_sessions.py::test_replies_are_compressed` |
 | TC-P-076.1 | ↳ A list reply is gzip (or brotli/zstd, if the host's edge re-packs it) and still reads correctly | Regression | Automated (in TC-P-076) | ″ |
 | TC-P-076.2 | ↳ Personal data is still never stored in caches along the way | Regression | Automated (in TC-P-076) | ″ |
+| **TC-P-077** | **A 5 MB phone photo uploads in the portal (photos up to 10 MB)** | Regression | Automated | `portal/e2e/test_75_speed_and_sessions.py::test_big_photo_uploads` |
+| TC-P-077.1 | ↳ The photo of about 5 MB goes through (it used to be refused over 1 MB) and shows in the preview | Regression | Automated (in TC-P-077) | ″ |
 
 ## Android app (web build — Playwright)
 
