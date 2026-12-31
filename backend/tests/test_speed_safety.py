@@ -11,6 +11,7 @@ if "DATABASE_URL" not in os.environ:
 os.environ["SEED_DEMO"] = "1"
 os.environ.setdefault("MEDIA_DIR", tempfile.mkdtemp(prefix="media-"))
 
+import httpx  # noqa: E402
 import requests  # noqa: E402
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -127,6 +128,11 @@ def test_session_limit(c, monkeypatch):
     for i in range(30):
         assert c.get("/auth/me", headers=H(f"junk.{i}.token")).status_code == 401
     assert len(ratelimit._windows) == before
+    # a second, junk Authorization header can't hide the real session from the count
+    for _ in range(5):
+        c.get("/auth/me", headers=H(a))
+    sneaky = c.get("/auth/me", headers=httpx.Headers([("Authorization", f"Bearer {a}"), ("Authorization", "Bearer junk")]))
+    assert sneaky.status_code == 429, sneaky.status_code
     # the normal limit is far above real use
     monkeypatch.setattr(auth, "SESSION_LIMIT_PER_MIN", 600)
     assert all(c.get("/classes", headers=H(a)).status_code == 200 for _ in range(150))

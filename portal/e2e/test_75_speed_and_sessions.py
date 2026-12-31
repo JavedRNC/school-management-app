@@ -41,7 +41,7 @@ def test_replies_are_compressed(principal_page, school, seeded):
     page = principal_page
     go(page, "/school/people")
     heading(page, "People")
-    # TC-P-076.1 — A list reply is gzip (or brotli, if the host's edge re-packs it) and still reads correctly
+    # TC-P-076.1 — A list reply is gzip (or brotli/zstd, if the host's edge re-packs it) and still reads correctly
     t = school["principal"]["token"]
     assert len(json.dumps(ok(call("GET", "/users", t)))) > 1500            # big enough to be compressed (seeded people)
     with page.expect_response(lambda r: r.url == API + "/users" and r.request.method == "GET") as got:
@@ -50,7 +50,7 @@ def test_replies_are_compressed(principal_page, school, seeded):
     r = got.value
     assert r.status == 200
     enc = r.all_headers().get("content-encoding", "")
-    assert enc in ("gzip", "br"), f"the list was sent uncompressed (content-encoding: {enc!r})"
+    assert enc in ("gzip", "br", "zstd"), f"the list was sent uncompressed (content-encoding: {enc!r})"
     assert isinstance(r.json(), list) and len(r.json()) >= 1
     # TC-P-076.2 — Personal data is still never stored in caches along the way
     assert "no-store" in r.all_headers().get("cache-control", "")

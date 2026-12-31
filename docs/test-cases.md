@@ -630,7 +630,7 @@ suites on every push to `dev`.
 | TC-P-075.1 | ↳ All three sign in with the same login ID and password | Sanity, Regression | Automated (in TC-P-075) | ″ |
 | TC-P-075.2 | ↳ All three work side by side, and the first is not signed out by the later sign-ins | Sanity, Regression | Automated (in TC-P-075) | ″ |
 | **TC-P-076** | **The portal's data comes compressed from the server** | Regression | Automated | `portal/e2e/test_75_speed_and_sessions.py::test_replies_are_compressed` |
-| TC-P-076.1 | ↳ A list reply is gzip (or brotli, if the host's edge re-packs it) and still reads correctly | Regression | Automated (in TC-P-076) | ″ |
+| TC-P-076.1 | ↳ A list reply is gzip (or brotli/zstd, if the host's edge re-packs it) and still reads correctly | Regression | Automated (in TC-P-076) | ″ |
 | TC-P-076.2 | ↳ Personal data is still never stored in caches along the way | Regression | Automated (in TC-P-076) | ″ |
 
 ## Android app (web build — Playwright)

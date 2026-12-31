@@ -58,9 +58,9 @@ def call(method, path, token=None, body=None, query=None, timeout=60):
     """A direct API call, for arranging data and checking what the browser did. Returns (status, json).
     A 429 from the per-session request limit is waited out (Retry-After) and retried, as the apps would; a 429 from a
     sign-in or form limit is returned, because tests check those."""
-    for _ in range(3):
+    for attempt in range(3):
         status, data, wait = _call(method, path, token, body, query, timeout)
-        if status != 429 or not token or "from this device" not in str(data):
+        if status != 429 or not token or "from this device" not in str(data) or attempt == 2:
             break
         time.sleep(min(wait, 65))
     return status, data

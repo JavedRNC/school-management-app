@@ -166,7 +166,9 @@ class SessionLimit:
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and scope["method"] != "OPTIONS":
-            auth_h = dict(scope.get("headers") or []).get(b"authorization", b"")
+            # the FIRST Authorization header, the same one sign-in (HTTPBearer) reads: a second, junk header must not
+            # be what gets counted while the first one signs the request in
+            auth_h = next((v for k, v in scope.get("headers") or [] if k == b"authorization"), b"")
             if auth_h[:7].lower() == b"bearer ":
                 from .auth import session_wait
                 wait = session_wait(auth_h[7:].decode("latin-1").strip())
