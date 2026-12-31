@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Icon, Modal, useLayer, useToast } from './ui';
 import { api, API_URL, ApiError } from './api';
+import { MAX_PHOTO_BYTES, photoWarnings, TOO_BIG, type PhotoSpec } from './photo';
 
 // ---------------------------------------------------------------- run an action: busy state + toast on success/failure
 export function useAct() {
@@ -40,7 +41,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       {ask ? (
         <Modal title={ask.title} onClose={() => close(false)}
           actions={<><Button onClick={() => close(false)}>Cancel</Button><Button kind={ask.danger ? 'danger' : 'primary'} onClick={() => close(true)}>{ask.confirm ?? 'Confirm'}</Button></>}>
-          {ask.body ? <div className="muted">{ask.body}</div> : null}
+          {ask.body ? (typeof ask.body === 'string' ? <div className="muted">{ask.body}</div> : ask.body) : null}
         </Modal>
       ) : null}
     </ConfirmCtx.Provider>
@@ -132,43 +133,70 @@ export function TextArea({ label, value, onChange, hint, error, ...rest }: { lab
   );
 }
 
-/** Upload a photo for a banner, profile, logo, etc. The server resizes every upload to the kind's own size, so the
- * stored file stays small and the app loads fast on phones; we only show the recommended dimensions as a hint. */
-export function ImageUpload({ kind, value, onChange, label = 'Picture (optional)' }:
-  { kind: string; value: string; onChange: (url: string) => void; label?: string }) {
+/** What the server answers for an uploaded photo: the copy to show (url), for banners also the filled copy. */
+export type Uploaded = { url: string; fill_url?: string; width?: number; height?: number };
+
+async function photoSize(file: File): Promise<[number, number]> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();                      // the browser applies the camera's rotation, like the server does
+    return [img.naturalWidth, img.naturalHeight];
+  } catch {
+    return [0, 0];                           // unreadable here: the server still checks it
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** Upload a photo for a banner, profile, logo, etc. Photos up to 10 MB go up at full quality; the server keeps the
+ * photo as taken and makes a sharp copy for the screen. If the photo's shape or size won't fit its spot, the person
+ * is told what will happen (cut off, blurred edges, blurry) and chooses Cancel or Upload anyway. */
+export function ImageUpload({ kind, value, onChange, onUploaded, label = 'Picture (optional)' }:
+  { kind: string; value: string; onChange: (url: string) => void; onUploaded?: (r: Uploaded) => void; label?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState('');
+  const [spec, setSpec] = useState<PhotoSpec | null>(null);
   useEffect(() => {
     let on = true;
-    api<{ recommended: string }>('/uploads/hint', { query: { kind } }).then((r) => { if (on) setHint(r.recommended); }).catch(() => { /* hint is optional */ });
+    api<{ recommended: string } & PhotoSpec>('/uploads/hint', { query: { kind } })
+      .then((r) => { if (on) { setHint(r.recommended); setSpec(r.width ? r : null); } })
+      .catch(() => { /* hint is optional */ });
     return () => { on = false; };
   }, [kind]);
   async function pick(file: File | undefined) {
+    if (ref.current) ref.current.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) { toast('Choose an image file (JPG or PNG).', true); return; }
-    if (file.size > 10 * 1024 * 1024) { toast('That image is over 10 MB — pick a smaller one.', true); return; }
+    if (!file.type.startsWith('image/')) { toast('Choose an image file (JPG, PNG or WebP).', true); return; }
+    if (file.size > MAX_PHOTO_BYTES) { toast(TOO_BIG, true); return; }
+    const [w, h] = await photoSize(file);
+    const warn = photoWarnings(w, h, spec);
+    if (warn.length && !(await confirm({ title: 'Check this photo', confirm: 'Upload anyway',
+      body: <div className="stack">{warn.map((m) => <p key={m} className="muted">{m}</p>)}</div> }))) return;
     const form = new FormData();
     form.append('kind', kind);
     form.append('file', file);
     setBusy(true);
     try {
-      const r = await api<{ url: string }>('/uploads/image', { form });
+      const r = await api<Uploaded>('/uploads/image', { form });
       onChange(r.url);
+      onUploaded?.(r);
       toast('Photo added and auto-fitted to size.');
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'Could not upload that photo.', true);
     } finally {
       setBusy(false);
-      if (ref.current) ref.current.value = '';
     }
   }
   const src = value ? (value.startsWith('/') ? `${API_URL}${value}` : value) : '';
   return (
     <div className="field">
       <label><span>{label}</span></label>
-      {src ? <img src={src} alt="Current picture" className="img-preview" /> : null}
+      {src && kind !== 'banner' ? <img src={src} alt="Current picture" className="img-preview" /> : null}
       <div className="row">
         <input ref={ref} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
         <Button type="button" busy={busy} onClick={() => ref.current?.click()}>{src ? 'Change photo' : 'Upload photo'}</Button>

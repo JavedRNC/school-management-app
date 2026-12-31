@@ -23,7 +23,7 @@ KINDS = {"banner", "logo", "avatar", "gallery"}
 @router.get("/hint")
 def hint(kind: str = "banner", user: User = Depends(require(*UPLOADERS))):
     k = kind if kind in KINDS else "banner"
-    return {"kind": k, "recommended": storage.recommended(k)}
+    return {"kind": k, "recommended": storage.recommended(k), **storage.spec(k)}
 
 
 @router.post("/image")
@@ -31,11 +31,15 @@ def upload_image(kind: str = Form("banner"), file: UploadFile = File(...),
                  user: User = Depends(require(*UPLOADERS)), db: Session = Depends(get_db)):
     if kind not in KINDS:
         raise HTTPException(400, "Unknown image type")
-    data = file.file.read()
+    data = file.file.read(storage.MAX_UPLOAD + 1)
+    if len(data) > storage.MAX_UPLOAD:
+        raise HTTPException(413, storage.TOO_BIG)
     try:
-        url = storage.store_image(get_school(db, user).code, kind, data)
+        stored = storage.store_image(get_school(db, user).code, kind, data)
     except ValueError as e:
         raise HTTPException(400, str(e))
+    except storage.Busy:
+        raise HTTPException(503, "Many photos are being uploaded right now. Please try again in a moment.", headers={"Retry-After": "5"})
     audit(db, user, "image.uploaded", kind)
     db.commit()
-    return {"url": url, "recommended": storage.recommended(kind)}
+    return {**stored, "recommended": storage.recommended(kind)}

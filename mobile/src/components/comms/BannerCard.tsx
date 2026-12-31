@@ -14,8 +14,11 @@ type Previewable = Pick<Banner, 'title' | 'text' | 'image_url' | 'color'> & { pl
 
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
+/** The banner's shape everywhere: the home-screen card, the pop-up and the previews (the server makes photos 2400×1000). */
+export const BANNER_RATIO = 12 / 5;
+
 /** Uploaded photos come back as a server-relative "/media/..." path; external ones are full https links. */
-function imageUri(url: string): string | null {
+export function imageUri(url: string): string | null {
   if (url.startsWith('https://')) return url;
   if (url.startsWith('/media/')) return `${getBaseUrl().replace(/\/+$/, '')}${url}`;
   return null;
@@ -23,17 +26,19 @@ function imageUri(url: string): string | null {
 
 /** One banner: a colour gradient (or an image behind a readable scrim) with a soft sheen, a single
  *  outlined-ring motif, and a clear title/caption hierarchy. */
-export function BannerCard({ banner, onPress, height = 150, style }: {
-  banner: Previewable; onPress?: () => void; height?: number; style?: ViewStyle;
+export function BannerCard({ banner, onPress, style }: {
+  banner: Previewable; onPress?: () => void; style?: ViewStyle;
 }) {
   const t = useAppTheme();
+  const [height, setHeight] = useState(150);           // measured: the card's width sets its height (12:5)
   const [imgFailed, setImgFailed] = useState(false);
   const uri = banner.image_url ? imageUri(banner.image_url) : null;
   const showImage = !!uri && !imgFailed;
   const [c1, c2] = bannerGradient(t, banner.color);
   return (
     <PressScale onPress={onPress} style={style}>
-      <View style={{ height, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c1,
+      <View onLayout={(e) => setHeight(e.nativeEvent.layout.height || 150)}
+        style={{ width: '100%', aspectRatio: BANNER_RATIO, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c1,
         borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)',
         shadowColor: c1, shadowOpacity: 0.38, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}>
         <LinearGradient colors={[c1, c2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={FILL} />

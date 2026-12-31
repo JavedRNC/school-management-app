@@ -350,7 +350,9 @@ def test_announcement_for_every_school(admin_page, admin):
     form.get_by_label("Colour").select_option("red")
     form.get_by_label("Show until (optional)").fill(TODAY.isoformat())             # gone by tomorrow even if this run is cut short
     form.get_by_role("button", name="Show banner").click()
-    # TC-P-055.1 — An announcement goes live
+    # TC-P-055.1 — An announcement goes live after the last look (preview, then Publish)
+    dialog(page).get_by_label("Preview").get_by_text(f"Maintenance tonight {TAG}").wait_for()
+    confirm(page, "Publish")
     toast(page, "Banner is live")
     try:
         card = page.locator(".tile", has_text=f"Maintenance tonight {TAG}")
@@ -359,6 +361,7 @@ def test_announcement_for_every_school(admin_page, admin):
         card.get_by_role("button", name=f"Edit Maintenance tonight {TAG}").click()
         dialog(page).get_by_label("Message (optional)").fill("Postponed to tomorrow.")
         dialog(page).get_by_role("button", name="Save changes").click()
+        confirm(page, "Publish")
         toast(page, "Banner saved")
         card.get_by_text("Postponed to tomorrow.").wait_for()
         card.get_by_role("button", name=f"Remove Maintenance tonight {TAG}").click()

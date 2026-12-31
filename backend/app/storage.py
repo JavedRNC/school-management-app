@@ -9,66 +9,141 @@ never has to be made public. Keys are random and content is immutable, so /media
 import io
 import os
 import secrets
+import threading
 from datetime import date
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
-# kind -> (max_w, max_h, fit). fit="cover" crops to fill the box exactly; fit="contain" keeps the whole image within it.
+# kind -> (width, height, fit) of the copy the app shows. Sizes are twice the on-screen size so photos stay sharp on
+# today's phone screens. fit: "cover" fills the box exactly (edges may be cut); "contain" keeps the whole picture
+# inside the box; "banner" makes two copies: the whole photo over a soft blurred fill of itself ("fit", nothing is
+# cut) and a filled one ("fill", edges cut). The school picks one in the banner preview.
 SPECS: dict[str, tuple[int, int, str]] = {
-    "banner": (1200, 400, "cover"),
-    "avatar": (320, 320, "cover"),
-    "logo": (400, 400, "contain"),
-    "gallery": (1280, 1280, "contain"),
-    "idphoto": (480, 600, "cover"),
-    "selfie": (480, 480, "cover"),
+    "banner": (2400, 1000, "banner"),      # 12:5 — the shape of the banner card in the app
+    "avatar": (640, 640, "cover"),
+    "logo": (800, 800, "contain"),
+    "gallery": (2048, 2048, "contain"),
+    "idphoto": (960, 1200, "cover"),
+    "selfie": (960, 960, "cover"),
 }
 
 # A short, human hint shown in the UI next to the file picker so people upload something that fits well.
 RECOMMENDED: dict[str, str] = {
-    "banner": "Wide image, about 1200×400 px (3:1). Anything you upload is auto-fitted to this size.",
-    "avatar": "A square photo, at least 320×320 px. It's cropped to a square automatically.",
-    "logo": "A square logo (PNG with transparent background works best), at least 400×400 px.",
-    "gallery": "Landscape photos look best, at least 1280 px wide.",
-    "idphoto": "A portrait photo, at least 480×600 px. It's cropped to fit the ID card.",
-    "selfie": "A clear selfie; it's squared automatically.",
+    "banner": "Wide photo, about 2400×1000 px (12:5). Up to 10 MB. You'll see a preview before it goes live.",
+    "avatar": "A square photo, at least 640×640 px. Up to 10 MB. It's cropped to a square.",
+    "logo": "A square logo (PNG with transparent background works best), at least 800×800 px. Up to 10 MB.",
+    "gallery": "Landscape photos look best, at least 2048 px wide. Up to 10 MB.",
+    "idphoto": "A portrait photo, at least 960×1200 px. Up to 10 MB. It's cropped to fit the ID card.",
+    "selfie": "A clear selfie; it's squared automatically. Up to 10 MB.",
 }
 
-MAX_UPLOAD = 10 * 1024 * 1024          # reject a raw upload larger than this (before resizing)
+MAX_UPLOAD = 10 * 1024 * 1024          # the largest photo accepted, as uploaded (the app and portal check it first too)
+MAX_PIXELS = 60_000_000                # 60 megapixels: far above any phone camera; stops "image bombs" filling memory
+TOO_BIG = "That photo is over 10 MB. Please choose a photo smaller than 10 MB."
 _LOCAL_DIR = os.getenv("MEDIA_DIR", "/tmp/prangan-media")
+# At most this many photos are decoded and resized at once: a 10 MB phone photo needs ~100 MB of memory while it is
+# worked on, and the server is small. Others wait their turn (a few seconds at most).
+_WORKERS = threading.BoundedSemaphore(int(os.getenv("IMAGE_WORKERS", "2")))
+WAIT_SECONDS = 30
+
+
+class Busy(Exception):
+    """Too many photos are being processed right now."""
 
 
 def recommended(kind: str) -> str:
     return RECOMMENDED.get(kind, RECOMMENDED["gallery"])
 
 
-def process(data: bytes, kind: str) -> tuple[bytes, str, str]:
-    """Auto-orient, resize and compress. Returns (bytes, ext, content_type). Raises ValueError on an invalid image."""
+def spec(kind: str) -> dict:
+    """What the clients need to warn before uploading: the box, how it is filled, and the smallest size that looks
+    sharp (half the stored size, i.e. the on-screen size)."""
     w, h, fit = SPECS.get(kind, SPECS["gallery"])
+    return {"width": w, "height": h, "fit": fit, "min_width": w // 2, "min_height": h // 2, "max_bytes": MAX_UPLOAD}
+
+
+def _open(data: bytes, box: tuple[int, int]) -> Image.Image:
     try:
         im = Image.open(io.BytesIO(data))
-        im = ImageOps.exif_transpose(im)        # respect the phone camera's rotation
+        w, h = im.size
     except Exception as e:  # noqa: BLE001
         raise ValueError("That file isn't a valid image.") from e
-    # WebP: about 25-35% smaller than the same picture as JPEG/PNG at the same look, and shown natively by Android, the
-    # app's web build and every current browser. Logos keep their transparency and sharp edges (lossless WebP, still
-    # smaller than PNG); everything else is lossy WebP. Images stored earlier as .jpg/.png keep working unchanged.
-    if kind == "logo" and im.mode in ("RGBA", "LA", "P"):
-        im = im.convert("RGBA")
-        im.thumbnail((w, h), Image.LANCZOS)
-        buf = io.BytesIO()
-        im.save(buf, "WEBP", lossless=True, method=4)
-        return buf.getvalue(), "webp", "image/webp"
-    im = im.convert("RGB")
-    if fit == "cover":
-        im = ImageOps.fit(im, (w, h), Image.LANCZOS)     # crop to fill the box exactly (auto-fit)
-    else:
-        im.thumbnail((w, h), Image.LANCZOS)              # shrink to fit within the box, keep aspect
+    if w * h > MAX_PIXELS:
+        raise ValueError("That photo has too many pixels (over 60 megapixels). Please use a smaller one.")
+    try:
+        if im.format == "JPEG":
+            side = max(box)
+            im.draft("RGB", (side, side))              # decode at a reduced scale: far less memory, same result
+        im = ImageOps.exif_transpose(im)               # respect the phone camera's rotation
+        im.load()
+    except Exception as e:  # noqa: BLE001
+        raise ValueError("That file isn't a valid image.") from e
+    return im
+
+
+def _webp(im: Image.Image, lossless: bool = False) -> bytes:
     buf = io.BytesIO()
-    im.save(buf, "WEBP", quality=80, method=4)
-    return buf.getvalue(), "webp", "image/webp"
+    if lossless:
+        im.save(buf, "WEBP", lossless=True, method=4)
+    else:
+        im.save(buf, "WEBP", quality=90, method=4)
+    return buf.getvalue()
+
+
+def _contain(im: Image.Image, box: tuple[int, int]) -> Image.Image:
+    """Scale (up or down) so the whole picture fits inside the box."""
+    w, h = im.size
+    s = min(box[0] / w, box[1] / h)
+    return im.resize((max(1, round(w * s)), max(1, round(h * s))), Image.LANCZOS)
+
+
+def _fit_on_blur(im: Image.Image, box: tuple[int, int]) -> Image.Image:
+    """The whole photo, centred, over a soft blurred copy of itself that fills the rest of the box — nothing is cut."""
+    bw, bh = box
+    small = ImageOps.fit(im, (max(1, bw // 10), max(1, bh // 10)), Image.BILINEAR)
+    bg = small.filter(ImageFilter.GaussianBlur(4)).resize(box, Image.BILINEAR)
+    bg = Image.blend(bg, Image.new("RGB", box, (0, 0, 0)), 0.18)      # a little darker, so the photo stands out
+    fg = _contain(im, box)
+    bg.paste(fg, ((bw - fg.width) // 2, (bh - fg.height) // 2))
+    return bg
+
+
+def process_all(data: bytes, kind: str) -> dict:
+    """Auto-orient and size the copies the app shows. Returns {"main": (bytes, ext, content_type), "fill": ... (banners
+    only), "size": (w, h) of the photo as taken}. Raises ValueError for an invalid image, Busy when the server is
+    already working on as many photos as it safely can."""
+    w, h, fit = SPECS.get(kind, SPECS["gallery"])
+    if not _WORKERS.acquire(timeout=WAIT_SECONDS):
+        raise Busy()
+    try:
+        im = _open(data, (w, h))
+        size = im.size
+        # Logos keep transparency and sharp edges: lossless WebP (still smaller than PNG).
+        if kind == "logo" and im.mode in ("RGBA", "LA", "P"):
+            im = im.convert("RGBA")
+            im.thumbnail((w, h), Image.LANCZOS)
+            return {"main": (_webp(im, lossless=True), "webp", "image/webp"), "size": size}
+        im = im.convert("RGB")
+        if fit == "banner":
+            return {"main": (_webp(_fit_on_blur(im, (w, h))), "webp", "image/webp"),
+                    "fill": (_webp(ImageOps.fit(im, (w, h), Image.LANCZOS)), "webp", "image/webp"), "size": size}
+        if fit == "cover":
+            out = ImageOps.fit(im, (w, h), Image.LANCZOS)            # fill the box exactly (edges may be cut)
+        else:
+            out = im.copy()
+            out.thumbnail((w, h), Image.LANCZOS)                     # shrink to fit within the box, keep aspect
+        return {"main": (_webp(out), "webp", "image/webp"), "size": size}
+    finally:
+        _WORKERS.release()
+
+
+def process(data: bytes, kind: str) -> tuple[bytes, str, str]:
+    """The main copy only: (bytes, ext, content_type)."""
+    return process_all(data, kind)["main"]
 
 
 _TYPES = {".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+_ORIGINAL_EXT = {"JPEG": "jpg", "MPO": "jpg", "PNG": "png", "WEBP": "webp", "GIF": "gif", "BMP": "bmp", "TIFF": "tif"}
 
 
 def _r2():
@@ -91,8 +166,8 @@ def _put(key: str, data: bytes, content_type: str) -> None:
 
 def get(key: str) -> tuple[bytes, str] | None:
     """Fetch stored bytes + content-type for /media serving, or None if missing."""
-    if ".." in key or key.startswith("/"):
-        return None
+    if ".." in key or key.startswith("/") or key.startswith("orig/"):
+        return None                              # originals are kept, never served (they can hold the camera's location)
     client, bucket = _r2()
     if client:
         try:
@@ -107,14 +182,24 @@ def get(key: str) -> tuple[bytes, str] | None:
         return f.read(), _TYPES.get(os.path.splitext(key)[1].lower(), "image/jpeg")
 
 
-def store_image(school_code: str, kind: str, data: bytes) -> str:
-    """Resize+store an uploaded image and return the /media path to save on the record."""
+def store_image(school_code: str, kind: str, data: bytes) -> dict:
+    """Store the photo as uploaded (private, untouched: full quality, for later re-cropping) plus the copies the app
+    shows. Returns {"url": the /media path to save on the record, "fill_url": the filled banner copy (banners only),
+    "width"/"height": the photo as taken}."""
     if not data:
         raise ValueError("No image was uploaded.")
     if len(data) > MAX_UPLOAD:
-        raise ValueError("Image is too large — please use one under 10 MB.")
-    small, ext, ct = process(data, kind)
+        raise ValueError(TOO_BIG)
+    out = process_all(data, kind)
     # One flat path segment (so /media/{key} is a single segment): the school code stays as a prefix for lifecycle/clean-up.
-    key = f"{school_code}_{kind}_{date.today():%Y%m}_{secrets.token_hex(8)}.{ext}"
-    _put(key, small, ct)
-    return f"/media/{key}"
+    base = f"{school_code}_{kind}_{date.today():%Y%m}_{secrets.token_hex(8)}"
+    fmt = (Image.open(io.BytesIO(data)).format or "").upper()
+    _put(f"orig/{base}.{_ORIGINAL_EXT.get(fmt, 'bin')}", data, Image.MIME.get(fmt, "application/octet-stream"))
+    small, ext, ct = out["main"]
+    _put(f"{base}.{ext}", small, ct)
+    res = {"url": f"/media/{base}.{ext}", "width": out["size"][0], "height": out["size"][1]}
+    if "fill" in out:
+        fb, fext, fct = out["fill"]
+        _put(f"{base}_fill.{fext}", fb, fct)
+        res["fill_url"] = f"/media/{base}_fill.{fext}"
+    return res

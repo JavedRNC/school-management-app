@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 340 |
-| — API | 220 |
+| Automated test cases | 345 |
+| — API | 225 |
 | — Portal | 80 |
 | — Android app | 40 |
-| Automated sub-cases inside them | 385 |
+| Automated sub-cases inside them | 392 |
 | Smoke | 36 |
-| Sanity | 128 |
-| Regression | 336 |
+| Sanity | 130 |
+| Regression | 341 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **732** |
+| **Total cases in this list** | **744** |
 
 ## API (backend, pytest)
 
@@ -288,6 +288,11 @@ suites on every push to `dev`.
 | **TC-B-219** | **A Web Push send has a time limit, so a push service that hangs can't hold the sender** | Regression | Automated | `backend/tests/test_speed_safety.py::test_webpush_timeout` |
 | **TC-B-220** | **Matching a new school against existing ones by name + PIN uses one query** | Regression | Automated | `backend/tests/test_speed_safety.py::test_existing_school_by_pin_one_query` |
 | **TC-B-221** | **Two sign-ins to one account in the same second still get two separate sessions** | Regression | Automated | `backend/tests/test_speed_safety.py::test_same_second_sessions_differ` |
+| **TC-B-222** | **Phone photos of 2, 5 and 9 MB upload; one over 10 MB is refused with a clear message** | Sanity, Regression | Automated | `backend/tests/test_photo_uploads.py::test_sizes` |
+| **TC-B-223** | **The photo as taken is kept privately at full quality; only the screen copy is served** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_original_kept_private` |
+| **TC-B-224** | **A banner gets a whole-photo version (soft blurred edges, nothing cut) and a fill version** | Sanity, Regression | Automated | `backend/tests/test_photo_uploads.py::test_banner_fit_and_fill` |
+| **TC-B-225** | **A photo with too many pixels is refused before it fills memory, and photos are processed a few at a time** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_memory_guards` |
+| **TC-B-226** | **A phone photo taken sideways is turned upright** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_rotation_respected` |
 
 ## Portal (web, Admin + Principal — Playwright)
 
@@ -466,9 +471,13 @@ suites on every push to `dev`.
 | **TC-P-038** | **Banners: checks, preview, live and remove** | Regression | Automated | `portal/e2e/test_50_school_more.py::test_banner_lifecycle_with_preview_and_date_check` |
 | TC-P-038.1 | ↳ Title and date order are checked | Regression | Automated (in TC-P-038) | ″ |
 | TC-P-038.5 | ↳ The principal uploads a photo: a recommended-size hint shows and the image is stored under /media | Regression | Automated (in TC-P-038) | ″ |
+| TC-P-038.7 | ↳ A photo over 10 MB is refused before it is sent, with a clear message | Regression | Automated (in TC-P-038) | ″ |
+| TC-P-038.8 | ↳ A photo of another shape gets a warning; Cancel uploads nothing | Regression | Automated (in TC-P-038) | ″ |
+| TC-P-038.9 | ↳ The whole photo (soft blurred edges) is the default; "Fill the banner" switches to the filled copy | Regression | Automated (in TC-P-038) | ″ |
 | TC-P-038.2 | ↳ The preview follows what is typed | Regression | Automated (in TC-P-038) | ″ |
+| TC-P-038.10 | ↳ The last look: the banner and its pop-up exactly as parents will see them, with Cancel or Publish | Regression | Automated (in TC-P-038) | ″ |
 | TC-P-038.3 | ↳ A banner for parents with a pop-up is live and saved, with the uploaded image | Regression | Automated (in TC-P-038) | ″ |
-| TC-P-038.6 | ↳ The uploaded photo is stored as a small WebP image, and the browser shows it | Regression | Automated (in TC-P-038) | ″ |
+| TC-P-038.6 | ↳ The uploaded photo is stored as a sharp WebP copy (the filled version, as chosen), and the browser shows it | Regression | Automated (in TC-P-038) | ″ |
 | TC-P-038.4 | ↳ The banner is removed | Regression | Automated (in TC-P-038) | ″ |
 | **TC-P-039** | **Settings: profile, working days, website listing, plan** | Sanity, Regression | Automated | `portal/e2e/test_50_school_more.py::test_settings_profile_working_days_listing_and_plan` |
 | TC-P-039.1 | ↳ The school name is required | Sanity, Regression | Automated (in TC-P-039) | ″ |
@@ -535,7 +544,7 @@ suites on every push to `dev`.
 | TC-P-054.1 | ↳ A plan needs a price or must be free | Regression | Automated (in TC-P-054) | ″ |
 | TC-P-054.2 | ↳ Price and features are edited and saved | Regression | Automated (in TC-P-054) | ″ |
 | **TC-P-055** | **Announcement for every school** | Regression | Automated | `portal/e2e/test_60_admin.py::test_announcement_for_every_school` |
-| TC-P-055.1 | ↳ An announcement goes live | Regression | Automated (in TC-P-055) | ″ |
+| TC-P-055.1 | ↳ An announcement goes live after the last look (preview, then Publish) | Regression | Automated (in TC-P-055) | ″ |
 | TC-P-055.2 | ↳ It is edited and then removed | Regression | Automated (in TC-P-055) | ″ |
 | **TC-P-056** | **App update settings** | Regression | Automated | `portal/e2e/test_60_admin.py::test_app_update_settings_validate_and_save` |
 | TC-P-056.1 | ↳ The download link must be https | Regression | Automated (in TC-P-056) | ″ |
@@ -764,7 +773,10 @@ suites on every push to `dev`.
 | TC-A-039.2 | ↳ Saving downloads a real PDF built in the browser | Sanity, Regression | Automated (in TC-A-039) | ″ |
 | **TC-A-040** | **Principal uploads a banner image in the browser** | Sanity, Regression | Automated | `mobile/e2e/test_91_banner_image_upload.py::test_banner_image_upload` |
 | TC-A-040.1 | ↳ The editor now shows an Upload photo button (not the old "paste a link" message) | Sanity, Regression | Automated (in TC-A-040) | ″ |
-| TC-A-040.2 | ↳ Picking a file uploads it and the editor shows the uploaded image (Change photo) | Sanity, Regression | Automated (in TC-A-040) | ″ |
+| TC-A-040.3 | ↳ A photo of another shape (and smaller than the banner) gets a warning; Cancel uploads nothing | Sanity, Regression | Automated (in TC-A-040) | ″ |
+| TC-A-040.2 | ↳ Upload anyway uploads it and the editor shows the uploaded image (Change photo) | Sanity, Regression | Automated (in TC-A-040) | ″ |
+| TC-A-040.4 | ↳ The whole photo is the default; "Fill the banner" can be chosen | Sanity, Regression | Automated (in TC-A-040) | ″ |
+| TC-A-040.5 | ↳ Publishing first shows how the chosen people will see it, with Cancel or Publish | Sanity, Regression | Automated (in TC-A-040) | ″ |
 | **TC-A-041** | **Accountant sees only Fees + Payroll and can manage payroll** | Sanity, Regression | Automated | `mobile/e2e/test_92_accountant.py::test_accountant_scope` |
 | TC-A-041.1 | ↳ The operations (on the Me screen, where the accountant lands) show Fees and Payroll | Sanity, Regression | Automated (in TC-A-041) | ″ |
 | TC-A-041.2 | ↳ Opening Payroll lands on the management screen (salaries / prepare), not a redirect to own payslips | Sanity, Regression | Automated (in TC-A-041) | ″ |

@@ -47,9 +47,9 @@ def test_resize(c):
     raw = _img()
     small, ext, ct = storage.process(raw, "banner")
     im = Image.open(io.BytesIO(small))
-    assert im.size == (1200, 400) and im.format == "WEBP" and ext == "webp" and ct == "image/webp"
+    assert im.size == (2400, 1000) and im.format == "WEBP" and ext == "webp" and ct == "image/webp"
     assert len(small) < len(raw) and len(small) < 60_000          # much smaller than the original
-    assert Image.open(io.BytesIO(storage.process(raw, "avatar")[0])).size == (320, 320)
+    assert Image.open(io.BytesIO(storage.process(raw, "avatar")[0])).size == (640, 640)
     with pytest.raises(ValueError):
         storage.process(b"not an image", "banner")
 

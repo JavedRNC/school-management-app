@@ -82,7 +82,7 @@ export function BannerManager({ endpoint, canEdit, allowImages, showClasses, tit
               return (
                 <FadeIn key={b.id} index={i}>
                   <Panel onPress={canEdit ? () => { haptic.tap(); setEditing(b); setOpen(true); } : undefined}>
-                    <BannerCard banner={b} height={110} onPress={canEdit ? () => { setEditing(b); setOpen(true); } : undefined} />
+                    <BannerCard banner={b} onPress={canEdit ? () => { setEditing(b); setOpen(true); } : undefined} />
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.md }}>
                       <ToneChip text={st.text} tone={st.tone} icon="calendar-clock" />
                       <ToneChip text={audienceLabel(b.roles)} tone="primary" icon="account-group-outline" />

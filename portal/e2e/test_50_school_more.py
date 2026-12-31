@@ -282,10 +282,28 @@ def test_banner_lifecycle_with_preview_and_date_check(principal_page, school):
     for message in ("Add a title", "The last day is before the first day"):
         form.get_by_role("alert").filter(has_text=message).wait_for()
     # TC-P-038.5 — The principal uploads a photo: a recommended-size hint shows and the image is stored under /media
-    form.get_by_text("about 1200×400", exact=False).wait_for()        # the dimensions hint is shown before uploading
-    form.locator('input[type="file"]').set_input_files(files=[{"name": "annual.png", "mimeType": "image/png", "buffer": _png()}])
+    form.get_by_text("about 2400×1000", exact=False).wait_for()       # the dimensions hint is shown before uploading
+    picker = form.locator('input[type="file"]')
+    # TC-P-038.7 — A photo over 10 MB is refused before it is sent, with a clear message
+    picker.set_input_files(files=[{"name": "huge.jpg", "mimeType": "image/jpeg", "buffer": b"\xff\xd8" + bytes(10 * 1024 * 1024 + 10)}])
+    toast(page, "Please choose a photo smaller than 10 MB")
+    # TC-P-038.8 — A photo of another shape gets a warning; Cancel uploads nothing
+    picker.set_input_files(files=[{"name": "annual.png", "mimeType": "image/png", "buffer": _png()}])
+    warn = page.get_by_role("dialog", name="Check this photo")
+    warn.get_by_text("different shape from the banner", exact=False).wait_for()
+    warn.get_by_role("button", name="Cancel").click()
+    warn.wait_for(state="detached")
+    assert form.locator("img.img-preview").count() == 0
+    # … and Upload anyway uploads it
+    picker.set_input_files(files=[{"name": "annual.png", "mimeType": "image/png", "buffer": _png()}])
+    confirm(page, "Upload anyway")
     toast(page, "Photo added and auto-fitted to size")
     form.locator("img.img-preview").wait_for()
+    # TC-P-038.9 — The whole photo (soft blurred edges) is the default; "Fill the banner" switches to the filled copy
+    fit = form.get_by_label("How the photo fits the banner")
+    assert fit.input_value() == "fit"
+    fit.select_option("fill")
+    form.locator('img.img-preview[src$="_fill.webp"]').wait_for()
     form.get_by_label("Show from (optional)").fill("")
     form.get_by_label("Show until (optional)").fill((TODAY + dt.timedelta(days=5)).isoformat())
     form.get_by_label("Title").fill(f"Annual day {TAG}")
@@ -295,6 +313,16 @@ def test_banner_lifecycle_with_preview_and_date_check(principal_page, school):
     form.get_by_role("button", name="Parents").click()
     form.get_by_role("switch", name="Also show as a pop-up").click()
     form.get_by_role("button", name="Show banner").click()
+    # TC-P-038.10 — The last look: the banner and its pop-up exactly as parents will see them, with Cancel or Publish
+    look = page.get_by_role("dialog", name="Publish this banner?")
+    look.get_by_text("How parents will see it in the app").wait_for()
+    look.get_by_test_id("banner-card").get_by_text(f"Annual day {TAG}").wait_for()
+    look.get_by_test_id("banner-popup").locator("img").wait_for()
+    look.get_by_role("button", name="Cancel").click()
+    look.wait_for(state="detached")
+    assert not [b for b in ok(call("GET", "/banners", school["principal"]["token"])) if b["title"] == f"Annual day {TAG}"]   # nothing published
+    form.get_by_role("button", name="Show banner").click()
+    confirm(page, "Publish")
     # TC-P-038.3 — A banner for parents with a pop-up is live and saved, with the uploaded image
     toast(page, "Banner is live")
     card = page.locator(".tile", has_text=f"Annual day {TAG}")
@@ -305,13 +333,13 @@ def test_banner_lifecycle_with_preview_and_date_check(principal_page, school):
     assert saved["image_url"].startswith("/media/"), saved["image_url"]
     with urllib.request.urlopen(API + saved["image_url"], timeout=30) as r:        # the stored image is served publicly
         assert r.status == 200 and r.headers.get("Content-Type", "").startswith("image/")
-    # TC-P-038.6 — The uploaded photo is stored as a small WebP image, and the browser shows it
-    assert saved["image_url"].endswith(".webp"), saved["image_url"]
+    # TC-P-038.6 — The uploaded photo is stored as a sharp WebP copy (the filled version, as chosen), and the browser shows it
+    assert saved["image_url"].endswith("_fill.webp"), saved["image_url"]
     with urllib.request.urlopen(API + saved["image_url"], timeout=30) as r:
         assert r.headers.get("Content-Type") == "image/webp" and r.read()[8:12] == b"WEBP"
     shown = page.evaluate("""async (src) => { const i = new Image(); i.src = src; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }""",
                           API + saved["image_url"])
-    assert shown == [1200, 400], shown                                             # decoded and auto-fitted to the banner size
+    assert shown == [2400, 1000], shown                                            # decoded, at twice the on-screen banner size
     # TC-P-038.4 — The banner is removed
     card.get_by_role("button", name=f"Remove Annual day {TAG}").click()
     confirm(page, "Remove")

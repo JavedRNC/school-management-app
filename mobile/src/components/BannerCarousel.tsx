@@ -6,7 +6,7 @@ import { useUpdatePromptShowing } from './UpdateGate';
 import { Animated, Image, LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View, ViewStyle } from 'react-native';
 import { Button, Dialog, Text } from 'react-native-paper';
 
-import { BannerCard } from '@/components/comms/BannerCard';
+import { BANNER_RATIO, BannerCard, imageUri } from '@/components/comms/BannerCard';
 import { shortDate } from '@/components/comms/util';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -92,7 +92,7 @@ export function BannerCarousel({ style }: { style?: ViewStyle }) {
             </View>
           ))}
         </ScrollView>
-      ) : <View style={{ height: 150 }} />}
+      ) : <View style={{ width: '100%', aspectRatio: BANNER_RATIO }} />}
       {items.length > 1 && width ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 0, marginBottom: 4 }}>
           {items.map((b, i) => {
@@ -106,8 +106,8 @@ export function BannerCarousel({ style }: { style?: ViewStyle }) {
       <TopLayer visible={!!detail} onDismiss={() => (open ? setOpen(null) : dismissPopup())}>
         <Dialog visible={!!detail} onDismiss={() => (open ? setOpen(null) : dismissPopup())}>
           {detail?.image_url ? (
-            <Image source={{ uri: detail.image_url }} resizeMode="cover"
-              style={{ height: 180, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -24, marginBottom: space.md }} />
+            <Image source={{ uri: imageUri(detail.image_url) ?? undefined }} resizeMode="cover" accessibilityLabel="Banner photo"
+              style={{ width: '100%', aspectRatio: BANNER_RATIO, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -24, marginBottom: space.md }} />
           ) : <Dialog.Icon icon="bullhorn-variant" />}
           <Dialog.Title style={{ textAlign: detail?.image_url ? 'left' : 'center' }}>{detail?.title}</Dialog.Title>
           <Dialog.Content>

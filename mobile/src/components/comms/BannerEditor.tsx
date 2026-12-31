@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { Button, HelperText, Switch, Text } from 'react-native-paper';
+import { Image, Pressable, View } from 'react-native';
+import { Button, Dialog, HelperText, Switch, Text } from 'react-native-paper';
 import { TextInput } from '@/components/Field';
 
-import { ImageUpload } from '@/components/ImageUpload';
-import { FilterChips, Icon, Sheet } from '@/components/ui';
+import { ImageUpload, type Uploaded } from '@/components/ImageUpload';
+import { FilterChips, Icon, Sheet, TopLayer } from '@/components/ui';
 import { api } from '@/lib/api';
 import { haptic } from '@/lib/feedback';
 import { radius, space, useAppTheme } from '@/lib/theme';
 import type { Banner, BannerColor, SchoolClass } from '@/lib/types';
 
-import { BannerCard } from './BannerCard';
+import { BANNER_RATIO, BannerCard, imageUri } from './BannerCard';
 import { AUDIENCE_OPTIONS, bannerGradient, COLOR_KEYS, isoIn } from './util';
 
 export interface BannerBody {
@@ -47,6 +47,8 @@ export function BannerEditor({ visible, onDismiss, initial, allowImages, showCla
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
+  const [shapes, setShapes] = useState<{ fit: string; fill: string } | null>(null);   // the two versions of a photo just uploaded
+  const [review, setReview] = useState(false);                                         // the last look before publishing
 
   useEffect(() => {
     if (!visible) return;
@@ -55,7 +57,7 @@ export function BannerEditor({ visible, onDismiss, initial, allowImages, showCla
     const match = AUDIENCE_OPTIONS.find((o) => JSON.stringify([...o.roles].sort()) === JSON.stringify([...(b?.roles ?? [])].sort()));
     setAud(match?.value ?? 'all');
     setClassIds(b?.class_ids ?? []); setStart(b?.start_date ?? ''); setEnd(b?.end_date ?? '');
-    setPopup(b?.popup ?? false); setSort(String(b?.sort ?? 0)); setTouched(false);
+    setPopup(b?.popup ?? false); setSort(String(b?.sort ?? 0)); setTouched(false); setShapes(null); setReview(false);
     if (showClasses) api<SchoolClass[]>('/classes').then(setClasses).catch(() => setClasses([]));
   }, [visible, initial, showClasses]);
 
@@ -67,9 +69,17 @@ export function BannerEditor({ visible, onDismiss, initial, allowImages, showCla
   const roles = AUDIENCE_OPTIONS.find((o) => o.value === aud)?.roles ?? [];
   const forStudents = aud === 'all' || aud === 'parent' || aud === 'student';
 
-  async function save() {
+  const who = AUDIENCE_OPTIONS.find((o) => o.value === aud)?.label.toLowerCase() ?? 'everyone';
+  const preview = { title: title.trim(), text: text.trim(), image_url: allowImages ? image.trim() : '', color };
+
+  function check() {
     setTouched(true);
     if (!valid) return haptic.error();
+    setReview(true);
+  }
+
+  async function save() {
+    setReview(false);
     setBusy(true);
     try {
       await onSave({
@@ -83,8 +93,8 @@ export function BannerEditor({ visible, onDismiss, initial, allowImages, showCla
 
   return (
     <Sheet visible={visible} onDismiss={onDismiss} title={initial ? 'Edit banner' : 'New banner'}>
-      <BannerCard banner={{ title: title.trim(), text: text.trim(), image_url: allowImages ? image.trim() : '', color }} height={140}
-        style={{ marginBottom: space.md }} />
+      <Text variant="labelMedium" style={{ color: t.colors.onSurfaceVariant, marginBottom: 6 }}>How {who} will see it</Text>
+      <BannerCard banner={preview} style={{ marginBottom: space.md }} />
       <TextInput mode="outlined" label="Title" value={title} onChangeText={setTitle} maxLength={120} error={touched && !title.trim()} />
       <HelperText type="error" visible={touched && !title.trim()}>Title is required</HelperText>
       <TextInput mode="outlined" label="Message (optional)" value={text} onChangeText={setText} multiline maxLength={600}
@@ -106,7 +116,15 @@ export function BannerEditor({ visible, onDismiss, initial, allowImages, showCla
       </View>
 
       {allowImages ? (
-        <ImageUpload kind="banner" value={image} onChange={setImage} label="Banner image (optional)" />
+        <>
+          <ImageUpload kind="banner" value={image} onChange={(v) => { setImage(v); if (!v) setShapes(null); }} showPreview={false}
+            onUploaded={(r: Uploaded) => setShapes(r.fill_url ? { fit: r.url, fill: r.fill_url } : null)} label="Banner image (optional)" />
+          {shapes && image ? (
+            <FilterChips label="How the photo fits the banner" value={image === shapes.fill ? 'fill' : 'fit'}
+              options={[{ label: 'Whole photo', value: 'fit' }, { label: 'Fill the banner', value: 'fill' }]}
+              onChange={(v) => setImage(v === 'fill' ? shapes.fill : shapes.fit)} />
+          ) : null}
+        </>
       ) : (
         <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', backgroundColor: t.colors.surfaceVariant, borderRadius: radius.md,
           padding: space.md, marginBottom: space.md }}>
@@ -159,9 +177,36 @@ export function BannerEditor({ visible, onDismiss, initial, allowImages, showCla
       </View>
       <TextInput mode="outlined" label="Order (lower shows first)" value={sort} onChangeText={(v) => setSort(v.replace(/[^0-9]/g, ''))}
         keyboardType="number-pad" style={{ marginBottom: space.md }} />
-      <Button mode="contained" icon="check" onPress={save} loading={busy} disabled={busy} contentStyle={{ paddingVertical: 6 }}>
+      <Button mode="contained" icon="check" onPress={check} loading={busy} disabled={busy} contentStyle={{ paddingVertical: 6 }}>
         {initial ? 'Save changes' : 'Publish banner'}
       </Button>
+
+      <TopLayer visible={review} onDismiss={() => setReview(false)}>
+        <Dialog visible={review} onDismiss={() => setReview(false)}>
+          <Dialog.Title>{initial ? 'Publish these changes?' : 'Publish this banner?'}</Dialog.Title>
+          <Dialog.Content>
+            <Text variant="bodySmall" style={{ color: t.colors.onSurfaceVariant, marginBottom: 6 }}>How {who} will see it on the home screen</Text>
+            <BannerCard banner={preview} />
+            {popup ? (
+              <>
+                <Text variant="bodySmall" style={{ color: t.colors.onSurfaceVariant, marginTop: space.md, marginBottom: 6 }}>The pop-up, shown once</Text>
+                <View style={{ borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: t.colors.outlineVariant, paddingBottom: space.sm }}>
+                  {preview.image_url && imageUri(preview.image_url) ? (
+                    <Image source={{ uri: imageUri(preview.image_url)! }} resizeMode="cover" accessibilityLabel="Pop-up photo"
+                      style={{ width: '100%', aspectRatio: BANNER_RATIO }} />
+                  ) : null}
+                  <Text variant="titleMedium" style={{ paddingHorizontal: space.md, marginTop: space.sm }}>{preview.title}</Text>
+                  {preview.text ? <Text variant="bodySmall" style={{ paddingHorizontal: space.md }}>{preview.text}</Text> : null}
+                </View>
+              </>
+            ) : null}
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setReview(false)}>Cancel</Button>
+            <Button mode="contained" onPress={save}>Publish</Button>
+          </Dialog.Actions>
+        </Dialog>
+      </TopLayer>
     </Sheet>
   );
 }

@@ -296,3 +296,15 @@ a.stat { transition: transform .12s, border-color .12s; } a.stat:hover { transfo
 @media print { body.printing > :not(#print-root) { display: none !important; } body.printing #print-root { display: block; padding: 0; } body.printing .receipt { border: 0; } }
 .t td.wrap-text { white-space: normal; overflow-wrap: anywhere; min-width: 220px; max-width: 560px; }
 .warn-text { display: block; color: var(--warn, #9a5b00); font-weight: 600; }
+
+/* banner preview: the app's 12:5 home-screen card and its pop-up */
+.banner-preview { display: grid; gap: 6px; }
+.app-banner { position: relative; aspect-ratio: 12 / 5; width: 100%; max-width: 420px; border-radius: 18px; overflow: hidden; color: #fff; background: linear-gradient(135deg, #1f3a8a, #3b5bdb); display: flex; align-items: flex-end; }
+.app-banner.c-amber { background: linear-gradient(135deg, #b45309, #f59e0b); } .app-banner.c-green { background: linear-gradient(135deg, #14532d, #16a34a); }
+.app-banner.c-red { background: linear-gradient(135deg, #7f1d1d, #dc2626); } .app-banner.c-purple { background: linear-gradient(135deg, #4c1d95, #7c3aed); }
+.app-banner > img.img-preview { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; border: 0; border-radius: 0; }
+.app-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.04), rgba(0,0,0,.34) 50%, rgba(0,0,0,.74)); }
+.app-banner-text { position: relative; z-index: 1; padding: 14px; display: grid; gap: 2px; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.app-banner-text b { font-size: 1.15rem; } .app-banner-text span { font-size: .9rem; opacity: .92; }
+.app-popup { max-width: 320px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: grid; gap: 6px; padding-bottom: 12px; background: var(--surface); }
+.app-popup img { width: 100%; aspect-ratio: 12 / 5; object-fit: cover; } .app-popup b, .app-popup span { padding: 0 14px; }
