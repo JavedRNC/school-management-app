@@ -144,6 +144,17 @@ def changes(before: dict, after: dict | object, labels: dict | None = None) -> s
 SESSION_LIMIT_PER_MIN = int(os.getenv("SESSION_LIMIT_PER_MIN", "600"))
 
 
+def genuine_token(token: str) -> bool:
+    """A signed, unexpired token (who it belongs to is checked later, by current_user)."""
+    if not SECRET:
+        return False
+    try:
+        jwt.decode(token, SECRET, algorithms=["HS256"])
+        return True
+    except jwt.PyJWTError:
+        return False
+
+
 def session_wait(token: str) -> float:
     """0 when this session may go ahead; otherwise the seconds to wait. Only a genuine (signed, unexpired) token is
     counted, so made-up tokens can't fill the counter table — they are refused by current_user as usual."""

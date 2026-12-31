@@ -87,6 +87,12 @@ def test_original_kept_private(c):
         assert c.get(path).status_code == 404, path
     assert storage.get(f"../{os.path.basename(storage._ORIG_DIR)}/{base}.jpg") is None
     assert storage.get(f"./{base}.webp") is None and storage.get(f"{base}.webp") is not None
+    # an early test build kept originals under media/orig/: those are never served either
+    os.makedirs(os.path.join(storage._LOCAL_DIR, "orig"), exist_ok=True)
+    with open(os.path.join(storage._LOCAL_DIR, "orig", f"{base}.jpg"), "wb") as f:
+        f.write(data)
+    for path in (f"/media/orig/{base}.jpg", f"/media/ORIG/{base}.jpg"):
+        assert c.get(path).status_code == 404, path
     shown = Image.open(io.BytesIO(c.get(r["url"]).content))
     assert shown.format == "WEBP" and max(shown.size) <= 2048 and len(c.get(r["url"]).content) < len(data)
 
@@ -121,7 +127,7 @@ def test_memory_guards(c, monkeypatch):
     r = up(c, h, b.getvalue(), name="huge.png", ct="image/png")
     assert r.status_code == 400 and "60 megapixels" in r.json()["detail"]
     b = io.BytesIO()
-    Image.new("1", (6000, 6000)).save(b, "PNG")                                  # 36 MP PNG: can't be decoded at a reduced scale
+    Image.new("1", (5000, 5000)).save(b, "PNG")                                  # 25 MP PNG: can't be decoded at a reduced scale
     r = up(c, h, b.getvalue(), name="big.png", ct="image/png")
     assert r.status_code == 400 and "save it as JPEG" in r.json()["detail"]
     big_jpeg = io.BytesIO()
@@ -151,6 +157,39 @@ def test_photo_gate(c, monkeypatch):
     assert c.get("/auth/me", headers=h).status_code == 200                       # the rest of the API carries on
     monkeypatch.setattr(gate, "photos", 0)
     assert up(c, h, photo_of(0.3)).status_code == 200
+    # a photo place is only for a signed-in person: anonymous or made-up tokens are turned away first
+    assert c.post("/uploads/image", data={"kind": "banner"}, files={"file": ("p.jpg", photo_of(0.1), "image/jpeg")}).status_code == 401
+    bad = {"Authorization": "Bearer made.up.token"}
+    assert c.post("/uploads/image", headers=bad, data={"kind": "banner"}, files={"file": ("p.jpg", photo_of(0.1), "image/jpeg")}).status_code == 401
+    assert gate.photos == 0
+
+
+@pytest.mark.tc("TC-B-228", "An upload that trickles in too slowly gives its photo place up")
+@pytest.mark.regression
+def test_slow_upload_frees_its_place(c, monkeypatch):
+    import asyncio
+
+    from app import main
+    h = H(c)
+    sent = []
+
+    async def reader(scope, receive, send):                     # stands for the app reading the form
+        while True:
+            msg = await receive()
+            if not msg.get("more_body"):
+                break
+
+    async def never():
+        await asyncio.sleep(3600)
+
+    async def send(msg):
+        sent.append(msg)
+    monkeypatch.setattr(main, "PHOTO_SECONDS", 0.3)
+    gate = main.BodyLimit(reader)
+    scope = {"type": "http", "method": "POST", "path": "/uploads/image",
+             "headers": [(b"authorization", h["Authorization"].encode())]}
+    asyncio.run(gate(scope, never, send))
+    assert sent[0]["status"] == 408 and gate.photos == 0
 
 
 def _middlewares(asgi):
@@ -171,4 +210,11 @@ def test_rotation_respected(c):
     im.save(b, "JPEG", exif=exif)
     out = storage.process_all(b.getvalue(), "gallery")
     assert out["size"] == (800, 1600)
+    big = io.BytesIO()
+    Image.new("RGB", (6000, 4000), (20, 120, 200)).save(big, "JPEG", exif=exif)   # large: decoded at a reduced scale
+    assert storage.process_all(big.getvalue(), "avatar")["size"] == (4000, 6000)    # still reports the size as taken
+    tif = io.BytesIO()
+    Image.new("RGB", (100, 100)).save(tif, "TIFF")
+    with pytest.raises(ValueError):
+        storage.process_all(tif.getvalue(), "gallery")                               # only JPEG, PNG, WebP and GIF
     assert Image.open(io.BytesIO(out["main"][0])).size[1] > Image.open(io.BytesIO(out["main"][0])).size[0]

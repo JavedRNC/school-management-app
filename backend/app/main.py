@@ -67,6 +67,7 @@ MAX_JSON_BODY = 1024 * 1024              # 1 MB is far above any real form or li
 MAX_UPLOAD_BODY = 21 * 1024 * 1024       # the two Excel import routes (their own check is 20 MB)
 MAX_IMAGE_BODY = 10 * 1024 * 1024 + 256 * 1024   # a photo of up to 10 MB (storage.MAX_UPLOAD) plus the form around it
 MAX_PHOTOS_AT_ONCE = int(os.getenv("MAX_PHOTO_UPLOADS", "3"))   # more answer "try again in a moment" at once
+PHOTO_SECONDS = float(os.getenv("PHOTO_UPLOAD_SECONDS", "120"))  # 10 MB on a slow 2G-ish line still fits in this
 
 
 class BodyLimit:
@@ -88,24 +89,39 @@ class BodyLimit:
         too_big = JSONResponse({"detail": "That photo is over 10 MB. Please choose a photo smaller than 10 MB." if photo
                                 else "That request is too large."}, status_code=413)
         if photo:
+            # Only a signed-in person's upload takes one of the few photo places (so nobody can hold them all with
+            # anonymous slow connections), and an upload that hasn't finished sending in PHOTO_SECONDS gives its place up.
+            auth_h = next((v for k, v in scope.get("headers") or [] if k == b"authorization"), b"")
+            from .auth import genuine_token
+            if auth_h[:7].lower() != b"bearer " or not genuine_token(auth_h[7:].decode("latin-1").strip()):
+                return await JSONResponse({"detail": "Not logged in"}, status_code=401)(scope, receive, send)
             if self.photos >= MAX_PHOTOS_AT_ONCE:          # each holds up to 10 MB and needs the photo worker
                 return await JSONResponse({"detail": "Many photos are being uploaded right now. Please try again in a moment."},
                                           status_code=503, headers={"Retry-After": "5"})(scope, receive, send)
             self.photos += 1
             try:
-                return await self._limited(scope, receive, send, limit, declared, too_big)
+                return await self._limited(scope, receive, send, limit, declared, too_big, deadline=PHOTO_SECONDS)
             finally:
                 self.photos -= 1
         return await self._limited(scope, receive, send, limit, declared, too_big)
 
-    async def _limited(self, scope, receive, send, limit, declared, too_big):
+    async def _limited(self, scope, receive, send, limit, declared, too_big, deadline: float | None = None):
         if declared.isdigit() and int(declared) > limit:
             return await too_big(scope, receive, send)
         seen = 0
+        import asyncio
+        import time as _time
+        ends = _time.monotonic() + deadline if deadline else None
 
         async def limited():
             nonlocal seen
-            msg = await receive()
+            if ends is None:
+                msg = await receive()
+            else:                                       # the body must arrive within the deadline (no slow trickling)
+                try:
+                    msg = await asyncio.wait_for(receive(), max(0.1, ends - _time.monotonic()))
+                except TimeoutError:
+                    raise _TooSlow
             if msg["type"] == "http.request":
                 seen += len(msg.get("body") or b"")
                 if seen > limit:
@@ -116,9 +132,15 @@ class BodyLimit:
             await self.inner(scope, limited, send)
         except _TooLarge:
             await too_big(scope, receive, send)
+        except _TooSlow:
+            await JSONResponse({"detail": "The photo took too long to arrive. Please try again."}, status_code=408)(scope, receive, send)
 
 
 class _TooLarge(Exception):
+    pass
+
+
+class _TooSlow(Exception):
     pass
 
 

@@ -43,7 +43,9 @@ TOO_BIG = "That photo is over 10 MB. Please choose a photo smaller than 10 MB."
 _LOCAL_DIR = os.getenv("MEDIA_DIR", "/tmp/prangan-media")
 # Photos as taken live OUTSIDE what /media can reach: their own R2 prefix and their own local folder.
 _ORIG_DIR = os.getenv("ORIGINALS_DIR", _LOCAL_DIR.rstrip("/") + "-originals")
-MAX_DECODED = 90 * 1024 * 1024           # a non-JPEG may not need more than this much memory once decoded (~30 MP RGB)
+MAX_OTHER_PIXELS = 20_000_000          # PNG/WebP/GIF can't be decoded at a reduced scale, so they get a lower cap (20 MP)
+FORMATS = ["JPEG", "PNG", "WEBP", "GIF"]       # JPEG includes MPO (opened through the JPEG reader)
+Image.init()
 # At most this many photos are decoded and resized at once: a 10 MB phone photo needs ~100 MB of memory while it is
 # worked on, and the server is small. Others wait a few seconds, then are asked to try again (main.BodyLimit also lets
 # only a few uploads in at once, so waiting photos never crowd out the rest of the API).
@@ -68,7 +70,7 @@ def spec(kind: str) -> dict:
 
 def _open(data: bytes, box: tuple[int, int]) -> Image.Image:
     try:
-        im = Image.open(io.BytesIO(data))
+        im = Image.open(io.BytesIO(data), formats=FORMATS)
         w, h = im.size
     except Exception as e:  # noqa: BLE001
         raise ValueError("That file isn't a valid image.") from e
@@ -76,9 +78,13 @@ def _open(data: bytes, box: tuple[int, int]) -> Image.Image:
     if w * h > MAX_PIXELS:
         raise ValueError(too_many)
     jpeg = isinstance(im, JpegImagePlugin.JpegImageFile)    # includes MPO, the JPEG many phones write
-    if not jpeg and w * h * max(3, len(im.getbands())) > MAX_DECODED:     # decoded and made RGB(A)
-        # PNG/WebP/GIF can't be decoded at a reduced scale, so they get a lower cap than JPEG
-        raise ValueError("That photo has too many pixels for a PNG or WebP (over about 30 megapixels). Please save it as JPEG or use a smaller one.")
+    if not jpeg and w * h > MAX_OTHER_PIXELS:
+        raise ValueError("That photo has too many pixels for a PNG or WebP (over 20 megapixels). Please save it as JPEG or use a smaller one.")
+    try:
+        turned = im.getexif().get(0x0112, 1) in (5, 6, 7, 8)
+    except Exception:  # noqa: BLE001
+        turned = False
+    im.info["taken_size"] = (h, w) if turned else (w, h)      # as taken (upright), before any reduced-scale decoding
     try:
         if jpeg:
             side = max(box)
@@ -126,7 +132,7 @@ def process_all(data: bytes, kind: str) -> dict:
         raise Busy()
     try:
         im = _open(data, (w, h))
-        size = im.size
+        size = im.info.get("taken_size", im.size)
         # Logos keep transparency and sharp edges: lossless WebP (still smaller than PNG).
         if kind == "logo" and im.mode in ("RGBA", "LA", "P"):
             im = im.convert("RGBA")
@@ -180,6 +186,8 @@ def get(key: str) -> tuple[bytes, str] | None:
     parts = key.split("/")
     if any(p in ("", ".", "..") for p in parts) or "\\" in key or "\x00" in key:
         return None                              # one clean path only: no "./", "//" or "..", which could reach elsewhere
+    if parts[0].lower() in ("orig", "originals"):
+        return None                              # photos as taken (kept under media/orig/ by an early test build) are never served
     client, bucket = _r2()
     if client:
         try:
