@@ -128,7 +128,7 @@ export default function Login() {
           revertServer();
           setServer(getBaseUrl());
           setShowServer(false);
-          throw new Error('Only the Prangan admin can change the server. This phone is back on the normal server — sign in again.');
+          throw new Error('Only the VidyaMesh admin can change the server. This phone is back on the normal server — sign in again.');
         }
         await keepServer();
       }
@@ -149,11 +149,10 @@ export default function Login() {
         <FadeIn>
           <Pressable accessible={false} onPress={() => { taps.current += 1; if (taps.current >= 7) { taps.current = 0; haptic.tap(); setShowServer((v) => !v); } }}
             style={{ width: 64, height: 64, borderRadius: 18, overflow: 'hidden', alignSelf: 'flex-start' }}>
-            <Image source={require('../../assets/icon.png')} style={{ width: 64, height: 64 }} accessibilityLabel="Prangan logo" />
+            <Image source={require('../../assets/icon.png')} style={{ width: 64, height: 64 }} accessibilityLabel="VidyaMesh logo" />
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10, marginTop: space.lg }}>
-            <Text variant="displayMedium" style={{ color: t.colors.onBackground }}>Prangan</Text>
-            <Text variant="titleLarge" style={{ color: t.colors.primary, fontSize: 24, lineHeight: 34, fontWeight: '600' }}>प्रांगण</Text>
+            <Text variant="displayMedium" style={{ color: t.colors.onBackground }}>VidyaMesh</Text>
           </View>
           {IS_DEV_APP ? (
             <View style={{ alignSelf: 'flex-start', backgroundColor: t.custom.amber, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 2, marginTop: 6 }}>
@@ -257,13 +256,13 @@ export default function Login() {
           <FadeIn style={{ marginTop: space.xl }}>
             <TextInput mode="outlined" label="Server address" value={server} onChangeText={setServer} autoCapitalize="none" autoCorrect={false}
               placeholder="https://school-api.onrender.com" left={<TextInput.Icon icon="link-variant" />} />
-            <HelperText type="info">For the Prangan admin only. Kept after an admin sign-in.</HelperText>
+            <HelperText type="info">For the VidyaMesh admin only. Kept after an admin sign-in.</HelperText>
           </FadeIn>
         ) : null}
 
         <View style={{ flexGrow: 1, minHeight: space.xl }} />
         <View style={{ alignItems: 'center', gap: 2 }}>
-          <Text variant="bodyMedium" style={{ color: t.colors.onSurfaceVariant }}>New to Prangan?</Text>
+          <Text variant="bodyMedium" style={{ color: t.colors.onSurfaceVariant }}>New to VidyaMesh?</Text>
           <Pressable accessibilityRole="link" onPress={() => { haptic.tap(); router.push('/register-school' as never); }}
             hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md }}>
             <Text variant="titleMedium" style={{ color: t.colors.primary, fontWeight: '700' }}>Register your school</Text>

@@ -178,7 +178,7 @@ def bg_of(locator):
 
 def open_app(page: Page, path="/"):
     page.goto(WEB + path)
-    expect(page.get_by_text("Prangan", exact=True).first).to_be_visible()
+    expect(page.get_by_text("VidyaMesh", exact=True).first).to_be_visible()
 
 
 def dismiss_popups(page: Page):

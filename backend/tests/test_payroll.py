@@ -673,7 +673,7 @@ def test_backup_has_payroll_but_template_and_admin_copy_do_not(c, h):
     assert slips and all(r["Month ref"] in {m["Ref"] for m in months} for r in slips)
     meta = {r["key"]: r["value"] for r in rows(wb, "_meta")}
     assert int(meta["payroll_rows"]) > 0
-    assert any("salary" in str(r.get("Prangan") or "") for r in rows(wb, "Read me"))
+    assert any("salary" in str(r.get("VidyaMesh") or "") for r in rows(wb, "Read me"))
     # the setup template never carries salaries
     assert not set(PAY_SHEETS) & set(book(download(c, "/data/template", h)).sheetnames)
     # nor does the platform admin's copy, even with support access

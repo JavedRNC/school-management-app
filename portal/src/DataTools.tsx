@@ -51,7 +51,7 @@ export function DataTools({ base, schoolCode, admin }: { base: string; schoolCod
   async function get(kind: 'template' | 'backup' | 'snapshot/file') {
     setBusy(kind);
     try {
-      toast(`Saved ${await download(`${base}/${kind}`, `Prangan-${schoolCode}.xlsx`)}`);
+      toast(`Saved ${await download(`${base}/${kind}`, `VidyaMesh-${schoolCode}.xlsx`)}`);
       hist.reload();
     } catch (e) { toast((e as Error).message, true); }
     finally { setBusy(null); }
@@ -60,7 +60,7 @@ export function DataTools({ base, schoolCode, admin }: { base: string; schoolCod
   function pick(f: File | null | undefined) {
     setReport(null); setDone(null); setFileError(null);
     if (!f) return setFile(null);
-    if (!/\.xlsx$/i.test(f.name)) { setFile(null); return setFileError('Choose an Excel .xlsx file (the Prangan template or a backup).'); }
+    if (!/\.xlsx$/i.test(f.name)) { setFile(null); return setFileError('Choose an Excel .xlsx file (the VidyaMesh template or a backup).'); }
     if (f.size > MAX_MB * 1024 * 1024) { setFile(null); return setFileError(`That file is bigger than ${MAX_MB} MB.`); }
     setFile(f);
   }
@@ -90,7 +90,7 @@ export function DataTools({ base, schoolCode, admin }: { base: string; schoolCod
 
   const adds = report?.sheets.reduce((n, s) => n + s.add, 0) ?? 0;
   const updates = report?.sheets.reduce((n, s) => n + s.update, 0) ?? 0;
-  const errorReport = () => report && saveText(`Prangan-import-errors-${schoolCode}.csv`,
+  const errorReport = () => report && saveText(`VidyaMesh-import-errors-${schoolCode}.csv`,
     csv([['Sheet', 'Row', 'Column', 'Problem'], ...report.errors.map((e) => [e.sheet, e.row ?? '', e.column ?? '', e.message])]));
   const creds = done?.credentials ?? [];
 
@@ -99,7 +99,7 @@ export function DataTools({ base, schoolCode, admin }: { base: string; schoolCod
       <div className="grid g2">
         <section className="card stack">
           <h2>Excel template</h2>
-          <p className="muted">One workbook with a tab per topic, already filled with what is in Prangan for this school. Edit it and import it back.</p>
+          <p className="muted">One workbook with a tab per topic, already filled with what is in VidyaMesh for this school. Edit it and import it back.</p>
           <div><Button icon="download" onClick={() => get('template')} busy={busy === 'template'} disabled={!!busy}>Get the template</Button></div>
         </section>
         <section className="card stack">
@@ -152,7 +152,7 @@ export function DataTools({ base, schoolCode, admin }: { base: string; schoolCod
                 <div className="spread"><h3>Problems, row by row</h3>
                   <div className="row">
                     {report.marked_file ? <Button kind="small" icon="download" id="download-marked"
-                      onClick={() => saveB64(report.marked_name || `Prangan-fix-${schoolCode}.xlsx`, report.marked_file!, XLSX_MIME)}>Download marked-up file</Button> : null}
+                      onClick={() => saveB64(report.marked_name || `VidyaMesh-fix-${schoolCode}.xlsx`, report.marked_file!, XLSX_MIME)}>Download marked-up file</Button> : null}
                     <Button kind="small" icon="download" onClick={errorReport}>Download error report</Button>
                   </div>
                 </div>
@@ -179,7 +179,7 @@ export function DataTools({ base, schoolCode, admin }: { base: string; schoolCod
               <div className="card stack">
                 <h3>{fmtInt(creds.length)} new logins — shown only now</h3>
                 <p className="muted small">Each person must set their own password at first sign-in. Download the list before leaving this page; it cannot be shown again.</p>
-                <div><Button icon="download" onClick={() => saveText(`Prangan-new-logins-${schoolCode}.csv`,
+                <div><Button icon="download" onClick={() => saveText(`VidyaMesh-new-logins-${schoolCode}.csv`,
                   csv([['Name', 'Role', 'Class', 'School code', 'Login ID', 'Temporary password'], ...creds.map((c) => [c.name, words(c.role), c.class ?? '', schoolCode, c.login_id, c.password])]))}>Download the login list</Button></div>
               </div>
             ) : null}
@@ -204,7 +204,7 @@ export function DataTools({ base, schoolCode, admin }: { base: string; schoolCod
             <Button kind={mode === 'replace' ? 'danger' : 'primary'} busy={busy === 'import'} disabled={mode === 'replace' && (code.trim().toUpperCase() !== schoolCode.toUpperCase() || pw.length < 6)}
               onClick={() => run(true)}>{mode === 'replace' ? 'Replace data' : 'Import'}</Button></>}>
           <p className="muted">{mode === 'replace'
-            ? "Everything this school has in Prangan is removed and the file's contents are loaded instead. A copy of the current data is saved first so it can be undone."
+            ? "Everything this school has in VidyaMesh is removed and the file's contents are loaded instead. A copy of the current data is saved first so it can be undone."
             : `This adds ${fmtInt(adds)} and updates ${fmtInt(updates)} records. Nothing is deleted.`}</p>
           {mode === 'replace' ? (
             <div className="stack" style={{ marginTop: 14 }}>

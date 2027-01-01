@@ -87,17 +87,17 @@ export default function AdminRequestDetail() {
               <Text variant="titleMedium" selectable style={{ fontWeight: '700' }}>School code: {cred.school_code}</Text>
               <Text variant="titleMedium" selectable style={{ fontWeight: '700' }}>Login ID: {cred.login_id}</Text>
               <Text variant="titleMedium" selectable style={{ fontWeight: '700', marginBottom: space.md }}>Temporary password: {cred.password}</Text>
-              <Button mode="contained" icon="share-variant" onPress={() => Share.share({ message: `Prangan sign-in\nSchool code: ${cred.school_code}\nLogin ID: ${cred.login_id}\nTemporary password: ${cred.password}\nYou will be asked to set your own password.` })}>Share with the principal</Button>
+              <Button mode="contained" icon="share-variant" onPress={() => Share.share({ message: `VidyaMesh sign-in\nSchool code: ${cred.school_code}\nLogin ID: ${cred.login_id}\nTemporary password: ${cred.password}\nYou will be asked to set your own password.` })}>Share with the principal</Button>
               <Button onPress={() => setCred(null)} style={{ marginTop: space.xs }}>I've noted it — hide</Button>
             </Panel>
           ) : null}
           {r.possible_duplicate ? (
             <Panel tone="warning" icon="alert-outline" title="Looks like an existing school"
-              subtitle={`${r.possible_duplicate.name} (${r.possible_duplicate.code}) is already on Prangan. A second one won't be created.`} />
+              subtitle={`${r.possible_duplicate.name} (${r.possible_duplicate.code}) is already on VidyaMesh. A second one won't be created.`} />
           ) : null}
 
           <Panel title="Next step" icon="arrow-decision-outline">
-            {r.status === 'ONBOARDED' && r.school ? <Text variant="bodyMedium">On Prangan as {r.school.name} ({r.school.code}).</Text> : null}
+            {r.status === 'ONBOARDED' && r.school ? <Text variant="bodyMedium">On VidyaMesh as {r.school.name} ({r.school.code}).</Text> : null}
             {r.status === 'APPROVED' ? (
               <Button mode="contained" icon="domain-plus" disabled={!r.can_onboard || busy} onPress={() => { setCode(''); setOnboard(true); }} style={{ marginBottom: space.sm }}>Create the school</Button>
             ) : null}

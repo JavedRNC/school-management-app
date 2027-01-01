@@ -27,7 +27,7 @@ export function Requests() {
 
   return (
     <>
-      <PageHead title="School onboarding requests" sub="Requests sent from the website and from the Prangan app arrive here together." />
+      <PageHead title="School onboarding requests" sub="Requests sent from the website and from the VidyaMesh app arrive here together." />
       <div className="toolbar">
         <div className="search"><Text label="Search" value={q} onChange={setQ} type="search" placeholder="School name, registration no., contact number or reference" /></div>
         <Select label="Status" value={status} onChange={(v) => set({ status: v, page: '' })} options={OPTIONS} />
@@ -119,12 +119,12 @@ export function RequestDetailPage() {
           <h2>School created. Give these sign-in details to the principal.</h2>
           <div className="cred"><span>School code: {cred.school_code}</span><span>Login ID: {cred.login_id}</span><span>Temporary password: {cred.password}</span></div>
           <p className="muted small">This password is shown only now and is not stored in readable form. The principal must choose a new one at first sign-in.</p>
-          <div className="row"><Button onClick={() => navigator.clipboard?.writeText(`Prangan sign-in\nSchool code: ${cred.school_code}\nLogin ID: ${cred.login_id}\nTemporary password: ${cred.password}`).then(() => toast('Copied'))}>Copy</Button>
+          <div className="row"><Button onClick={() => navigator.clipboard?.writeText(`VidyaMesh sign-in\nSchool code: ${cred.school_code}\nLogin ID: ${cred.login_id}\nTemporary password: ${cred.password}`).then(() => toast('Copied'))}>Copy</Button>
             <Button onClick={() => setCred(null)}>I've noted it — hide</Button></div>
         </section>
       ) : null}
       {r.possible_duplicate ? (
-        <div className="alert warn" style={{ marginBottom: 14 }}><span>A school that looks the same is already on Prangan: <Link to={`/admin/schools/${r.possible_duplicate.id}`}>{r.possible_duplicate.name} ({r.possible_duplicate.code})</Link>.
+        <div className="alert warn" style={{ marginBottom: 14 }}><span>A school that looks the same is already on VidyaMesh: <Link to={`/admin/schools/${r.possible_duplicate.id}`}>{r.possible_duplicate.name} ({r.possible_duplicate.code})</Link>.
           A second one will not be created from this request.</span></div>
       ) : null}
 
@@ -172,7 +172,7 @@ export function RequestDetailPage() {
         <aside className="stack">
           <section className="card stack">
             <h2>Next step</h2>
-            {r.status === 'ONBOARDED' && r.school ? <p>This school is on Prangan as <Link to={`/admin/schools/${r.school.id}`}>{r.school.name} ({r.school.code})</Link>.</p> : null}
+            {r.status === 'ONBOARDED' && r.school ? <p>This school is on VidyaMesh as <Link to={`/admin/schools/${r.school.id}`}>{r.school.name} ({r.school.code})</Link>.</p> : null}
             {r.status === 'APPROVED' ? (
               <>
                 <p className="muted">The request is approved. Create the school to give the principal a login.</p>

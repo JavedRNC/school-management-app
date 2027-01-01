@@ -61,7 +61,7 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(403, "This school's account is suspended. Please contact support.")
     web = body.client == "web"
     if web and user.role.value not in WEB_ROLES:
-        raise HTTPException(403, "The web portal is for Admin and Principal accounts. Please use the Prangan app.")
+        raise HTTPException(403, "The web portal is for Admin and Principal accounts. Please use the VidyaMesh app.")
     user.failed_logins = 0
     user.locked_until = None
     db.commit()

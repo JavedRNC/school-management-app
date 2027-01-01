@@ -15,7 +15,7 @@ export function AdminDashboard() {
 
   return (
     <>
-      <PageHead title="Platform dashboard" sub="Every number here is counted live from the Prangan database." />
+      <PageHead title="Platform dashboard" sub="Every number here is counted live from the VidyaMesh database." />
       {ov.error ? <ErrorBox message={ov.error} onRetry={ov.reload} /> : null}
       <div className="grid g4 keep2">
         <Link className="card stat accent" to="/admin/schools"><span className="label">Registered schools</span><span className="value">{o ? fmtInt(o.schools) : '…'}</span>

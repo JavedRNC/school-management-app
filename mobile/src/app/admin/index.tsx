@@ -58,7 +58,7 @@ export default function AdminOverviewScreen() {
           </FadeIn>
 
           <Panel title="Onboarding requests" icon="inbox-arrow-down-outline" tone={reqs.data?.pending ? 'warning' : undefined}
-            subtitle={reqs.data ? (reqs.data.pending ? `${reqs.data.pending} waiting for you · ${reqs.data.total} in all` : `Nothing waiting · ${reqs.data.total} in all`) : 'Schools asking to join Prangan'}
+            subtitle={reqs.data ? (reqs.data.pending ? `${reqs.data.pending} waiting for you · ${reqs.data.total} in all` : `Nothing waiting · ${reqs.data.total} in all`) : 'Schools asking to join VidyaMesh'}
             onPress={() => router.push('/admin-requests' as never)} right={<Icon name="chevron-right" size={22} color={t.colors.outline} />} />
           <Panel title="Platform banners" subtitle="Announcements shown in every school's app" icon="bullhorn-variant-outline"
             onPress={() => router.push('/admin-banners' as never)} right={<Icon name="chevron-right" size={22} color={t.colors.outline} />} />

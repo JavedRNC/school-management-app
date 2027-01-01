@@ -99,7 +99,7 @@ def set_showcase(body: ShowcaseIn, me: User = Depends(require(Role.principal)), 
     s = db.get(School, me.school_id)
     row = _get(db, s.id)
     row.show, row.city, row.updated_at = body.show, body.city.strip(), utcnow()
-    audit(db, me, "website.listing", f"{'shown' if body.show else 'hidden'} on the Prangan website")
+    audit(db, me, "website.listing", f"{'shown' if body.show else 'hidden'} on the VidyaMesh website")
     db.commit()
     _cache["data"] = None
     return _out(row, s)

@@ -90,7 +90,7 @@ def schools_export(q: str = "", status: str = "", me: User = Depends(admin_only)
     audit(db, me, "schools.exported", f"{len(rows)} schools")
     db.commit()
     return Response(buf.getvalue(), media_type=XLSX, headers={
-        "Content-Disposition": f'attachment; filename="Prangan-Schools-{date.today().isoformat()}.xlsx"', "Cache-Control": "no-store"})
+        "Content-Disposition": f'attachment; filename="VidyaMesh-Schools-{date.today().isoformat()}.xlsx"', "Cache-Control": "no-store"})
 
 
 @router.get("/admin/trends")

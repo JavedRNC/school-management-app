@@ -1,4 +1,4 @@
-# Prangan — School Management Platform
+# Prangan (shown to people as VidyaMesh) — School Management Platform
 
 One Android app (React Native / Expo) + Python API (FastAPI) for **many schools**. Each school signs in with its own **school code**; the platform owner manages everything as **Super Admin**.
 
@@ -69,8 +69,8 @@ Open in **Expo Go** (Android/iPhone). Phone-only setup with live reload: see [do
 | Git branch | `main` | `dev` |
 | Server (Render) | `school-api` | `prangan-api-dev` |
 | Database (Neon) | live database | separate test database, demo data only |
-| App | **Prangan** (`latest-apk` release, website download) | **Prangan Dev** (`dev-apk` release), installs next to the real app |
+| App | **VidyaMesh** (`latest-apk` release, website download) | **VidyaMesh Dev** (`dev-apk` release), installs next to the real app |
 
-Changes go to `dev` first. After testing in Prangan Dev they are released by merging `dev` into `main`.
+Changes go to `dev` first. After testing in VidyaMesh Dev they are released by merging `dev` into `main`.
 The test server address is kept in `mobile/dev.json`.
 

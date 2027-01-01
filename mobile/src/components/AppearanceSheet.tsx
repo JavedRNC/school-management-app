@@ -31,7 +31,7 @@ export function AppearanceSheet({ visible, onDismiss }: { visible: boolean; onDi
   return (
     <Sheet visible={visible} onDismiss={onDismiss} title="Appearance">
       <Text variant="bodyMedium" style={{ color: t.colors.onSurfaceVariant, marginBottom: space.md }}>
-        Choose how Prangan looks on this phone. Everything stays in the same place — only the look changes.
+        Choose how VidyaMesh looks on this phone. Everything stays in the same place — only the look changes.
       </Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="Appearance" style={{ gap: space.sm }}>
         {THEME_KINDS.map((x) => {

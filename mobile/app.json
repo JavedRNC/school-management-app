@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Prangan",
+    "name": "VidyaMesh",
     "slug": "prangan",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -34,7 +34,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Prangan uses your location only when you check in or out, to confirm you're at school."
+          "locationWhenInUsePermission": "VidyaMesh uses your location only when you check in or out, to confirm you're at school."
         }
       ],
       [

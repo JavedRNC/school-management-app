@@ -18,7 +18,7 @@ export default function AdminRequests() {
     () => api<{ items: RequestRow[]; total: number }>('/admin/onboarding', { params: { status: status || undefined, q: q || undefined, size: 50 } }), [status, q]);
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing} header={<Hero title="Onboarding requests" subtitle="Schools asking to join Prangan" compact />}>
+    <Screen onRefresh={refresh} refreshing={refreshing} header={<Hero title="Onboarding requests" subtitle="Schools asking to join VidyaMesh" compact />}>
       <TextInput mode="outlined" dense label="Search name, registration no., mobile, reference" value={typed} onChangeText={setTyped} returnKeyType="search"
         onSubmitEditing={() => setQ(typed.trim())} right={<TextInput.Icon icon="magnify" onPress={() => setQ(typed.trim())} />} style={{ marginBottom: space.sm }} />
       <FilterChips value={status} onChange={setStatus}

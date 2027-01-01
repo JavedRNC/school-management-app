@@ -95,7 +95,7 @@ export default function PlanScreen() {
               </View>
             );
           })}
-          <Text variant="bodySmall" style={{ color: t.colors.onSurfaceVariant, marginTop: space.sm }}>To change your plan or add modules, contact support.</Text>
+          <Text variant="bodySmall" style={{ color: t.colors.onSurfaceVariant, marginTop: space.sm }}>To change your plan or add modules, contact VidyaMesh support at contactus@vidyamesh.com.</Text>
         </Panel>
       </FadeIn>
     </Screen>

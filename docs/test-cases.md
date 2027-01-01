@@ -19,16 +19,16 @@ suites on every push to `dev`.
 
 | | Count |
 |---|---|
-| Automated test cases | 348 |
-| — API | 227 |
-| — Portal | 81 |
+| Automated test cases | 352 |
+| — API | 230 |
+| — Portal | 82 |
 | — Android app | 40 |
-| Automated sub-cases inside them | 393 |
-| Smoke | 36 |
-| Sanity | 130 |
-| Regression | 344 |
+| Automated sub-cases inside them | 403 |
+| Smoke | 37 |
+| Sanity | 132 |
+| Regression | 348 |
 | Not automated yet | 7 |
-| **Total cases in this list** | **748** |
+| **Total cases in this list** | **762** |
 
 ## API (backend, pytest)
 
@@ -295,6 +295,16 @@ suites on every push to `dev`.
 | **TC-B-226** | **A phone photo taken sideways is turned upright** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_rotation_respected` |
 | **TC-B-227** | **Only a few photo uploads are let in at once; the rest are asked to try again straight away** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_photo_gate` |
 | **TC-B-228** | **An upload that stops sending gives its photo place up (408); a session uploads one photo at a time** | Regression | Automated | `backend/tests/test_photo_uploads.py::test_slow_upload_frees_its_place` |
+| **TC-B-229** | **People see the name VidyaMesh everywhere, never the old name Prangan** | Sanity, Regression | Automated | `backend/tests/test_brand.py::test_people_see_vidyamesh_not_prangan` |
+| TC-B-229.1 | ↳ No screen, page, message or app name in the app, portal or website says Prangan or प्रांगण | Sanity, Regression | Automated (in TC-B-229) | ″ |
+| TC-B-229.2 | ↳ The phone shows the app as VidyaMesh (the package stays com.javedrnc.prangan) | Sanity, Regression | Automated (in TC-B-229) | ″ |
+| **TC-B-230** | **The contact email is contactus@vidyamesh.com on the website, privacy and delete-account pages** | Sanity, Regression | Automated | `backend/tests/test_brand.py::test_contact_email_on_public_pages` |
+| TC-B-230.1 | ↳ Home, privacy and delete-account pages give the VidyaMesh contact email and no personal address | Sanity, Regression | Automated (in TC-B-230) | ″ |
+| TC-B-230.2 | ↳ The home page no longer explains the old name's meaning | Sanity, Regression | Automated (in TC-B-230) | ″ |
+| **TC-B-231** | **Server messages, notifications and downloaded files say VidyaMesh** | Regression | Automated | `backend/tests/test_brand.py::test_server_messages_say_vidyamesh` |
+| TC-B-231.1 | ↳ The 'already registered' message names VidyaMesh support and its email | Regression | Automated (in TC-B-231) | ″ |
+| TC-B-231.2 | ↳ The Excel "Read me" sheet opens with the VidyaMesh name | Regression | Automated (in TC-B-231) | ″ |
+| TC-B-231.3 | ↳ No text the server sends to people (messages, notifications, file names) says Prangan | Regression | Automated (in TC-B-231) | ″ |
 
 ## Portal (web, Admin + Principal — Playwright)
 
@@ -310,7 +320,7 @@ suites on every push to `dev`.
 | TC-P-002.3 | ↳ Log out returns to sign-in and clears the session | Smoke, Sanity, Regression | Automated (in TC-P-002) | ″ |
 | TC-P-002.4 | ↳ A school page opened after log-out goes back to sign-in | Smoke, Sanity, Regression | Automated (in TC-P-002) | ″ |
 | **TC-P-003** | **Teachers, parents and students are told to use the app** | Sanity, Regression | Automated | `portal/e2e/test_10_sign_in.py::test_teachers_parents_and_students_are_sent_to_the_app` |
-| TC-P-003.1 | ↳ A student signing in to the portal sees 'please use the Prangan app' and no session is kept | Sanity, Regression | Automated (in TC-P-003) | ″ |
+| TC-P-003.1 | ↳ A student signing in to the portal sees 'please use the VidyaMesh app' and no session is kept | Sanity, Regression | Automated (in TC-P-003) | ″ |
 | **TC-P-004** | **Each role reaches only its own pages** | Smoke, Sanity, Regression | Automated | `portal/e2e/test_10_sign_in.py::test_each_role_only_reaches_its_own_pages` |
 | TC-P-004.1 | ↳ A principal typing an admin address is sent to the school dashboard | Smoke, Sanity, Regression | Automated (in TC-P-004) | ″ |
 | TC-P-004.2 | ↳ An admin typing a school address is sent to the admin dashboard; unknown pages too | Smoke, Sanity, Regression | Automated (in TC-P-004) | ″ |
@@ -491,7 +501,7 @@ suites on every push to `dev`.
 | TC-P-040.1 | ↳ Cancelling changes nothing | Sanity, Regression | Automated (in TC-P-040) | ″ |
 | TC-P-040.2 | ↳ Support access is allowed for 24 hours and turned off again | Sanity, Regression | Automated (in TC-P-040) | ″ |
 | TC-P-040.3 | ↳ The contact-sharing switch saves | Sanity, Regression | Automated (in TC-P-040) | ″ |
-| TC-P-040.4 | ↳ Activity lists support actions; 'Prangan support only' shows only admin actions | Sanity, Regression | Automated (in TC-P-040) | ″ |
+| TC-P-040.4 | ↳ Activity lists support actions; 'VidyaMesh support only' shows only admin actions | Sanity, Regression | Automated (in TC-P-040) | ″ |
 | **TC-P-041** | **Import & export: template and backup download** | Regression | Automated | `portal/e2e/test_50_school_more.py::test_import_and_export_template_and_backup_download` |
 | TC-P-041.1 | ↳ The template downloads as .xlsx | Regression | Automated (in TC-P-041) | ″ |
 | TC-P-041.2 | ↳ The backup downloads as a real Excel file; a second one right away is politely refused | Regression | Automated (in TC-P-041) | ″ |
@@ -645,13 +655,17 @@ suites on every push to `dev`.
 | TC-P-076.2 | ↳ Personal data is still never stored in caches along the way | Regression | Automated (in TC-P-076) | ″ |
 | **TC-P-077** | **A 5 MB phone photo uploads in the portal (photos up to 10 MB)** | Regression | Automated | `portal/e2e/test_75_speed_and_sessions.py::test_big_photo_uploads` |
 | TC-P-077.1 | ↳ The photo of about 5 MB goes through (it used to be refused over 1 MB) and shows in the preview | Regression | Automated (in TC-P-077) | ″ |
+| **TC-P-078** | **The portal is called VidyaMesh: name, logo text, page title and contact email** | Smoke, Regression | Automated | `portal/e2e/test_10_sign_in.py::test_portal_shows_the_vidyamesh_name` |
+| TC-P-078.1 | ↳ Sign-in page: the brand reads VidyaMesh, the tab title is 'Sign in · VidyaMesh Portal', no old name | Smoke, Regression | Automated (in TC-P-078) | ″ |
+| TC-P-078.2 | ↳ Register page: 'Register your school with VidyaMesh', no old name | Smoke, Regression | Automated (in TC-P-078) | ″ |
+| TC-P-078.3 | ↳ A principal's plan card says to contact VidyaMesh support at contactus@vidyamesh.com | Smoke, Regression | Automated (in TC-P-078) | ″ |
 
 ## Android app (web build — Playwright)
 
 | TC No. | Test case | Suite | Automation status | Playwright test |
 |---|---|---|---|---|
 | **TC-A-001** | **Sign-in screen in the Chalk look** | Smoke, Regression | Automated | `mobile/e2e/test_10_look.py::test_sign_in_screen_uses_the_chalk_look` |
-| TC-A-001.1 | ↳ Name in Hindi and English and the sign-in text are shown | Smoke, Regression | Automated (in TC-A-001) | ″ |
+| TC-A-001.1 | ↳ The name VidyaMesh and the sign-in text are shown; the old Hindi name is gone | Smoke, Regression | Automated (in TC-A-001) | ″ |
 | TC-A-001.2 | ↳ Paper ground, Bricolage and Mukta fonts | Smoke, Regression | Automated (in TC-A-001) | ″ |
 | TC-A-001.3 | ↳ Sign in is solid green | Smoke, Regression | Automated (in TC-A-001) | ″ |
 | TC-A-001.4 | ↳ Default theme when nothing was chosen | Smoke, Regression | Automated (in TC-A-001) | ″ |

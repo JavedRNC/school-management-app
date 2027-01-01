@@ -98,7 +98,7 @@ async function rootedPhone(): Promise<boolean> {
 export async function readPosition(): Promise<Reading> {
   const perm = await Location.requestForegroundPermissionsAsync();
   if (perm.status !== 'granted') {
-    throw new LocationError('Location permission is off. Allow location for Prangan to check in.', !perm.canAskAgain);
+    throw new LocationError('Location permission is off. Allow location for VidyaMesh to check in.', !perm.canAskAgain);
   }
   const enabled = await Location.hasServicesEnabledAsync().catch(() => true);
   if (!enabled) throw new LocationError('Turn on Location (GPS) on your phone and try again.');

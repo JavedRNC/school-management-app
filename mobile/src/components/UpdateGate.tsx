@@ -20,7 +20,7 @@ export const APP_VERSION_LABEL = `${Constants.expoConfig?.version ?? '1.0.0'}${A
 /** 'dev' / 'test' in the Prangan Dev and Prangan Test apps; undefined in the real app. */
 const APP_ENV = (Constants.expoConfig?.extra as { appEnv?: string } | undefined)?.appEnv;
 export const IS_DEV_APP = APP_ENV === 'dev' || APP_ENV === 'test';
-export const APP_NAME_LABEL = `${IS_DEV_APP ? `Prangan ${APP_ENV === 'dev' ? 'Dev' : 'Test'} (test app)` : 'Prangan'} v${APP_VERSION_LABEL}`;
+export const APP_NAME_LABEL = `${IS_DEV_APP ? `VidyaMesh ${APP_ENV === 'dev' ? 'Dev' : 'Test'} (test app)` : 'VidyaMesh'} v${APP_VERSION_LABEL}`;
 const KEY_SKIPPED = 'update_skipped_build';
 const CHECK_EVERY_MS = 5 * 60 * 1000;
 const RETRY_MS = [15_000, 45_000, 120_000];     // server asleep / no network: try again soon
@@ -117,8 +117,8 @@ export function UpdateGate() {
         <Dialog.Content>
           <Text variant="bodyMedium" style={{ textAlign: 'center', color: t.colors.onSurfaceVariant }}>
             {forced
-              ? 'This version of Prangan is no longer supported. Please install the latest version to continue.'
-              : 'A newer version of Prangan is ready with improvements and fixes.'}
+              ? 'This version of VidyaMesh is no longer supported. Please install the latest version to continue.'
+              : 'A newer version of VidyaMesh is ready with improvements and fixes.'}
           </Text>
           {info.message ? (
             <View style={{ marginTop: space.md, backgroundColor: t.colors.surfaceVariant, borderRadius: radius.lg, padding: space.md }}>

@@ -189,7 +189,7 @@ function PayModal({ target, run, onClose, onDone }: { target: Slip | 'all'; run:
     <Modal title={all ? `Mark ${run.unpaid_count} ${run.unpaid_count === 1 ? 'salary' : 'salaries'} as paid` : `Mark ${(target as Slip).name}'s salary as paid`} onClose={onClose}
       actions={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" busy={busy === 'pay'} disabled={!!bad} onClick={save}>Mark as paid</Button></>}>
       <div className="stack" style={{ marginTop: 10 }}>
-        <p className="muted">{all ? `Total ${money2(run.unpaid_amount)}. ` : `Net pay ${money2((target as Slip).net)}. `}Prangan only records the payment. Pay the money yourself, then save it here.</p>
+        <p className="muted">{all ? `Total ${money2(run.unpaid_amount)}. ` : `Net pay ${money2((target as Slip).net)}. `}VidyaMesh only records the payment. Pay the money yourself, then save it here.</p>
         <div className="cols"><Text label="Paid on" type="date" value={on} onChange={setOn} min={first} max={today()} error={bad} /><Select label="Paid by" value={mode} onChange={setMode} options={MODES} /></div>
         <Text label={all ? 'Reference for all (optional)' : 'Reference (optional)'} value={ref} onChange={setRef} maxLength={80} placeholder="Bank reference, UPI ID or cheque number" />
       </div>
@@ -279,7 +279,7 @@ export function PayslipPaper({ slip, schoolName, schoolAddress, draft }: { slip:
       <p><b>Net pay: {money2(slip.net)}</b></p>
       <p className="small">{slip.status === 'paid' ? `Paid on ${fmtDate(slip.paid_on)} by ${modeLabel(slip.mode).toLowerCase()}${slip.reference ? ` · ${slip.reference}` : ''}` : draft ? 'Not final yet' : 'Not paid yet'}</p>
       {slip.note ? <p className="small">{slip.note}</p> : null}
-      <p className="small" style={{ marginTop: 10, color: '#5b6480' }}>This payslip is made by the school in Prangan and needs no signature.</p>
+      <p className="small" style={{ marginTop: 10, color: '#5b6480' }}>This payslip is made by the school in VidyaMesh and needs no signature.</p>
     </div>
   );
 }

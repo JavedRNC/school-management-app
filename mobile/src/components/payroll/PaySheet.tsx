@@ -34,7 +34,7 @@ export function PaySheet({ visible, title, detail, month, monthLabel, onDismiss,
   }
   return (
     <Sheet visible={visible} onDismiss={onDismiss} title={title}>
-      <Text variant="bodyMedium" style={{ color: t.colors.onSurfaceVariant, marginBottom: space.md }}>{detail} Pay the money yourself, then save it here. Prangan only keeps the record.</Text>
+      <Text variant="bodyMedium" style={{ color: t.colors.onSurfaceVariant, marginBottom: space.md }}>{detail} Pay the money yourself, then save it here. VidyaMesh only keeps the record.</Text>
       <TextInput mode="outlined" dense label="Paid on (YYYY-MM-DD)" value={on} onChangeText={setOn} error={!!bad} keyboardType="numbers-and-punctuation" />
       {bad ? <Text variant="bodySmall" style={{ color: t.custom.danger, marginTop: 4 }}>{bad}</Text> : null}
       <View style={{ height: space.md }} />

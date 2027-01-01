@@ -162,7 +162,7 @@ REF_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"      # no 0/O, 1/I/L: read alou
 DAILY_CAP = 2000                                      # stored requests per 24 h across everyone (protects the database)
 QUIET_AFTER = 50                                      # after this many in 24 h, stop sending a push for each one
 ALREADY = ("We already have a request or a registration for this school. "
-           "If you sent it, use your reference number to check its status; otherwise please contact Prangan support.")
+           "If you sent it, use your reference number to check its status; otherwise please contact VidyaMesh support at contactus@vidyamesh.com.")
 
 
 def new_reference(db: Session) -> str:
@@ -196,7 +196,7 @@ def submit(body: OnboardingIn, request: Request, db: Session = Depends(get_db)):
         admins = list(db.scalars(select(User.id).where(User.role == Role.admin, User.active.is_(True))))
         many = recent == QUIET_AFTER
         push.notify(admins, "Many onboarding requests are waiting" if many else "New school onboarding request",
-                    "More than 50 in a day. Further alerts are paused; open Prangan to review them." if many else "Open Prangan to review it.",
+                    "More than 50 in a day. Further alerts are paused; open VidyaMesh to review them." if many else "Open VidyaMesh to review it.",
                     {"type": "onboarding", "id": r.id})
     return {"reference": r.reference, "status": r.status}
 
@@ -364,7 +364,7 @@ def admin_onboard(rid: int, body: OnboardIn, response: Response, me: User = Depe
     if r.status != "APPROVED":
         raise HTTPException(400, "Approve the request before creating the school")
     if r.school_id or existing_school(db, r.reg_no, r.school_name, r.pin):
-        raise HTTPException(409, "This school already exists on Prangan — it was not created again")
+        raise HTTPException(409, "This school already exists on VidyaMesh — it was not created again")
     if body.plan_id and not db.get(Plan, body.plan_id):
         raise HTTPException(400, "Plan not found")
     pw = temp_password()

@@ -124,7 +124,7 @@ export function Select({ label, value, onChange, options, hint, error, disabled 
 }
 
 export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
-  useEffect(() => { document.title = `${title} · Prangan Portal`; }, [title]);
+  useEffect(() => { document.title = `${title} · VidyaMesh Portal`; }, [title]);
   return (
     <div className="page-head">
       <div><h1>{title}</h1>{sub ? <p>{sub}</p> : null}</div>

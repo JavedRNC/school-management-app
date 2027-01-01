@@ -12,9 +12,10 @@ from conftest import CHALK, WEB, bg_of, css, dismiss_popups, go, open_app, sign_
 @pytest.mark.regression
 def test_sign_in_screen_uses_the_chalk_look(phone):
     open_app(phone)
-    title = phone.get_by_text("Prangan", exact=True).first
-    # TC-A-001.1 — Name in Hindi and English and the sign-in text are shown
-    expect(phone.get_by_text("प्रांगण")).to_be_visible()
+    title = phone.get_by_text("VidyaMesh", exact=True).first
+    # TC-A-001.1 — The name VidyaMesh and the sign-in text are shown; the old Hindi name is gone
+    expect(title).to_be_visible()
+    expect(phone.get_by_text("प्रांगण")).to_have_count(0)
     expect(phone.get_by_text("Sign in with the details your school gave you.")).to_be_visible()
     # TC-A-001.2 — Paper ground, Bricolage and Mukta fonts
     assert bg_of(title) == CHALK["ground"]
@@ -91,7 +92,7 @@ def test_a_phone_in_dark_mode_gets_dark_chalk(new_phone):
     page = new_phone(scheme="dark")
     open_app(page)
     # TC-A-003.1 — The ground is the dark Chalk colour
-    assert bg_of(page.get_by_text("Prangan", exact=True).first) == CHALK["ground_dark"]
+    assert bg_of(page.get_by_text("VidyaMesh", exact=True).first) == CHALK["ground_dark"]
 
 
 @pytest.mark.tc("TC-A-004", "Me → Appearance shows Chalk chosen")

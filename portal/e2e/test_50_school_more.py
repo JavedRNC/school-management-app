@@ -420,20 +420,20 @@ def test_support_access_is_given_and_taken_back_and_shows_in_activity(principal_
     toast(page, "Support access is off")
     assert ok(call("GET", "/school/me", t))["support_access_until"] is None
     # TC-P-040.3 — The contact-sharing switch saves
-    share = page.get_by_role("switch", name="Let Prangan support see phone numbers")
+    share = page.get_by_role("switch", name="Let VidyaMesh support see phone numbers")
     before = share.get_attribute("aria-checked")
     share.click()
-    toast(page, "Prangan support")
+    toast(page, "VidyaMesh support")
     assert share.get_attribute("aria-checked") != before
     if before == "false":
         share.click()                                                             # leave contact details hidden
-        toast(page, "Contact details are hidden from Prangan support")
-    # TC-P-040.4 — Activity lists support actions; 'Prangan support only' shows only admin actions
+        toast(page, "Contact details are hidden from VidyaMesh support")
+    # TC-P-040.4 — Activity lists support actions; 'VidyaMesh support only' shows only admin actions
     go(page, "/school/activity")
     heading(page, "Activity")
     page.locator("tr", has_text=re.compile("support", re.I)).first.wait_for()
     with page.expect_response(lambda r: "/school/audit" in r.url and "admin_only_=true" in r.url) as got:
-        page.get_by_label("Show").select_option(label="Prangan support only")
+        page.get_by_label("Show").select_option(label="VidyaMesh support only")
     page.locator(".skel").first.wait_for(state="detached")
     assert all(row["actor_role"] == "admin" for row in got.value.json()), "only the platform admin's actions are listed"
     assert page.locator("tbody tr").count() == len(got.value.json())

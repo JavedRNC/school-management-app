@@ -99,7 +99,7 @@ export function DataTools({ base, schoolCode, schoolName }: { base: string; scho
     haptic.tap();
     setBusy(kind);
     try {
-      const name = `Prangan-${kind === 'backup' ? 'Backup' : 'Template'}-${schoolCode}-${stamp()}.xlsx`;
+      const name = `VidyaMesh-${kind === 'backup' ? 'Backup' : 'Template'}-${schoolCode}-${stamp()}.xlsx`;
       const saved = await downloadAndSave(`${getBaseUrl()}${base}/${kind}`, name, kind === 'backup' ? 'Save the backup' : 'Save the template');
       haptic.success();
       if (saved?.folder) {
@@ -123,7 +123,7 @@ export function DataTools({ base, schoolCode, schoolName }: { base: string; scho
     haptic.tap();
     setBusy('undo');
     try {
-      const saved = await downloadAndSave(`${getBaseUrl()}${base}/snapshot/file`, `Prangan-Before-Replace-${schoolCode}-${stamp()}.xlsx`, 'Save the undo backup');
+      const saved = await downloadAndSave(`${getBaseUrl()}${base}/snapshot/file`, `VidyaMesh-Before-Replace-${schoolCode}-${stamp()}.xlsx`, 'Save the undo backup');
       haptic.success();
       const m = saved ? savedToast(saved, 'Undo backup', (msg) => toast(msg, { error: true })) : { text: 'Undo backup ready', opts: undefined };
       toast(m.text, m.opts);
@@ -223,7 +223,7 @@ export function DataTools({ base, schoolCode, schoolName }: { base: string; scho
         return;
       }
       const csv = csvOf(list, schoolCode);
-      const name = `Prangan-new-logins-${schoolCode}-${stamp()}.csv`;
+      const name = `VidyaMesh-new-logins-${schoolCode}-${stamp()}.csv`;
       if (Platform.OS === 'web') {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));

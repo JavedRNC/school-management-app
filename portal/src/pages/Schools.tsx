@@ -35,14 +35,14 @@ export function Schools() {
   );
   async function exportList() {
     setBusy(true);
-    try { toast(`Saved ${await download('/admin/schools-export', 'Prangan-Schools.xlsx', { q: dq, status })}`); }
+    try { toast(`Saved ${await download('/admin/schools-export', 'VidyaMesh-Schools.xlsx', { q: dq, status })}`); }
     catch (e) { toast((e as Error).message, true); }
     finally { setBusy(false); }
   }
 
   return (
     <>
-      <PageHead title="Schools" sub={data ? `${fmtInt(data.total)} ${data.total === 1 ? 'school' : 'schools'}${dq || status ? ' match' : ' on Prangan'}` : 'All schools on Prangan'}>
+      <PageHead title="Schools" sub={data ? `${fmtInt(data.total)} ${data.total === 1 ? 'school' : 'schools'}${dq || status ? ' match' : ' on VidyaMesh'}` : 'All schools on VidyaMesh'}>
         <Button icon="download" onClick={exportList} busy={busy}>Export this list</Button><Button kind="primary" icon="plus" onClick={() => setAdd(true)}>Add school</Button>
       </PageHead>
       <div className="toolbar">

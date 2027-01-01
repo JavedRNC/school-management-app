@@ -50,7 +50,7 @@ export function NotificationSetup() {
   const body =
     state === 'on' ? 'You’ll get alerts for notices, fees and more.'
       : state === 'enable' ? 'Get alerts for notices, fees, attendance and more — right on this device.'
-        : 'To get alerts, add Prangan to your Home Screen: tap Share, choose “Add to Home Screen”, then open it from there.';
+        : 'To get alerts, add VidyaMesh to your Home Screen: tap Share, choose “Add to Home Screen”, then open it from there.';
 
   return (
     <Panel>

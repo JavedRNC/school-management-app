@@ -62,7 +62,7 @@ export function buildPayslipHtml(p: Payslip, school: SlipSchool): string {
   <div class="net">Net pay: ${esc(inr(p.net))}</div>
   <div>${paid}</div>
   ${p.note ? `<div style="margin-top:6px"><span class="lbl">Note</span> ${esc(p.note)}</div>` : ''}
-  <div class="foot">This payslip is made by the school in Prangan and needs no signature.</div>
+  <div class="foot">This payslip is made by the school in VidyaMesh and needs no signature.</div>
 </div></body></html>`;
 }
 

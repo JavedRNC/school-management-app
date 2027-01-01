@@ -60,7 +60,7 @@ function Overview({ sum, canWrite, onChanged, onReceipt, goSetup }: { sum: Retur
   const s = sum.data;
   if (sum.error) return <ErrorBox message={sum.error} onRetry={sum.reload} />;
   if (!s) return <Loading rows={6} />;
-  if (!s.configured) return <div className="card"><Empty title="Set up your fees first">Enter the monthly fee and when it is due. Then Prangan bills every student each month.<div style={{ marginTop: 14 }}><Button kind="primary" onClick={goSetup}>Open fee setup</Button></div></Empty></div>;
+  if (!s.configured) return <div className="card"><Empty title="Set up your fees first">Enter the monthly fee and when it is due. Then VidyaMesh bills every student each month.<div style={{ marginTop: 14 }}><Button kind="primary" onClick={goSetup}>Open fee setup</Button></div></Empty></div>;
   const preview = async (period = s.period) => { const r = await act('gen', () => api<NonNullable<typeof gen>>('/fees/generate', { body: { period, preview: true } })); if (r) setGen(r); };
   const generate = async () => { if (gen && await act('gen2', () => api('/fees/generate', { body: { period: gen.period } }), `${gen.label} fees billed to ${gen.students} students`)) { setGen(null); onChanged(); } };
   return (

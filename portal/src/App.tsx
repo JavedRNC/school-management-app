@@ -60,7 +60,7 @@ function Feature({ module, title, children }: { module: string; title: string; c
   const { school, error, reload, has } = useSchool();
   if (error) return <><PageHead title={title} /><div className="alert bad" role="alert"><span className="grow">{error}</span><button type="button" className="btn small" onClick={reload}>Try again</button></div></>;
   if (!school) return <><PageHead title={title} /><Loading rows={5} /></>;
-  if (!has(module)) return <><PageHead title={title} /><div className="card"><Empty title={`${title} is not part of your plan`}>Contact Prangan support to add it to your school.</Empty></div></>;
+  if (!has(module)) return <><PageHead title={title} /><div className="card"><Empty title={`${title} is not part of your plan`}>Contact VidyaMesh support at contactus@vidyamesh.com to add it to your school.</Empty></div></>;
   return <>{children}</>;
 }
 

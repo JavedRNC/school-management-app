@@ -164,7 +164,7 @@ def test_schools_page_export_trends(c):
     assert c.get("/admin/schools-page", params={"size": 9999}, headers=h).json()["size"] == 100
     assert c.get("/admin/schools-page", params={"status": "nope"}, headers=h).json()["total"] == 0
     x = c.get("/admin/schools-export", headers=h)
-    assert x.status_code == 200 and x.content[:2] == b"PK" and "Prangan-Schools-" in x.headers["content-disposition"]
+    assert x.status_code == 200 and x.content[:2] == b"PK" and "VidyaMesh-Schools-" in x.headers["content-disposition"]
     from openpyxl import load_workbook
     ws = load_workbook(io.BytesIO(x.content)).active
     codes = [r[0] for r in ws.iter_rows(min_row=2, values_only=True)]

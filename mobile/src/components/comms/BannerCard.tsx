@@ -67,7 +67,7 @@ export function BannerCard({ banner, onPress, style }: {
             <View style={{ position: 'absolute', top: space.md, left: space.md, flexDirection: 'row', alignItems: 'center', gap: 4,
               backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3 }}>
               <Icon name="shield-star" size={12} color="#fff" />
-              <Text variant="labelSmall" style={{ color: '#fff', fontWeight: '800', letterSpacing: 0.3 }}>Prangan</Text>
+              <Text variant="labelSmall" style={{ color: '#fff', fontWeight: '800', letterSpacing: 0.3 }}>VidyaMesh</Text>
             </View>
           ) : null}
           <Text variant="titleLarge" numberOfLines={2} style={{ color: '#fff', fontWeight: '800', letterSpacing: 0.2 }}>{banner.title || 'Banner title'}</Text>

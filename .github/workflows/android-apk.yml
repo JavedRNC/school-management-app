@@ -82,7 +82,7 @@ jobs:
             const env = process.env.APP_ENV;                // dev / test: separate apps that install next to the real one
             if (env === 'dev' || env === 'test') {
               const Label = env === 'dev' ? 'Dev' : 'Test';
-              j.expo.name = 'Prangan ' + Label; j.expo.scheme = 'prangan-' + env;
+              j.expo.name = 'VidyaMesh ' + Label; j.expo.scheme = 'prangan-' + env;
               j.expo.android.package = j.expo.android.package + '.' + env;   // com.javedrnc.prangan.dev / .test
               j.expo.extra.apiUrl = process.env.DEV_API; j.expo.extra.appEnv = env;
             }
@@ -182,11 +182,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
-          name: "Prangan — latest Android app"
+          name: "VidyaMesh — latest Android app"
           make_latest: true
           body: |
             Build ${{ github.run_number }} from commit ${{ github.sha }}.
-            Download **Prangan.apk** below on your Android phone and open it to install (allow "Install unknown apps" for your browser once).
+            Download **Prangan.apk** (the VidyaMesh app) below on your Android phone and open it to install (allow "Install unknown apps" for your browser once).
             The app talks to https://school-api-7y80.onrender.com
           files: |
             dist/Prangan.apk
@@ -198,12 +198,12 @@ jobs:
         with:
           tag_name: dev-apk
           target_commitish: dev
-          name: "Prangan Dev — test app (not for schools)"
+          name: "VidyaMesh Dev — test app (not for schools)"
           prerelease: true
           make_latest: false
           body: |
             Build ${{ github.run_number }} from commit ${{ github.sha }} (dev branch).
-            Test app: installs next to the real Prangan app and talks to the test server ${{ env.DEV_API }}. Demo data only.
+            Test app: installs next to the real VidyaMesh app and talks to the test server ${{ env.DEV_API }}. Demo data only.
           files: |
             dist/PranganDev.apk
             dist/build.json
@@ -214,12 +214,12 @@ jobs:
         with:
           tag_name: test-apk
           target_commitish: test
-          name: "Prangan Test — checking before release (not for schools)"
+          name: "VidyaMesh Test — checking before release (not for schools)"
           prerelease: true
           make_latest: false
           body: |
             Build ${{ github.run_number }} from commit ${{ github.sha }} (test branch).
-            Test app: installs next to the real Prangan app and talks to the test server ${{ env.DEV_API }}. Demo data only.
+            Test app: installs next to the real VidyaMesh app and talks to the test server ${{ env.DEV_API }}. Demo data only.
           files: |
             dist/PranganTest.apk
             dist/build.json

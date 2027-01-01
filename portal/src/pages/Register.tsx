@@ -29,15 +29,15 @@ function validate(f: Form, privacy: boolean, contact: boolean) {
 function Panel() {
   return (
     <section className="panel">
-      <a className="brand" href="#/login"><img src="./logo.svg" alt="" /><div><b>Prangan</b><span lang="hi">प्रांगण</span></div></a>
-      <h1>Register your school with Prangan</h1>
+      <a className="brand" href="#/login"><img src="./logo.svg" alt="" /><div><b>VidyaMesh</b><span>School management</span></div></a>
+      <h1>Register your school with VidyaMesh</h1>
       <p>Tell us about your school. Our team reviews every request and calls you back to set things up.</p>
       <ul className="points">
         <li>Takes about three minutes</li>
         <li>You get a reference number to track the request</li>
         <li>No payment is asked for on this form</li>
       </ul>
-      <p className="foot">Already on Prangan? <Link to="/login">Sign in</Link> · <Link to="/register/status">Check a request</Link></p>
+      <p className="foot">Already on VidyaMesh? <Link to="/login">Sign in</Link> · <Link to="/register/status">Check a request</Link></p>
     </section>
   );
 }
@@ -50,7 +50,7 @@ export function Register() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [ref, setRef] = useState<string | null>(null);
-  useEffect(() => { document.title = 'Register your school · Prangan'; }, []);
+  useEffect(() => { document.title = 'Register your school · VidyaMesh'; }, []);
   const up = (k: keyof Form) => (v: string) => setF((x) => ({ ...x, [k]: v }));
 
   async function submit(e: React.FormEvent) {
@@ -83,7 +83,7 @@ export function Register() {
       <div className="public"><Panel />
         <section className="body"><div className="form narrow" role="status" aria-live="polite">
           <h1>Request received</h1>
-          <p>Thank you. The Prangan team will review it and contact {f.contact_name || 'you'} on {f.mobile}.</p>
+          <p>Thank you. The VidyaMesh team will review it and contact {f.contact_name || 'you'} on {f.mobile}.</p>
           <div className="refbox" data-testid="reference">{ref}</div>
           <p className="muted">Keep this reference number. With it and your mobile number you can <Link to="/register/status">check the request</Link> at any time.</p>
           <div className="row"><Button onClick={() => navigator.clipboard?.writeText(ref)}>Copy reference</Button><Link className="btn" to="/register/status">Check status</Link></div>
@@ -140,9 +140,9 @@ export function Register() {
           <fieldset>
             <legend>Consent</legend>
             <label className="check"><input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} />
-              <span>I agree that Prangan may store these details to process this request, as described in its privacy policy.</span></label>
+              <span>I agree that VidyaMesh may store these details to process this request, as described in its privacy policy.</span></label>
             <label className="check"><input type="checkbox" checked={contact} onChange={(e) => setContact(e.target.checked)} />
-              <span>The Prangan team may contact me by phone, WhatsApp or email about this request.</span></label>
+              <span>The VidyaMesh team may contact me by phone, WhatsApp or email about this request.</span></label>
             {errors.consent ? <span className="err" role="alert">{errors.consent}</span> : null}
           </fieldset>
           <div className="row"><Button kind="gold" type="submit" busy={busy}>Send request</Button><Link to="/register/status" className="small">Already sent one? Check its status</Link></div>
@@ -156,7 +156,7 @@ type Status = { reference: string; school_name: string; status: string; submitte
 const MEANING: Record<string, string> = {
   PENDING: 'We have your request and will review it soon.', UNDER_REVIEW: 'Our team is reviewing your request.',
   ADDITIONAL_INFORMATION_REQUIRED: 'We need a little more information from you.', APPROVED: 'Approved. We are setting up your school and will share sign-in details.',
-  REJECTED: 'We could not take this request forward.', ONBOARDED: 'Your school is on Prangan. The principal has the sign-in details.',
+  REJECTED: 'We could not take this request forward.', ONBOARDED: 'Your school is on VidyaMesh. The principal has the sign-in details.',
 };
 
 export function RegisterStatus() {
@@ -165,7 +165,7 @@ export function RegisterStatus() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [res, setRes] = useState<Status | null>(null);
-  useEffect(() => { document.title = 'Check a request · Prangan'; }, []);
+  useEffect(() => { document.title = 'Check a request · VidyaMesh'; }, []);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError(null); setRes(null);

@@ -5,7 +5,7 @@
  * - API and other cross-origin requests are never cached.
  * - Push + notificationclick handlers power Web Push (used once the user enables notifications).
  */
-const VERSION = 'prangan-v1';
+const VERSION = 'prangan-v2';
 const SHELL = ['/', '/index.html', '/manifest.json', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -44,7 +44,7 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data && event.data.text() }; }
-  const title = data.title || 'Prangan';
+  const title = data.title || 'VidyaMesh';
   const options = {
     body: data.body || '',
     icon: '/icons/icon-192.png',

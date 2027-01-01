@@ -49,7 +49,7 @@ export function People() {
 
   return (
     <>
-      <PageHead title="People" sub="Everyone who can sign in to your school's Prangan">
+      <PageHead title="People" sub="Everyone who can sign in to your school's VidyaMesh">
         {canWrite ? <><Button icon="upload" onClick={() => setBulk(true)}>Add many</Button><Button kind="primary" icon="plus" onClick={() => setEdit('new')}>Add {ROLE_LABEL[tab].toLowerCase()}</Button></> : null}
       </PageHead>
       <ReadOnlyNote />

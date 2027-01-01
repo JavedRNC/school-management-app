@@ -1,4 +1,6 @@
-# Prangan on Google Play
+# VidyaMesh on Google Play
+
+The app is shown to people as **VidyaMesh** (renamed from Prangan on 1 Jan 2027). The package, key and file names keep "prangan".
 
 Everything needed to publish the Android app. Publisher: **Javed** (personal account). Package: `com.javedrnc.prangan`. Free app.
 
@@ -16,18 +18,18 @@ only accept later uploads signed with the same key. Accept **Play App Signing** 
 | Privacy policy | https://javedrnc.github.io/school-management-app/privacy.html |
 | Account deletion | https://javedrnc.github.io/school-management-app/delete-account.html |
 | Website | https://javedrnc.github.io/school-management-app/ |
-| Support email | javedansarirnc@gmail.com |
+| Support email | contactus@vidyamesh.com |
 | Phone | (leave empty) |
 
 ## 3. Store listing
 
-**App name (30):** Prangan: School App
+**App name (30):** VidyaMesh
 
 **Short description (80):** Attendance, marks, fees, timetable and notices for your school, in one app.
 
 **Full description:**
 
-Prangan (प्रांगण) is one app for the whole school: principal, teachers, parents and students.
+VidyaMesh is one app for the whole school: principal, teachers, parents and students.
 
 Your school gives you a school code and a login. Sign in to see what matters to you.
 
@@ -62,17 +64,17 @@ PRIVATE BY DESIGN
 • Passwords cannot be read by anyone
 • No advertisements
 
-Prangan is for schools that have registered. To register your school, visit our website.
+VidyaMesh is for schools that have registered. To register your school, visit our website.
 
 **Hindi listing (hi-IN)**
 
-**App name:** प्रांगण: स्कूल ऐप
+**App name:** VidyaMesh
 
 **Short description:** आपके स्कूल की उपस्थिति, अंक, फ़ीस, समय-सारणी और सूचनाएँ, एक ही ऐप में।
 
 **Full description:**
 
-प्रांगण पूरे स्कूल के लिए एक ऐप है: प्रधानाचार्य, शिक्षक, अभिभावक और छात्र।
+VidyaMesh पूरे स्कूल के लिए एक ऐप है: प्रधानाचार्य, शिक्षक, अभिभावक और छात्र।
 
 आपका स्कूल आपको स्कूल कोड और लॉगिन देता है। लॉगिन करें और अपने काम की जानकारी देखें।
 
@@ -107,7 +109,7 @@ Prangan is for schools that have registered. To register your school, visit our 
 • पासवर्ड कोई नहीं पढ़ सकता
 • कोई विज्ञापन नहीं
 
-प्रांगण पंजीकृत स्कूलों के लिए है। अपने स्कूल का पंजीकरण करने के लिए हमारी वेबसाइट देखें।
+VidyaMesh पंजीकृत स्कूलों के लिए है। अपने स्कूल का पंजीकरण करने के लिए हमारी वेबसाइट देखें।
 
 **Category:** Education · **Tags:** Education · **Contains ads:** No · **In-app purchases:** No
 
@@ -162,7 +164,7 @@ Google requires a **closed test with at least 12 testers opted in for 14 days in
 3. **Testing → Closed testing → Create track** → **Testers** → create an email list → paste the 14 Gmail addresses.
 4. **Create new release** → upload the `.aab` → release notes → Save → Review → **Start roll-out to Closed testing**.
 5. After Google's review (hours to a few days), copy the **"Join on the web"** link from the Testers tab and send it to all 14.
-   Each tester must open it, tap **Become a tester**, and install Prangan from Play.
+   Each tester must open it, tap **Become a tester**, and install VidyaMesh from Play.
 6. Check the count of opted-in testers stays at 12 or more for 14 days. Ask testers to open the app a few times.
 7. After 14 days: Dashboard → **Apply for production access** (answer the questions about the test), then create the production release.
 

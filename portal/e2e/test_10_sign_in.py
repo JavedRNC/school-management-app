@@ -4,7 +4,7 @@ import json
 import re
 
 from conftest import PRINCIPAL_PW, SCHOOL_CODE, STUDENT_PW, TAG, WEB, _open, call, ok
-from helpers import go, heading, sign_in, token_of
+from helpers import go, heading, sign_in, tab, token_of
 
 
 @pytest.mark.tc("TC-P-001", "Sign-in form: required fields and one message for any wrong detail")
@@ -52,9 +52,9 @@ def test_principal_signs_in_sees_their_school_and_logs_out(page, school):
 @pytest.mark.sanity
 @pytest.mark.regression
 def test_teachers_parents_and_students_are_sent_to_the_app(page, school, seeded):
-    # TC-P-003.1 — A student signing in to the portal sees 'please use the Prangan app' and no session is kept
+    # TC-P-003.1 — A student signing in to the portal sees 'please use the VidyaMesh app' and no session is kept
     sign_in(page, SCHOOL_CODE, f"S{TAG}3", STUDENT_PW)
-    page.get_by_role("alert").filter(has_text="The web portal is for Admin and Principal accounts. Please use the Prangan app.").wait_for()
+    page.get_by_role("alert").filter(has_text="The web portal is for Admin and Principal accounts. Please use the VidyaMesh app.").wait_for()
     assert "#/login" in page.url and page.evaluate("sessionStorage.getItem('prangan.session')") is None
 
 
@@ -114,3 +114,31 @@ def test_public_pages_need_no_sign_in_and_link_to_each_other(page):
     # TC-P-006.2 — Request status page needs both reference and mobile before checking
     go(page, "/register/status")
     assert page.get_by_role("button", name="Check status").is_disabled(), "both boxes are required"
+
+
+@pytest.mark.tc("TC-P-078", "The portal is called VidyaMesh: name, logo text, page title and contact email")
+@pytest.mark.smoke
+@pytest.mark.regression
+def test_portal_shows_the_vidyamesh_name(page, school):
+    # TC-P-078.1 — Sign-in page: the brand reads VidyaMesh, the tab title is 'Sign in · VidyaMesh Portal', no old name
+    go(page, "/login")
+    page.get_by_role("heading", name="Sign in", level=1).wait_for()
+    brand = page.locator("a.brand").first
+    assert brand.locator("b").inner_text() == "VidyaMesh"
+    page.wait_for_function("document.title.includes('VidyaMesh')")
+    assert "Prangan" not in page.title()
+    body = page.locator("body").inner_text()
+    assert "Prangan" not in body and "प्रांगण" not in body
+    assert "Want VidyaMesh for your school?" in body
+    # TC-P-078.2 — Register page: 'Register your school with VidyaMesh', no old name
+    go(page, "/register")
+    page.get_by_role("heading", name="Register your school with VidyaMesh").wait_for()
+    body = page.locator("body").inner_text()
+    assert "Prangan" not in body and "प्रांगण" not in body
+    # TC-P-078.3 — A principal's plan card says to contact VidyaMesh support at contactus@vidyamesh.com
+    sign_in(page, SCHOOL_CODE, "principal", PRINCIPAL_PW)
+    page.wait_for_url(re.compile(r"#/school$"))
+    go(page, "/school/settings")
+    tab(page, "Plan")
+    page.get_by_text("contact VidyaMesh support at contactus@vidyamesh.com").first.wait_for()
+    assert "Prangan" not in page.locator("body").inner_text()

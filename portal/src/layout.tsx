@@ -99,7 +99,7 @@ export function Shell({ children, bare }: { children: ReactNode; bare?: boolean 
   return (
     <div className="shell">
       <aside className="side">
-        <a className="brand" href="#/"><img src="./logo.svg" alt="" /><div><b>Prangan</b><span>{isAdmin ? 'Admin portal' : school?.name ?? 'School portal'}</span></div></a>
+        <a className="brand" href="#/"><img src="./logo.svg" alt="" /><div><b>VidyaMesh</b><span>{isAdmin ? 'Admin portal' : school?.name ?? 'School portal'}</span></div></a>
         {items.length ? (
           <>
             <button type="button" className="palette-hint" onClick={() => setPalette(true)}><Icon name="search" />Go to…<kbd>Ctrl K</kbd></button>
@@ -113,7 +113,7 @@ export function Shell({ children, bare }: { children: ReactNode; bare?: boolean 
       </aside>
       <div className="main">
         <header className="topbar">
-          <img src="./logo.svg" alt="" /><b>Prangan</b>
+          <img src="./logo.svg" alt="" /><b>VidyaMesh</b>
           <button type="button" className="linkbtn" onClick={out}>Log out</button>
         </header>
         <main className="page" id="main">{children}</main>

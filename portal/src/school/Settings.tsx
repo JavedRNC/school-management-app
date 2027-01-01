@@ -62,9 +62,9 @@ function Privacy({ school }: { school: SchoolMe }) {
   const confirm = useConfirm();
   const until = parseTime(school.support_access_until);
   const open = !!until && until.getTime() > Date.now();
-  const share = async (v: boolean) => { const s = await act('share', () => api<SchoolMe>('/school/settings', { method: 'PUT', body: { share_contact_with_admin: v } }), v ? 'Contact details are shared with Prangan support' : 'Contact details are hidden from Prangan support'); if (s) setSchool(s); };
+  const share = async (v: boolean) => { const s = await act('share', () => api<SchoolMe>('/school/settings', { method: 'PUT', body: { share_contact_with_admin: v } }), v ? 'Contact details are shared with VidyaMesh support' : 'Contact details are hidden from VidyaMesh support'); if (s) setSchool(s); };
   async function allow() {
-    if (!(await confirm({ title: 'Allow Prangan support for 24 hours?', body: 'Support staff will be able to see your people list with contact details, and import or export your data to help you. It switches off by itself after 24 hours, and everything they do is listed under Activity.', confirm: 'Allow for 24 hours' }))) return;
+    if (!(await confirm({ title: 'Allow VidyaMesh support for 24 hours?', body: 'Support staff will be able to see your people list with contact details, and import or export your data to help you. It switches off by itself after 24 hours, and everything they do is listed under Activity.', confirm: 'Allow for 24 hours' }))) return;
     const s = await act('sup', () => api<SchoolMe>('/school/support-access', { method: 'POST', query: { hours: 24 } }), 'Support access is on for 24 hours');
     if (s) setSchool(s);
   }
@@ -72,12 +72,12 @@ function Privacy({ school }: { school: SchoolMe }) {
   return (
     <div className="grid g2">
       <section className="card stack"><h2>Support access</h2>
-        <p className="muted">Prangan's team cannot see your students' or parents' details unless you allow it.</p>
+        <p className="muted">VidyaMesh's team cannot see your students' or parents' details unless you allow it.</p>
         <div className={`alert ${open ? 'warn' : 'ok'}`} role="status">{open ? `Support access is on until ${fmtDateTime(school.support_access_until)}.` : 'Support access is off.'}</div>
         {school.can_write ? <div>{open ? <Button busy={busy === 'sup'} onClick={stop}>Turn off now</Button> : <Button kind="primary" icon="shield" busy={busy === 'sup'} onClick={allow}>Allow for 24 hours</Button>}</div> : null}
       </section>
       <section className="card stack"><h2>Contact details</h2>
-        <Switch label="Let Prangan support see phone numbers" hint="When off, support staff see names with phone numbers hidden, even in the activity log." checked={school.share_contact_with_admin} onChange={share} disabled={busy === 'share' || !school.can_write} />
+        <Switch label="Let VidyaMesh support see phone numbers" hint="When off, support staff see names with phone numbers hidden, even in the activity log." checked={school.share_contact_with_admin} onChange={share} disabled={busy === 'share' || !school.can_write} />
       </section>
     </div>
   );
@@ -90,11 +90,11 @@ function Listing({ canWrite }: { canWrite: boolean }) {
   useEffect(() => { if (s.data) { setShow(s.data.show); setCity(s.data.city); } }, [s.data]);
   if (s.error) return <ErrorBox message={s.error} onRetry={s.reload} />;
   if (!s.data) return <Loading />;
-  const save = async (e: React.FormEvent) => { e.preventDefault(); const r = await act('save', () => api<Showcase>('/school/showcase', { method: 'PUT', body: { show, city: city.trim() } }), show ? 'Your school is listed on the Prangan website' : 'Your school is not listed'); if (r) s.setData(r); };
+  const save = async (e: React.FormEvent) => { e.preventDefault(); const r = await act('save', () => api<Showcase>('/school/showcase', { method: 'PUT', body: { show, city: city.trim() } }), show ? 'Your school is listed on the VidyaMesh website' : 'Your school is not listed'); if (r) s.setData(r); };
   return (
     <form className="card stack" style={{ maxWidth: 620 }} onSubmit={save}>
-      <h2>Show your school on the Prangan website</h2>
-      <p className="muted">Only the school's name, board and city are shown, in the list of schools that use Prangan. No student or staff details are ever shown.</p>
+      <h2>Show your school on the VidyaMesh website</h2>
+      <p className="muted">Only the school's name, board and city are shown, in the list of schools that use VidyaMesh. No student or staff details are ever shown.</p>
       <Switch label="List my school" checked={show} onChange={setShow} disabled={!canWrite} />
       <Text label="City or town shown" value={city} onChange={setCity} maxLength={60} disabled={!canWrite} />
       {canWrite ? <div><Button kind="primary" type="submit" busy={busy === 'save'}>Save listing</Button></div> : null}
@@ -116,7 +116,7 @@ function Plan({ school }: { school: SchoolMe }) {
           {sub.valid_until ? <div><dt>Paid until</dt><dd>{fmtDate(sub.valid_until)}</dd></div> : null}
           {sub.free_until ? <div><dt>Free until</dt><dd>{fmtDate(sub.free_until)}</dd></div> : null}
         </dl>
-        <p className="small muted">To change your plan or add a feature, contact Prangan support.</p>
+        <p className="small muted">To change your plan or add a feature, contact VidyaMesh support at contactus@vidyamesh.com.</p>
       </section>
       <section className="card"><h2>Features in your plan</h2>
         <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>{Object.entries(school.module_names).map(([k, name]) => (
@@ -145,7 +145,7 @@ function Archive({ canWrite }: { canWrite: boolean }) {
 // ---------------------------------------------------------------- activity log
 const GROUPS: [string, string][] = [['', 'Everything'], ['people', 'People & sign-ins'], ['attendance', 'Attendance'], ['marks', 'Marks & exams'],
   ['classes', 'Classes & timetable'], ['notices', 'Notices & calendar'], ['fees', 'Fees & payroll'], ['leaves', 'Leaves'], ['transport', 'Transport'],
-  ['settings', 'Settings & data'], ['support', 'Prangan support only']];
+  ['settings', 'Settings & data'], ['support', 'VidyaMesh support only']];
 const PAGE = 100;
 export function Activity() {
   const [group, setGroup] = useState('');
@@ -169,7 +169,7 @@ export function Activity() {
   const filtered = !!(group || q || from || to);
   return (
     <>
-      <PageHead title="Activity" sub="A record of important changes in your school — who changed what, with the old and new value — including anything done by Prangan support" />
+      <PageHead title="Activity" sub="A record of important changes in your school — who changed what, with the old and new value — including anything done by VidyaMesh support" />
       <div className="toolbar">
         <div className="search"><Text label="Search" value={text} onChange={setText} placeholder="Person, student, class or change" type="search" /></div>
         <Select label="Show" value={group} onChange={setGroup} options={GROUPS} />
@@ -178,7 +178,7 @@ export function Activity() {
         {filtered ? <Button kind="small" onClick={() => { setGroup(''); setText(''); setFrom(''); setTo(''); }}>Clear filters</Button> : null}
       </div>
       <section className="card flush">
-        {log.error ? <div style={{ padding: 18 }}><ErrorBox message={log.error} onRetry={log.reload} /></div> : !log.data ? <div style={{ padding: 18 }}><Loading rows={6} /></div> : !rows.length ? <Empty title={group === 'support' ? 'Prangan support has not done anything in your school' : filtered ? 'Nothing matches these filters' : 'No activity yet'} /> : (
+        {log.error ? <div style={{ padding: 18 }}><ErrorBox message={log.error} onRetry={log.reload} /></div> : !log.data ? <div style={{ padding: 18 }}><Loading rows={6} /></div> : !rows.length ? <Empty title={group === 'support' ? 'VidyaMesh support has not done anything in your school' : filtered ? 'Nothing matches these filters' : 'No activity yet'} /> : (
           <div className="tablewrap"><table className="t"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
             <tbody>{rows.map((a) => <tr key={a.id}><td data-label="When" className="num">{fmtDateTime(a.at)}</td><td className="primary-cell"><b>{a.actor_name}</b><small>{words(a.actor_role)}</small></td><td data-label="What">{words(a.action)}</td><td data-label="Details" className="wrap-text">{a.detail || '—'}</td></tr>)}</tbody></table></div>
         )}

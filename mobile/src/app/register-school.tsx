@@ -72,7 +72,7 @@ export default function RegisterSchool() {
 
   if (ref) {
     return (
-      <Screen header={<Hero title="Request received" subtitle="The Prangan team will contact you" compact />}>
+      <Screen header={<Hero title="Request received" subtitle="The VidyaMesh team will contact you" compact />}>
         <FadeIn>
           <Panel>
             <Text variant="bodyMedium" style={{ color: t.colors.onSurfaceVariant }}>Your reference number</Text>
@@ -80,7 +80,7 @@ export default function RegisterSchool() {
             <Text variant="bodyMedium" style={{ color: t.colors.onSurfaceVariant, marginBottom: space.lg }}>
               Keep it safe. We will call {f.contact_name} on {f.mobile} after reviewing the request.
             </Text>
-            <Button mode="contained-tonal" icon="share-variant" onPress={() => Share.share({ message: `Prangan school registration reference: ${ref}` })} style={{ marginBottom: space.sm }}>Share reference</Button>
+            <Button mode="contained-tonal" icon="share-variant" onPress={() => Share.share({ message: `VidyaMesh school registration reference: ${ref}` })} style={{ marginBottom: space.sm }}>Share reference</Button>
             <Button mode="contained" onPress={() => router.replace('/login')}>Back to sign in</Button>
           </Panel>
         </FadeIn>
@@ -121,9 +121,9 @@ export default function RegisterSchool() {
         <FadeIn index={3}>
           <Panel>
             <Checkbox.Item mode="android" position="leading" status={privacy ? 'checked' : 'unchecked'} onPress={() => setPrivacy((v) => !v)} labelVariant="bodyMedium"
-              labelStyle={{ textAlign: 'left' }} label="I agree that Prangan may store these details to process this request, as described in its privacy policy." />
+              labelStyle={{ textAlign: 'left' }} label="I agree that VidyaMesh may store these details to process this request, as described in its privacy policy." />
             <Checkbox.Item mode="android" position="leading" status={contact ? 'checked' : 'unchecked'} onPress={() => setContact((v) => !v)} labelVariant="bodyMedium"
-              labelStyle={{ textAlign: 'left' }} label="The Prangan team may contact me by phone, WhatsApp or email about this request." />
+              labelStyle={{ textAlign: 'left' }} label="The VidyaMesh team may contact me by phone, WhatsApp or email about this request." />
             {errs.consent ? <HelperText type="error" visible>{errs.consent}</HelperText> : null}
             <Button mode="contained" icon="send" onPress={send} loading={busy} disabled={busy} contentStyle={{ paddingVertical: 6 }} style={{ marginTop: space.sm }}>Send request</Button>
             <Button onPress={() => router.back()} style={{ marginTop: space.xs }}>Cancel</Button>

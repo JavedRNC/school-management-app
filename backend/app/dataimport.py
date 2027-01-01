@@ -127,7 +127,7 @@ def _check_relationships(z, names: set[str]) -> None:
     for kind, target, mode in found:
         kind = kind.rsplit("/", 1)[-1].lower()
         if kind in ("chartsheet", "dialogsheet", "macrosheet") or mode.lower() == "external":
-            raise HTTPException(400, "This workbook has a chart, macro or external sheet. Use the Prangan template.")
+            raise HTTPException(400, "This workbook has a chart, macro or external sheet. Use the VidyaMesh template.")
         if kind == "worksheet":
             path = target.lstrip("/") if target.startswith("/") else "xl/" + target
             parts: list[str] = []
@@ -2138,7 +2138,7 @@ def run_import(db: Session, school: M.School, me: M.User, data: bytes, mode: str
         raise HTTPException(400, "Choose Merge or Replace")
     book = Book(data)
     if not book.sheets:
-        raise HTTPException(400, "This workbook has no Prangan data to import — the sheets are empty, or none of them match the "
+        raise HTTPException(400, "This workbook has no VidyaMesh data to import — the sheets are empty, or none of them match the "
                                  "template. Download the template from the app, fill it in, and try again.")
     imp = Importer(db, school, me, mode, book, confirm)
     report = imp.run()
@@ -2147,5 +2147,5 @@ def run_import(db: Session, school: M.School, me: M.User, data: bytes, mode: str
         if marked and len(marked) <= 8 * 1024 * 1024:       # keep the JSON response sane; huge all-broken files use the on-screen list
             import base64
             report["marked_file"] = base64.b64encode(marked).decode()
-            report["marked_name"] = f"Prangan-fix-{school.code}-{date.today().isoformat()}.xlsx"
+            report["marked_name"] = f"VidyaMesh-fix-{school.code}-{date.today().isoformat()}.xlsx"
     return report, imp.credentials

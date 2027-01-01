@@ -161,7 +161,7 @@ def generate_month(db: Session, school: School, period: str, user: User | None, 
     db.flush()
     if notify and new:
         _notify_fee(db, school.id, {i.student_id for i in new}, "Fees due",
-                    f"New {month_label(period)} fees have been added. Open Prangan to see the amount and due date.",
+                    f"New {month_label(period)} fees have been added. Open VidyaMesh to see the amount and due date.",
                     {"period": period})
     return out
 
