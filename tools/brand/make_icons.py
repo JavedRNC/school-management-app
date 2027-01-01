@@ -19,17 +19,16 @@ ML, MR, T = (203, 261), (309, 261), (256, 200)
 
 
 def mark(mono=False) -> str:
-    """The V-mesh glyph in white, without a background. The mesh lines are softer so the V stands out."""
+    """The V-mesh glyph, all in the same white, without a background."""
     line = lambda a, b: f'<path d="M{a[0]} {a[1]}L{b[0]} {b[1]}"/>'
     mesh = "".join(line(a, b) for a, b in [(L, T), (T, R), (ML, T), (T, MR), (ML, MR)])
-    op = "1" if mono else ".6"
     v = f'M{L[0]} {L[1]}L{ML[0]} {ML[1]}L{B[0]} {B[1]}L{MR[0]} {MR[1]}L{R[0]} {R[1]}'
     big = "".join(f'<circle cx="{x}" cy="{y}" r="25" fill="{WHITE}"/>' for x, y in (L, R, B))
     ring = "" if mono else f' stroke="{BLUE_BOTTOM}" stroke-width="7"'
     small = "".join(f'<circle cx="{x}" cy="{y}" r="19" fill="{WHITE}"{ring}/>' for x, y in (ML, MR))
     top = (f'<circle cx="{T[0]}" cy="{T[1]}" r="22" fill="{WHITE}"/>'
            + ("" if mono else f'<circle cx="{T[0]}" cy="{T[1]}" r="10" fill="{BLUE_BOTTOM}"/>'))
-    return (f'<g fill="none" stroke="{WHITE}" stroke-width="11" stroke-linecap="round" opacity="{op}">{mesh}</g>'
+    return (f'<g fill="none" stroke="{WHITE}" stroke-width="11" stroke-linecap="round">{mesh}</g>'
             f'<path d="{v}" fill="none" stroke="{WHITE}" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>'
             f'{big}{small}{top}')
 
